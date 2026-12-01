@@ -1,0 +1,106 @@
+# Elo Ranking and SQL/Python Parity Contract v1.0.0
+# The Elo team ranking every course demo shows, and the rule that the SQL
+# (sql/elo.sql, sql/mvp.sql) and the Python (src/dbx_ds) give the same answer.
+
+metadata:
+  version: "1.0.0"
+  created: "2026-12-01"
+  author: "PAIML Engineering"
+  kind: pattern
+  description: "elo_update: expected = 1/(1+10^((away-(home+100))/400)), delta = 20*(actual-expected), home += delta, away -= delta, replayed by (date, match_api_id); sql_python_parity: the SQL and the Python agree row for row"
+  references:
+    - "src/dbx_ds/elo.py (expected_home, actual_home, season_ratings)"
+    - "src/dbx_ds/queries.py (python_elo, sql_elo, python_mvp, sql_mvp)"
+    - "sql/elo.sql, sql/mvp.sql"
+    - "tests/test_elo.py, tests/test_parity.py"
+    - "CLASSIFICATION (kind: pattern, not kernel): the obligations are enforced by pytest on the committed fixture (data/fixture), not by bounded model checking; no Kani harness exists for Python."
+  depends_on: []
+
+# SHACL over the extracted graph (contracts.nt): every contract in this repo names
+# its id and file and declares a kind this repo uses (pattern; no Kani for Python).
+shapes:
+  - id: dbx-contract-identity
+    targetClass: ont:Contract
+    properties:
+      - {path: ont:id, minCount: 1, maxCount: 1}
+      - {path: ont:file, minCount: 1, maxCount: 1}
+      - {path: ont:kind, minCount: 1, maxCount: 1, in: ["pattern"]}
+
+equations:
+  elo_update:
+    formula: |
+      expected(h, a) = 1 / (1 + 10^((a - (h + 100)) / 400))
+      actual(hg, ag) = 1.0 if hg > ag, 0.5 if hg == ag, 0.0 otherwise
+      delta          = 20 * (actual - expected)
+      h' = h + delta ; a' = a - delta
+    domain: "h, a: current ratings (start 1500.0); hg, ag: goals; matches replayed by (date, match_api_id)"
+    codomain: "end-of-season rating per (season, team)"
+    preconditions:
+      - "every team starts at 1500.0"
+    postconditions:
+      - "CONSERVED: the sum of all ratings is unchanged by any match"
+      - "ORDER_FREE: the result does not depend on the input order of the matches"
+      - "CARRY: a rating carries from one season to the next"
+    invariants:
+      - "HOME_ADVANTAGE: two equal teams give the home side an expected score above 0.5"
+  sql_python_parity:
+    formula: |
+      parity(con) = python_elo(con) == sql_elo(con)   (ratings within 1e-9)
+                    and python_mvp(con) == sql_mvp(con)
+    domain: "con: a DuckDB connection over the committed fixture (760 matches, England Premier League)"
+    codomain: "bool"
+    preconditions:
+      - "the fixture holds two Premier League seasons"
+    postconditions:
+      - "ELO_PARITY: same (season, team) rows in the same order, ratings within 1e-9"
+      - "MVP_PARITY: same MVP rows, appearances and ranks"
+      - "CONSTANTS: the SQL constants equal the Python constants"
+    invariants:
+      - "ONE_CHANGE_BOTH: a change to the SQL or the Python changes both"
+
+proof_obligations:
+  - type: invariant
+    property: "Rating points are conserved"
+    formal: "sum(ratings after match) == sum(ratings before match)"
+    applies_to: all
+  - type: invariant
+    property: "Replay order is canonical"
+    formal: "season_ratings(permute(results)) == season_ratings(results)"
+    applies_to: all
+  - type: equivalence
+    property: "SQL equals Python"
+    formal: "sql_elo(con) == python_elo(con) and sql_mvp(con) == python_mvp(con)"
+    tolerance: 1.0e-9
+    applies_to: all
+
+falsification_tests:
+  - id: FALSIFY-ELO-001
+    rule: "Rating points are conserved"
+    prediction: "after any replay the ratings sum to 1500 times the number of teams"
+    test: "pytest tests/test_elo.py::test_rating_points_are_conserved"
+    if_fails: "A rating leaks points and the ranking drifts"
+  - id: FALSIFY-ELO-002
+    rule: "Input order never matters"
+    prediction: "a shuffled match list gives the same ratings"
+    test: "pytest tests/test_elo.py::test_input_order_never_matters"
+    if_fails: "The ranking changes with the order the rows were read"
+  - id: FALSIFY-ELO-003
+    rule: "Equal teams favour the home side"
+    prediction: "expected_home(1500, 1500) > 0.5"
+    test: "pytest tests/test_elo.py::test_expected_home_equal_teams_favours_home"
+    if_fails: "The home advantage is lost"
+  - id: FALSIFY-PARITY-001
+    rule: "The Elo SQL equals the Python"
+    prediction: "40 rows, same keys, ratings within 1e-9"
+    test: "pytest tests/test_parity.py::test_elo_sql_equals_python"
+    if_fails: "A SQL lesson shows a different ranking than the notebook"
+  - id: FALSIFY-PARITY-002
+    rule: "The MVP SQL equals the Python"
+    prediction: "same MVP rows, appearances and ranks"
+    test: "pytest tests/test_parity.py::test_mvp_sql_equals_python"
+    if_fails: "A SQL lesson names a different MVP than the notebook"
+  - id: FALSIFY-PARITY-003
+    rule: "The SQL constants equal the Python constants"
+    prediction: "K, home advantage, scale and start rating match"
+    test: "pytest tests/test_parity.py::test_sql_constants_equal_python_constants"
+    if_fails: "A constant changed on one side only"
