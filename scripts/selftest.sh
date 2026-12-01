@@ -10,6 +10,10 @@ watch="$here/watch_review.sh"
 fixtures="$here/fixtures"
 
 work=$(mktemp -d)
+if [[ -z "$work" || "$work" == "/" || ! -d "$work" ]]; then
+  echo "error: mktemp -d gave no usable directory" >&2
+  exit 2
+fi
 trap 'rm -rf -- "$work"' EXIT
 
 pass_count=0
@@ -60,6 +64,17 @@ mutate "string score rejected" '.family_a.scores.pacing = "4"' 1 "not an integer
 mutate "unknown criterion rejected" '.family_a.scores.loudness = 5' 1 "not a template criterion"
 mutate "missing author model rejected" '.author_model = ""' 1 "author_model is empty"
 mutate "missing family_b rejected" 'del(.family_b)' 1 "family_b is missing"
+
+# watch_review.sh refuses an out_dir holding a '..' segment before it creates
+# anything (CB-400, bashrs SEC010): exit 2, and no directory appears.
+touch "$work/stub.mp4"
+rc=0
+"$watch" "$work/stub.mp4" "$work/a/../escape" >/dev/null 2>&1 || rc=$?
+if [[ $rc -eq 2 ]] && [[ ! -e "$work/a" ]] && [[ ! -e "$work/escape" ]]; then
+  ok "watch_review refuses an out_dir with '..' (rc 2, nothing created)"
+else
+  bad "watch_review accepted an out_dir with '..' (rc=$rc)"
+fi
 
 if ! command -v ffmpeg >/dev/null; then
   echo "skip - watch_review synthetic clip (ffmpeg not on PATH)"
