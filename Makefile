@@ -1,5 +1,5 @@
 # Makefile for databricks-data-science
-.PHONY: all install data fixture lint format typecheck test coverage gate clean help
+.PHONY: all install data fixture lint format typecheck test coverage gate clean help contracts video-gate-selftest
 
 PYTHON ?= python3
 SRC := src tests notebooks
@@ -37,6 +37,12 @@ coverage:
 
 video-gate-selftest:
 	bash scripts/video_gate.sh --selftest
+
+# pv ontology over contracts/: sigma and shapes (SHACL) must pass, and the extracted
+# graph (contracts.nt, shapes.ttl) must equal the tracked copy. Needs pv >= 0.68.2.
+PV ?= pv
+contracts:
+	bash scripts/contracts_check.sh "$(PV)"
 
 gate: lint typecheck coverage video-gate-selftest
 

@@ -1,0 +1,24 @@
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ont: <https://ont.paiml.dev/v1alpha1/> .
+
+<https://ont.paiml.dev/v1alpha1/shape/dbx-contract-identity> a sh:NodeShape ;
+    sh:targetClass <https://ont.paiml.dev/v1alpha1/Contract> ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/id> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/file> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/kind> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:in ( "pattern" ) ;
+    ] ;
+.
+
