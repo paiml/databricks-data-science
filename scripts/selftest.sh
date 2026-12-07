@@ -66,14 +66,16 @@ mutate "missing author model rejected" '.author_model = ""' 1 "author_model is e
 mutate "missing family_b rejected" 'del(.family_b)' 1 "family_b is missing"
 
 # watch_review.sh refuses an out_dir holding a '..' segment before it creates
-# anything (CB-400, bashrs SEC010): exit 2, and no directory appears.
+# anything (CB-400, bashrs SEC010): exit 2 with the guard's own message (other
+# refusals also exit 2), and no directory appears.
 touch "$work/stub.mp4"
 rc=0
-"$watch" "$work/stub.mp4" "$work/a/../escape" >/dev/null 2>&1 || rc=$?
-if [[ $rc -eq 2 ]] && [[ ! -e "$work/a" ]] && [[ ! -e "$work/escape" ]]; then
+err=$("$watch" "$work/stub.mp4" "$work/a/../escape" 2>&1 >/dev/null) || rc=$?
+if [[ $rc -eq 2 && $err == *"out_dir must not contain a '..' segment"* ]] \
+   && [[ ! -e "$work/a" && ! -e "$work/escape" ]]; then
   ok "watch_review refuses an out_dir with '..' (rc 2, nothing created)"
 else
-  bad "watch_review accepted an out_dir with '..' (rc=$rc)"
+  bad "watch_review '..' guard did not refuse (rc=$rc, stderr: $err)"
 fi
 
 if ! command -v ffmpeg >/dev/null; then

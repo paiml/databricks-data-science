@@ -21,13 +21,14 @@ video=$1
 [[ -f $video ]] || { echo "error: no such file: $video" >&2; exit 2; }
 out_dir=${2:-"$(dirname -- "$video")/watch-review"}
 
-for tool in ffmpeg ffprobe jq sha256sum; do
-  command -v "$tool" >/dev/null || { echo "error: $tool not found on PATH" >&2; exit 2; }
-done
-
+# Checked before the tool probe: a bad argument is refused on any machine.
 case "/$out_dir/" in
   */../*) echo "error: out_dir must not contain a '..' segment: $out_dir" >&2; exit 2 ;;
 esac
+
+for tool in ffmpeg ffprobe jq sha256sum; do
+  command -v "$tool" >/dev/null || { echo "error: $tool not found on PATH" >&2; exit 2; }
+done
 mkdir -p -- "$out_dir"
 sheet="$out_dir/contact_sheet.png"
 manifest="$out_dir/manifest.json"
