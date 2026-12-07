@@ -8,8 +8,8 @@ set -euo pipefail
 
 pv_bin="${1:-pv}"
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-root=$(cd -- "$here/.." && pwd)
-cd -- "$root"
+root=$(dirname -- "$here")
+cd -- "$root" || exit 2
 
 if ! "$pv_bin" lint --help 2>/dev/null | grep -q -- '--gate'; then
   echo "contracts: NOT RUN -- $pv_bin has no 'lint --gate' (needs pv >= 0.68.2)" >&2
