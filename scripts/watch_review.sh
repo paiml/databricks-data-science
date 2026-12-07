@@ -19,7 +19,7 @@ usage() {
 [[ $# -ge 1 && $# -le 2 ]] || usage
 video=$1
 [[ -f $video ]] || { echo "error: no such file: $video" >&2; exit 2; }
-out_dir=${2:-"$(dirname -- "$video")/watch-review"}
+out_dir=${2:-"$(cd -- "$(dirname -- "$video")" && pwd)/watch-review"}  # default resolved: no ..
 
 # Checked before the tool probe: a bad argument is refused on any machine.
 case "/$out_dir/" in
