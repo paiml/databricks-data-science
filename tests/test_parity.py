@@ -54,6 +54,17 @@ def test_one_mvp_per_season_and_adjacent_exist(con) -> None:  # type: ignore[no-
     assert any(r.is_adjacent for r in rows)
 
 
+def _binds(sql: str, value: float, name: str) -> bool:
+    pattern = rf"(?<![\d.]){re.escape(str(value))}(?![\d.])[^,]*AS {name}\b"
+    return re.search(pattern, sql) is not None
+
+
+@pytest.mark.parametrize("other", ["120.0", "0.20.0", "20.05"])
+def test_constant_match_rejects_a_longer_number(other: str) -> None:
+    assert _binds("SELECT 20.0 AS k_factor", 20.0, "k_factor")
+    assert not _binds(f"SELECT {other} AS k_factor", 20.0, "k_factor")
+
+
 def test_sql_constants_equal_python_constants() -> None:
     elo_sql = (queries.SQL_DIR / "elo.sql").read_text()
     for name, value in {
@@ -62,7 +73,7 @@ def test_sql_constants_equal_python_constants() -> None:
         "home_advantage": elo.HOME_ADVANTAGE,
         "scale": elo.SCALE,
     }.items():
-        assert re.search(rf"{re.escape(str(value))}[^,]*AS {name}\b", elo_sql), name
+        assert _binds(elo_sql, value, name), name
     mvp_sql = (queries.SQL_DIR / "mvp.sql").read_text()
     for name, value in {
         "quality_weight": mvp.QUALITY_WEIGHT,
@@ -74,4 +85,4 @@ def test_sql_constants_equal_python_constants() -> None:
         "season_start_month": mvp.SEASON_START_MONTH,
         "score_scale": 10.0**mvp.SCORE_DECIMALS,
     }.items():
-        assert re.search(rf"{re.escape(str(value))}[^,]*AS {name}\b", mvp_sql), name
+        assert _binds(mvp_sql, value, name), name
