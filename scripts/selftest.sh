@@ -10,6 +10,10 @@ watch="$here/watch_review.sh"
 fixtures="$here/fixtures"
 
 work=$(mktemp -d)
+if [[ -z "$work" || "$work" == "/" || ! -d "$work" ]]; then
+  echo "error: mktemp -d gave no usable directory" >&2
+  exit 2
+fi
 trap 'rm -rf -- "$work"' EXIT
 
 pass_count=0
@@ -60,6 +64,29 @@ mutate "string score rejected" '.family_a.scores.pacing = "4"' 1 "not an integer
 mutate "unknown criterion rejected" '.family_a.scores.loudness = 5' 1 "not a template criterion"
 mutate "missing author model rejected" '.author_model = ""' 1 "author_model is empty"
 mutate "missing family_b rejected" 'del(.family_b)' 1 "family_b is missing"
+
+# watch_review.sh refuses an out_dir holding a '..' segment before it creates
+# anything (CB-400, bashrs SEC010): exit 2 with the guard's own message (other
+# refusals also exit 2), and no directory appears.
+touch "$work/stub.mp4"
+rc=0
+err=$("$watch" "$work/stub.mp4" "$work/a/../escape" 2>&1 >/dev/null) || rc=$?
+if [[ $rc -eq 2 && $err == *"out_dir must not contain a '..' segment"* ]] \
+   && [[ ! -e "$work/a" && ! -e "$work/escape" ]]; then
+  ok "watch_review refuses an out_dir with '..' (rc 2, nothing created)"
+else
+  bad "watch_review '..' guard did not refuse (rc=$rc, stderr: $err)"
+fi
+
+# The guard covers a caller-given out_dir only: the default one, derived from the
+# video's own directory, may hold '..' (a ../clip.mp4 video).
+mkdir -p "$work/sub"
+err=$("$watch" "$work/sub/../stub.mp4" 2>&1 >/dev/null) || true
+if [[ $err != *"out_dir must not contain"* ]]; then
+  ok "watch_review accepts a '..' video path when out_dir is defaulted"
+else
+  bad "watch_review refused the default out_dir (stderr: $err)"
+fi
 
 if ! command -v ffmpeg >/dev/null; then
   echo "skip - watch_review synthetic clip (ffmpeg not on PATH)"
