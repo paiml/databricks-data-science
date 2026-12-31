@@ -1,4 +1,4 @@
-"""Every notebook runs on the committed fixture."""
+"""The notebooks run on the committed fixture (course 1: tests/test_course1.py)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import pytest
 from dbx_ds import charts, course2, course4, data, features, sqldemo
 from tests.conftest import FIXTURE, REPO
 
-NOTEBOOKS = sorted((REPO / "notebooks").glob("course[1-4]_*.py"))
+NOTEBOOKS = sorted((REPO / "notebooks").glob("course[2-4]_*.py"))
 
 
 def test_there_is_one_notebook_per_course() -> None:

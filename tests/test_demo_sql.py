@@ -1,4 +1,4 @@
-"""The demo .sql files parse, run, and the course 1 notebook carries every statement."""
+"""The demo .sql files parse and run."""
 
 from __future__ import annotations
 
@@ -26,14 +26,6 @@ def test_every_statement_runs_on_the_fixture(name: str) -> None:
     for label, sql in statements:
         assert label
         con.execute(sql).fetchall()
-
-
-def test_course1_notebook_has_every_statement(monkeypatch: pytest.MonkeyPatch) -> None:
-    text = (REPO / "notebooks" / "course1_databricks_from_zero.py").read_text()
-    flat = sqldemo.normalise(text)
-    for label, sql in sqldemo.load("demo_course1.sql"):
-        assert f"# Lesson {label}" in text
-        assert sqldemo.normalise(sql) in flat
 
 
 def test_report_show_truncates(capsys: pytest.CaptureFixture[str]) -> None:

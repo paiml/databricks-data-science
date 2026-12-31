@@ -1,0 +1,206 @@
+== 2.1.3
+answer
+------
+2
+
+== 2.1.4
+answer
+------
+2
+
+hello
+
+== 2.1.5
+(no rows to show)
+
+(no rows to show)
+
+== 2.2.2
+id  country_id  league_id  season     stage  date                 match_api_id  home_team_api_id
+--  ----------  ---------  ---------  -----  -------------------  ------------  ----------------
+1   1           1          2008/2009  1      2008-08-17 00:00:00  492473        9987
+2   1           1          2008/2009  1      2008-08-16 00:00:00  492474        10000
+3   1           1          2008/2009  1      2008-08-16 00:00:00  492475        9984
+4   1           1          2008/2009  1      2008-08-17 00:00:00  492476        9991
+5   1           1          2008/2009  1      2008-08-16 00:00:00  492477        7947
+6   1           1          2008/2009  1      2008-09-24 00:00:00  492478        8203
+7   1           1          2008/2009  1      2008-08-16 00:00:00  492479        9999
+8   1           1          2008/2009  1      2008-08-16 00:00:00  492480        4049
+9   1           1          2008/2009  1      2008-08-16 00:00:00  492481        10001
+10  1           1          2008/2009  10     2008-11-01 00:00:00  492564        8342
+... 25 more columns
+
+date                 home_team_goal  away_team_goal
+-------------------  --------------  --------------
+2008-08-17 00:00:00  1               1
+2008-08-16 00:00:00  0               0
+2008-08-16 00:00:00  0               3
+2008-08-17 00:00:00  5               0
+2008-08-16 00:00:00  1               3
+2008-09-24 00:00:00  1               1
+2008-08-16 00:00:00  2               2
+2008-08-16 00:00:00  1               2
+2008-08-16 00:00:00  1               0
+2008-11-01 00:00:00  4               1
+
+== 2.2.4
+matches
+-------
+25979
+
+matches
+-------
+3326
+
+date                 home_team_goal  away_team_goal  total_goals
+-------------------  --------------  --------------  -----------
+2010-05-05 00:00:00  6               6               12
+2015-12-20 00:00:00  10              2               12
+2013-03-30 00:00:00  9               2               11
+2009-11-08 00:00:00  5               5               10
+2009-11-22 00:00:00  9               1               10
+
+== 2.2.5
+3326
+
+== 2.3.2
+matches
+-------
+25979
+
+matches_joined
+--------------
+25979
+
+matches_without_a_team
+----------------------
+0
+
+ratings
+-------
+183978
+
+ratings_joined
+--------------
+183978
+
+teams  different_ids
+-----  -------------
+299    299
+
+== 2.3.4
+season     matches  goals
+---------  -------  -----
+2008/2009  3326     8672
+2009/2010  3230     8632
+2010/2011  3260     8749
+2011/2012  3220     8747
+2012/2013  3260     9039
+2013/2014  3032     8389
+2014/2015  3325     8897
+2015/2016  3326     9162
+
+== 3.1.3
+(no rows to show)
+
+table_name         table_rows
+-----------------  ----------
+Country            11
+League             11
+Match              25979
+Player             11060
+Player_Attributes  183978
+Team               299
+
+season     date                 home_team_api_id  away_team_api_id  home_team_goal  away_team_goal
+---------  -------------------  ----------------  ----------------  --------------  --------------
+2008/2009  2008-07-18 00:00:00  10192             9931              1               2
+2008/2009  2008-07-19 00:00:00  9930              10179             3               1
+2008/2009  2008-07-20 00:00:00  10199             9824              1               2
+2008/2009  2008-07-20 00:00:00  7955              10243             1               2
+2008/2009  2008-07-23 00:00:00  9931              9956              1               0
+
+ratings_without_a_player
+------------------------
+0
+
+== 3.1.4
+league                    matches  goals  goals_per_match
+------------------------  -------  -----  ---------------
+Netherlands Eredivisie    2448     7542   3.08
+Switzerland Super League  1422     4166   2.93
+Germany 1. Bundesliga     2448     7103   2.9
+Belgium Jupiler League    1728     4841   2.8
+Spain LIGA BBVA           3040     8412   2.77
+England Premier League    3040     8240   2.71
+Scotland Premier League   1824     4804   2.63
+Italy Serie A             3017     7895   2.62
+Portugal Liga ZON Sagres  2052     5201   2.53
+France Ligue 1            3040     7427   2.44
+Poland Ekstraklasa        1920     4656   2.43
+
+Netherlands Eredivisie 2448 7542 3.08
+Switzerland Super League 1422 4166 2.93
+Germany 1. Bundesliga 2448 7103 2.9
+Belgium Jupiler League 1728 4841 2.8
+Spain LIGA BBVA 3040 8412 2.77
+England Premier League 3040 8240 2.71
+Scotland Premier League 1824 4804 2.63
+Italy Serie A 3017 7895 2.62
+Portugal Liga ZON Sagres 2052 5201 2.53
+France Ligue 1 3040 7427 2.44
+Poland Ekstraklasa 1920 4656 2.43
+
+season     goals
+---------  -----
+2015/2016  9162
+2012/2013  9039
+2014/2015  8897
+2010/2011  8749
+2011/2012  8747
+2008/2009  8672
+2009/2010  8632
+2013/2014  8389
+
+2015/2016 9162
+2012/2013 9039
+2014/2015 8897
+2010/2011 8749
+2011/2012 8747
+2008/2009 8672
+2009/2010 8632
+2013/2014 8389
+
+home_wins  draws  away_wins
+---------  -----  ---------
+11917      6596   7466
+
+11917 6596 7466
+
+team              home_goals
+----------------  ----------
+Real Madrid CF    505
+FC Barcelona      495
+Celtic            389
+FC Bayern Munich  382
+PSV               370
+
+Real Madrid CF 505
+FC Barcelona 495
+Celtic 389
+FC Bayern Munich 382
+PSV 370
+
+player             best_rating
+-----------------  -----------
+Lionel Messi       94
+Cristiano Ronaldo  93
+Gianluigi Buffon   93
+Wayne Rooney       93
+Gregory Coupet     92
+
+Lionel Messi 94
+Cristiano Ronaldo 93
+Gianluigi Buffon 93
+Wayne Rooney 93
+Gregory Coupet 92
