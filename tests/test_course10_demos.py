@@ -176,6 +176,15 @@ def test_models_learn_on_300_customers_and_are_judged_on_the_other_100() -> None
     assert "tree.fit" not in source("3.3.1") and ".fit(X[:300], y[:300])" in source("3.3.1")
 
 
+def test_the_mlflow_cells_do_what_the_guide_says() -> None:
+    log, best, register = source("3.2.2"), source("3.2.3"), source("3.3.1")
+    assert log.index("mlflow.sklearn.autolog(log_models=False") < log.index("model.fit(") < log.index("disable=True")
+    assert 'mlflow.log_metric("test_accuracy"' in log and '"metrics.test_accuracy > 0", max_results=2' in best
+    assert 'key=lambda r: -r.data.metrics["test_accuracy"]' in best  # best first
+    assert 'registry_uri="databricks-uc"' in register and "signature=infer_signature(" in register
+    assert register.index("create_registered_model(MODEL)") < register.index("create_model_version(MODEL")
+
+
 def test_the_model_never_sees_the_customers_it_scores() -> None:
     assert 'people.where("id < 300")' in source(
         "3.4.3"
