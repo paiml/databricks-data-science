@@ -1,16 +1,16 @@
 # Data Engineer Associate: run the demos on Databricks
 
 **Not run on Databricks yet.** Cells marked "Databricks only" are not in the tests. The others gave the output in
-`expected/course9_spark.txt` on a local Apache Spark 4.2.1. This line changes only after someone has followed this page
+`expected/course9_spark.txt` on a local Apache Spark 4.2.1, with local folders in place of volumes. This line changes only after someone has followed this page
 in a real workspace.
 
 Notebook: `notebooks/course9_data_engineer.py`. All data is made up and written by the notebook.
 
 ## Set up once
 
-1. Import the notebook. If your catalog is not called `workspace`, replace that name in the paths and table names.
-2. Run the first cell. **It deletes the schema `de_exam_demo` and everything in it**, then makes it again, empty.
-3. Run the second cell. It holds the folder name and one helper.
+1. Import the notebook. If your catalog is not called `workspace`, replace that name everywhere.
+2. Run the first code cell, below the title. **It deletes the schema `de_exam_demo` and everything in it**, then makes it again, empty.
+3. Run the second code cell. It holds the folder name and one helper.
 
 Before any recording: the browser shows no email address, workspace address or token.
 
@@ -20,7 +20,7 @@ Before any recording: the browser shows no email address, workspace address or t
 Two CSV files with 50 orders each. The same COPY INTO statement runs three times; a third file with 50 orders arrives before
 the last run.
 **Check:** the three counts are 100, 100 and 150.
-**Reset:** run the first two cells of the notebook.
+**Reset:** run the first two code cells of the notebook.
 
 ### 1.2.5 JDBC, ODBC and REST ingestion
 A web request, then the reply lands as a file in the volume and as a table. The address is a public page of the Python package
