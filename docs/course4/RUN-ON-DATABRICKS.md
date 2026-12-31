@@ -11,7 +11,7 @@ so the notebook needs internet access to the Python package index.
 1. Upload the Parquet files to a Volume (Course 1, lesson 2.1.5).
 2. Add this repo as a Git folder and open the notebook from there. It imports `src/dbx_ds`.
 3. Tell it where the data is: add `os.environ["DBX_DS_DATA"] = "/Volumes/main/default/soccer"` as the first line after the
-   imports in the setup cell. Without it the notebook uses the small sample. If your catalog is not called `main`, change
+   imports in the first Python cell. Without it the notebook uses the small sample, and the cell that loads the data says so. If your catalog is not called `main`, change
    the path.
 4. Run the notebook from top to bottom once. Later cells use names set by earlier ones.
 

@@ -150,3 +150,17 @@ def test_every_cell_reads_the_same_volume_without_an_extra_column() -> None:
     text = NOTEBOOK.read_text()
     assert "read_files" not in text
     assert set(re.findall(r"parquet\.`(.*?)/\w+\.parquet`", text)) == {"/Volumes/main/default/soccer"}
+
+
+def test_the_second_cell_says_whether_the_ratings_are_made_up() -> None:
+    cell = [c.source for c in nbcells.parse(NOTEBOOK.read_text()) if c.kind == "sql"][1]
+    con = data.connect(FIXTURE)
+    con.execute("CREATE TABLE ratings AS SELECT * FROM Player_Attributes")
+    query = cell.replace("FROM Player_Attributes", "FROM ratings")
+    assert (
+        con.execute(query).fetchall()
+        == [(data.ratings_note(con),)]
+        == [("Small sample: every player rating here is made up.",)]
+    )
+    con.execute("UPDATE ratings SET overall_rating = overall_rating + 1 WHERE id = (SELECT min(id) FROM ratings)")
+    assert con.execute(query).fetchall() == [("Player ratings: from the database.",)]

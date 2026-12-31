@@ -15,6 +15,14 @@ CREATE OR REPLACE TABLE League AS SELECT * FROM parquet.`/Volumes/main/default/s
 
 -- COMMAND ----------
 
+-- are the player ratings real, or the made-up ones of the small sample?
+SELECT CASE WHEN count(*) = 0 THEN 'Small sample: every player rating here is made up.'
+            ELSE 'Player ratings: from the database.' END AS player_ratings
+FROM Player_Attributes
+WHERE overall_rating IS DISTINCT FROM 50 + ((id * 7919 + 104729) % 41);
+
+-- COMMAND ----------
+
 -- 1.1.5 a two-team example: both teams at 1500, the home side gets 100 points for the forecast
 WITH results(result, actual) AS (VALUES ('home win', 1.0), ('draw', 0.5), ('home loss', 0.0)),
 forecast AS (SELECT 1.0 / (1.0 + power(10.0, (1500.0 - (1500.0 + 100.0)) / 400.0)) AS expected)

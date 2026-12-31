@@ -189,3 +189,13 @@ def test_bytes_in_the_source_stop_the_export(tmp_path: Path) -> None:
     con = duckdb.connect()
     with pytest.raises(TypeError, match="bytes"):
         data._load_rows(con, "Player", {"name": "VARCHAR"}, [(b"\x01",)])
+
+
+def test_the_note_says_when_the_ratings_are_made_up() -> None:
+    con = duckdb.connect()
+    con.execute(
+        f"CREATE TABLE Player_Attributes AS SELECT id, {data.SYNTHETIC_RATING} AS overall_rating FROM range(50) t(id)"
+    )
+    assert data.ratings_note(con) == "Small sample: every player rating here is made up."
+    con.execute("UPDATE Player_Attributes SET overall_rating = overall_rating + 1 WHERE id = 7")
+    assert data.ratings_note(con) == "Player ratings: from the database."

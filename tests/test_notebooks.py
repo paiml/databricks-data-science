@@ -27,6 +27,16 @@ def test_python_notebook_runs(path: Path, monkeypatch: pytest.MonkeyPatch, capsy
     assert capsys.readouterr().out.strip()
 
 
+@pytest.mark.parametrize("name", [p.stem for p in NOTEBOOKS])
+def test_the_notebook_says_first_whether_the_ratings_are_made_up(
+    name: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("DBX_DS_ROOT", str(REPO))
+    monkeypatch.setenv("DBX_DS_DATA", str(FIXTURE))
+    runpy.run_path(str(REPO / "notebooks" / f"{name}.py"))
+    assert capsys.readouterr().out.splitlines()[0] == "Small sample: every player rating here is made up."
+
+
 CHART_COUNTS = {"course2_statistics_from_zero": 8, "course3_data_science_from_zero": 2}
 
 
@@ -57,7 +67,9 @@ def _record_charts(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, tuple[obj
     return calls
 
 
-def test_course2_chart_cells_plot_the_cell_data(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_course2_chart_cells_plot_the_cell_data(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     monkeypatch.setenv("DBX_DS_ROOT", str(REPO))
     monkeypatch.setenv("DBX_DS_DATA", str(FIXTURE))
     calls = _record_charts(monkeypatch)
@@ -66,7 +78,10 @@ def test_course2_chart_cells_plot_the_cell_data(monkeypatch: pytest.MonkeyPatch)
     assert [n for n, _ in calls[:2]] == ["bar_chart", "box_chart"]
     bars = course2.rating_distribution(con).bars
     assert calls[0][1][3:] == ([b for b, _ in bars], [n for _, n in bars])
-    assert [row[0] for row in calls[1][1][2]] == [b.name for b in course2.rating_boxes(con)]  # type: ignore[index]
+    boxes = course2.rating_boxes(con)
+    assert [row[0] for row in calls[1][1][2]] == [b.name for b in boxes]  # type: ignore[index]
+    assert calls[1][1][3] == [b.outliers for b in boxes]
+    assert "made up" in capsys.readouterr().out.splitlines()[0]
     calls = calls[2:]
     names = [n for n, _ in calls]
     assert names == ["line_chart"] + ["grouped_bars"] + ["scatter_chart"] * 4

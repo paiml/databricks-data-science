@@ -28,6 +28,7 @@ from dbx_ds import charts, course2, course3, data, features, load, report, stats
 
 con = data.connect(DATA_DIR)
 matches = load.load_matches(con)
+print(data.ratings_note(con))
 
 # COMMAND ----------
 
