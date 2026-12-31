@@ -138,7 +138,7 @@ def test_the_checks_of_the_tool_pass_and_a_prompt_is_checked_before_it_is_promot
 
 
 def test_every_cell_asks_the_same_model() -> None:
-    names = set(re.findall(r"databricks-llama[\w-]+", NOTEBOOK.read_text()))
-    assert names == {"databricks-llama-4-maverick"}
     (sql,) = [cell.source for cell in CELLS if cell.kind == "sql"]
+    (model,) = re.findall(r'^LLM = "(.+)"$', starting("Setup 1"), re.M)
+    assert re.findall(r"ai_query\('([^']+)'", sql) == [model] and "change the name in the SQL cell" in guide()["3.4.6"]
     assert "FROM workspace.genai_exam_demo.chunks ORDER BY id" in sql

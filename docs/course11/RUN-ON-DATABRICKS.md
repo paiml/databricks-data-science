@@ -62,6 +62,7 @@ hit is the new text.
 
 ### 3.4.6 Serve an LLM app on Foundation Model APIs
 Run 1.2.1 and 1.2.4 first. Two cells: `ai_query` calls the model once for each row, then one live call.
+SQL cannot read `LLM`: if you change it in Setup 1, change the name in the SQL cell too.
 **Check:** five topics, one word each, then `Paris`. The words can differ next time.
 **Not shown:** a Databricks App in front of the model. We did not make one.
 **Reset:** none; nothing is saved.
