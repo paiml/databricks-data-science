@@ -6,8 +6,8 @@
 -- Spark refuses window functions and aggregates over the recursive table, so each step joins the table to itself for the
 -- opponent's rating. MAX RECURSION LEVEL is Databricks and Spark syntax (the default stops at 100 steps); DuckDB has no
 -- such clause, so the local runs drop it (sqldemo.for_duckdb). Same result on DuckDB and Apache Spark; NOT yet run on Databricks.
--- Several (k_factor, home_advantage) pairs may be listed in params: every pair is replayed in the same pass
--- (the tuning loop in sql/demo_elo.sql, lesson 1.3.4, does that through the elo_params view).
+-- Keep params at one (k_factor, home_advantage) pair here: on the full database one pair is about 507,000 rows, and Spark stops a
+-- recursion at 1,000,000. The view elo_state in sql/c5_views.sql takes many pairs, because it ends in LIMIT ALL.
 WITH RECURSIVE
 params(pid, k_factor, home_advantage, scale, initial_rating) AS (
   VALUES (1, CAST(20.0 AS DOUBLE), CAST(100.0 AS DOUBLE), CAST(400.0 AS DOUBLE), CAST(1500.0 AS DOUBLE))

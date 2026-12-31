@@ -9,9 +9,9 @@ Eleven short checks that answer what a local run cannot. **Not run on Databricks
 
 | Check | Expected with the full database |
 |---|---|
-| 1 | your catalog and schema names |
+| 1 | your catalog name, and `smoke_test` |
 | 2, 3 | no error |
-| 4 | 25979 matches, 1694 dates |
+| 4 | 25979 matches, 1694 dates, 33 columns |
 | 5 | 2.43 |
 | 6 | null, no error |
 | 7 | no error; **note the time** |
@@ -22,6 +22,6 @@ Eleven short checks that answer what a local run cannot. **Not run on Databricks
 
 **Check 9 can be slow.** The Elo query takes one recursion step per match date. On a busy local Apache Spark each step took
 about a third of a second on the small sample and more on the full database. Free Edition has a daily compute quota, so run
-check 7 first and skip check 9 if it took more than two minutes. The time of check 7 decides how the SQL course is recorded.
+check 7 first, and skip checks 9 and 10 if it took more than two minutes. The time of check 7 decides how the SQL course is recorded.
 
-Clean up: drop `Match`, `Team`, `smoke_elo_season` and `smoke_elo`.
+The notebook works in a schema of its own, `smoke_test`. Clean up: `DROP SCHEMA smoke_test CASCADE`.
