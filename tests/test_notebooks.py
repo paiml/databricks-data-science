@@ -27,7 +27,7 @@ def test_python_notebook_runs(path: Path, monkeypatch: pytest.MonkeyPatch, capsy
     assert capsys.readouterr().out.strip()
 
 
-@pytest.mark.parametrize("name", ["course2_statistics_from_zero", "course3_data_science_from_zero"])
+@pytest.mark.parametrize("name", [p.stem for p in NOTEBOOKS])
 def test_the_notebook_says_first_whether_the_ratings_are_made_up(
     name: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

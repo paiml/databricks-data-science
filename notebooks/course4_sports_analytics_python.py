@@ -26,6 +26,7 @@ DATA_DIR = Path(os.environ.get("DBX_DS_DATA", ROOT / "data" / "fixture"))
 from dbx_ds import data
 
 con = data.connect(DATA_DIR)
+print(data.ratings_note(con))
 
 # COMMAND ----------
 
