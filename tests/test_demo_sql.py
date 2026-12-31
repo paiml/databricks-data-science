@@ -58,7 +58,7 @@ def test_every_captured_statement_runs_alone_and_matches_the_session(name: str) 
     """Each statement the capture sends works on a fresh connection (no view from another call) and agrees
     with the same statement run in one session that created the views."""
     sql_dir = REPO / "sql"
-    setup = dbxapi.split_statements((sql_dir / "c5_views.sql").read_text())
+    setup = dbxapi.split_statements(sqldemo.for_duckdb((sql_dir / "c5_views.sql").read_text()))
     statements = dbxapi.split_statements((sql_dir / name).read_text())
     session = data.connect(FIXTURE)
     for stmt in setup:

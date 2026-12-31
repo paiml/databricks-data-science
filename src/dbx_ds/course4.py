@@ -132,5 +132,5 @@ def create_views(con: duckdb.DuckDBPyConnection) -> int:
     """Run sql/c5_views.sql; returns how many views were created."""
     statements = sqldemo.load("c5_views.sql")
     for _, sql in statements:
-        con.execute(sql)
+        con.execute(sqldemo.for_duckdb(sql))
     return len(statements)

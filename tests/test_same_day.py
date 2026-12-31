@@ -71,7 +71,7 @@ def test_map_elo_equals_python_on_double_headers() -> None:
 
 def test_standalone_databricks_elo_equals_python_on_double_headers() -> None:
     con = double_header_connection()
-    rows = con.execute((REPO / "sql" / "elo_dbx.sql").read_text()).fetchall()
+    rows = con.execute(sqldemo.for_duckdb((REPO / "sql" / "elo_dbx.sql").read_text())).fetchall()
     check(rows, queries.python_elo(con))
 
 
@@ -79,7 +79,7 @@ def test_view_elo_season_equals_python_on_double_headers() -> None:
     con = double_header_connection()
     for label, sql in sqldemo.load("c5_views.sql"):
         if label.startswith("3.1.2 view elo_"):
-            con.execute(sql)
+            con.execute(sqldemo.for_duckdb(sql))
     rows = con.execute("SELECT season, team_api_id, rating FROM elo_season ORDER BY season, team_api_id").fetchall()
     check(rows, queries.python_elo(con))
 

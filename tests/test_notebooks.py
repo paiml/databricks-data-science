@@ -36,11 +36,11 @@ def test_sql_notebook_cells_run() -> None:
     for cell in cells:
         if cell.startswith("-- databricks-only") or cell.startswith("-- MAGIC"):
             continue
-        rows = con.execute(cell).fetchall()
+        rows = con.execute(sqldemo.for_duckdb(cell)).fetchall()
         if re.match(r"(--[^\n]*\n)*\s*(SELECT|WITH)\b(?!.*CREATE)", cell) and "CREATE OR REPLACE TEMP VIEW" not in cell:
             assert rows, cell[:80]
         ran += 1
-    assert ran == 37
+    assert ran == 38
     assert con.execute("SELECT count(*) FROM mvp_scores").fetchone() == (649,)
 
 

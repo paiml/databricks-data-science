@@ -43,6 +43,11 @@ def load(name: str) -> list[tuple[str, str]]:
     return parse((SQL_DIR / name).read_text())
 
 
+def for_duckdb(sql: str) -> str:
+    """Drop MAX RECURSION LEVEL, the one clause of our Databricks SQL that DuckDB does not have (it has no limit)."""
+    return re.sub(r" MAX RECURSION LEVEL \d+", "", sql)
+
+
 def normalise(sql: str) -> str:
     """Collapse whitespace so a statement can be matched inside a notebook cell."""
     return " ".join(sql.split())
