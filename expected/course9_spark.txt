@@ -1,0 +1,15 @@
+== 1.2.7
+order_id  name  city  items
+--------  ----  ----  -----
+1         Ada   Oslo  2
+2         Ben   Lima  1
+
+order_id  name  sku  qty
+--------  ----  ---  ---
+1         Ada   A1   2
+1         Ada   B2   1
+2         Ben   A1   5
+
+has_content
+-----------
+True
