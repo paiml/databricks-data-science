@@ -169,12 +169,12 @@ bronze = [
     ("4", "abc", "2026-01-06 11:45:00"),
 ]
 frame = spark.createDataFrame(bronze, "order_id STRING, amount STRING, ordered_at STRING")
-frame.write.mode("overwrite").saveAsTable("bronze_orders")
+frame.write.mode("overwrite").saveAsTable("workspace.de_exam_demo.bronze_orders")
 
 # COMMAND ----------
 
 # 2.3.1 read bronze, as it is
-display(spark.table("bronze_orders").orderBy("ordered_at"))
+display(spark.table("workspace.de_exam_demo.bronze_orders").orderBy("ordered_at"))
 
 # COMMAND ----------
 
@@ -184,19 +184,19 @@ display(spark.table("bronze_orders").orderBy("ordered_at"))
 # MAGIC SELECT CAST(order_id AS INT) AS order_id,
 # MAGIC        COALESCE(TRY_CAST(amount AS DOUBLE), 0) AS amount,
 # MAGIC        CAST(ordered_at AS TIMESTAMP) AS ordered_at
-# MAGIC FROM bronze_orders
+# MAGIC FROM workspace.de_exam_demo.bronze_orders
 # MAGIC WHERE order_id IS NOT NULL;
 
 # COMMAND ----------
 
 # 2.3.1 write silver and look at it
-spark.table("clean_orders").write.mode("overwrite").saveAsTable("silver_orders")
-display(spark.table("silver_orders").orderBy("order_id"))
+spark.table("clean_orders").write.mode("overwrite").saveAsTable("workspace.de_exam_demo.silver_orders")
+display(spark.table("workspace.de_exam_demo.silver_orders").orderBy("order_id"))
 
 # COMMAND ----------
 
 # 2.3.1 verify: rows, rows without an id, types
-silver = spark.table("silver_orders")
+silver = spark.table("workspace.de_exam_demo.silver_orders")
 print("rows", silver.count())
 print("rows without an id", silver.where("order_id IS NULL").count())
 print(silver.dtypes)
@@ -247,7 +247,9 @@ print(final.dtypes)
 
 # COMMAND ----------
 
-# Setup for 2.3.4 and 2.3.5: 880 orders, then 120 of them again with a later status
+# Setup for 2.3.4: 880 orders, then 120 of them again with a later status
+from pyspark.sql import functions as F
+
 first = spark.range(1, 881).selectExpr("CAST(id AS INT) AS order_id", "'open' AS status", "1 AS updated_at")
 again = spark.range(1, 121).selectExpr("CAST(id AS INT) AS order_id", "'paid' AS status", "2 AS updated_at")
 events = first.unionAll(again)
@@ -276,6 +278,8 @@ display(clean.groupBy("status").count().orderBy("status"))
 # COMMAND ----------
 
 # Setup for 2.3.5: 10,000 sales of 5,000 customers; every tenth amount is missing
+from pyspark.sql import functions as F
+
 sales = spark.range(1, 10001).selectExpr(
     "IF(id % 2 = 0, 'north', 'south') AS region",
     "id % 5000 AS customer",
@@ -316,8 +320,9 @@ display(sales.select("amount").summary())
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC -- 2.3.8 a table with a price and a key (Databricks only)
-# MAGIC CREATE OR REPLACE TABLE workspace.de_exam_demo.prices AS SELECT 1 AS product_id, 9.5 AS price;
+# MAGIC -- 2.3.8 a table with an id and a price (Databricks only)
+# MAGIC CREATE OR REPLACE TABLE workspace.de_exam_demo.prices AS
+# MAGIC SELECT 1 AS product_id, CAST(9.5 AS DECIMAL(10, 2)) AS price;
 
 # COMMAND ----------
 

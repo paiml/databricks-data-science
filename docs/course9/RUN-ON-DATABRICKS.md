@@ -45,11 +45,12 @@ Run the setup cell first. Total, new name, first and last name; then explode, ex
 **Reset:** none; nothing is written.
 
 ### 2.3.4 Deduplication
-Run the setup cell first; 2.3.5 has its own.
+Run the setup cell first.
 **Check:** 1,000 rows, 880 different orders. Both ways give 880. With row_number, 120 are `paid`: the later row won.
 **Reset:** none; nothing is written.
 
 ### 2.3.5 Aggregations and summaries
+Run the setup cell first.
 **Check:** north has 5,000 sales and 4,000 with an amount. mean and avg are both 2.9994. 5,000 exact customers. The summary has
 eight rows. The approximate count is not printed, because it can differ between versions.
 **Reset:** none; nothing is written.
