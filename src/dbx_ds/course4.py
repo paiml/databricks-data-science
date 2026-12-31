@@ -7,7 +7,7 @@ from dataclasses import astuple, dataclass, fields
 
 import duckdb
 
-from dbx_ds import elo, eloplus, mvp, mvpplus, report, sqldemo
+from dbx_ds import allleague, elo, eloplus, mvp, mvpplus, queries, report, sqldemo
 
 PREMIER_LEAGUE = "England Premier League"
 GRID_KS = (5.0, 10.0, 20.0, 30.0, 40.0, 60.0)
@@ -26,6 +26,7 @@ class Analysis:
     teams: dict[int, str]
     scores: list[mvpplus.PlusScore]
     player_ratings: dict[tuple[str, int], float]
+    field: list[mvp.PlayerScore]  # every player of all leagues ranked together
 
 
 def league_id(con: duckdb.DuckDBPyConnection, name: str = PREMIER_LEAGUE) -> int:
@@ -48,7 +49,7 @@ def analyse(con: duckdb.DuckDBPyConnection) -> Analysis:
     names = dict(con.execute("SELECT player_api_id, player_name FROM Player").fetchall())
     teams = dict(con.execute("SELECT team_api_id, team_long_name FROM Team").fetchall())
     scores = mvpplus.score_leagues(games, player_ratings, names)
-    return Analysis(games, ratings, names, teams, scores, player_ratings)
+    return Analysis(games, ratings, names, teams, scores, player_ratings, queries.python_mvp(con))
 
 
 def elo_lines(a: Analysis, league: int, season: str, top: int = 5) -> list[str]:
@@ -82,12 +83,8 @@ def card_lines(a: Analysis, league: int, season: str, n: int = 5) -> list[str]:
 
 
 def print_report(a: Analysis, league: int, season: str) -> None:
-    """3.1.4: the Elo top teams, the MVP card and the five-name shortlist, in one cell."""
-    print(f"Elo top teams, {season}")
-    print("\n".join(elo_lines(a, league, season)))
-    print()
-    print(f"MVP and shortlist, {season}")
-    print("\n".join(card_lines(a, league, season)))
+    """3.1.4: the Elo table of a league, the MVP and five MVP-adjacent names of all leagues, and the limits."""
+    print("\n".join(allleague.report_lines(a, league, season)))
 
 
 def print_table(columns: Sequence[str], rows: Sequence[Sequence[object]]) -> None:

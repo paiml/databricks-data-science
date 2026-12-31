@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from dataclasses import astuple
 from pathlib import Path
+from typing import Any
 
 import duckdb
 
-from dbx_ds import elo, mvp
+from dbx_ds import elo, mvp, sqldemo
 
 SQL_DIR = Path(__file__).resolve().parents[2] / "sql"
 
@@ -30,6 +33,21 @@ def sql_elo(con: duckdb.DuckDBPyConnection) -> list[tuple[str, int, float]]:
     """Season-end ratings from sql/elo.sql."""
     rows = con.execute((SQL_DIR / "elo.sql").read_text()).fetchall()
     return [(str(s), int(t), float(r)) for s, t, r in rows]
+
+
+def compare(name: str, ours: Sequence[tuple[Any, ...]], theirs: Sequence[tuple[Any, ...]]) -> tuple[str, int, int, int]:
+    """3.1.3: (name, Python rows, SQL rows, rows that are only on one side)."""
+    return name, len(ours), len(theirs), max(len(set(ours) - set(theirs)), len(set(theirs) - set(ours)))
+
+
+def parity(con: duckdb.DuckDBPyConnection) -> list[tuple[str, int, int, int]]:
+    """3.1.3: Elo and player scores from Python against sql/elo_dbx.sql and sql/mvp.sql, compared exactly."""
+    elo_sql = sqldemo.for_duckdb((SQL_DIR / "elo_dbx.sql").read_text())
+    players = [[astuple(p) for p in rows] for rows in (python_mvp(con), sql_mvp(con))]
+    return [
+        compare("Elo team-seasons", python_elo(con), con.execute(elo_sql).fetchall()),
+        compare("player-seasons", *players),
+    ]
 
 
 def python_mvp(con: duckdb.DuckDBPyConnection) -> list[mvp.PlayerScore]:
