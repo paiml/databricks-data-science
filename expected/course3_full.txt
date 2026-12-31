@@ -108,7 +108,7 @@ sprint_speed  -0.458
 reactions     2.845
 
 == 2.2.4
-mean        6.667e-15
+mean        0
 sd          2.841
 min         -14.47
 max         14.04
