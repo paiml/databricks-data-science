@@ -11,7 +11,7 @@ and `matplotlib`, so the notebook needs internet access to the Python package in
 1. Upload the Parquet files to a Volume (Course 1, lesson 2.1.5).
 2. Add this repo as a Git folder and open the notebook from there. It imports `src/dbx_ds`.
 3. Tell it where the data is: add `os.environ["DBX_DS_DATA"] = "/Volumes/main/default/soccer"` as the first line after the
-   imports in the setup cell. Without it the notebook uses the small sample. If your catalog is not called `main`, change
+   imports in the first Python cell. Without it the notebook uses the small sample, and the cell that loads the data says so. If your catalog is not called `main`, change
    the path.
 4. Run the notebook from top to bottom once. Lessons 2.3.3 to 2.3.5 and 3.1.4 use the model fitted just before them.
 
@@ -63,10 +63,11 @@ Score 0 gives 0.5. Then the weights, and five test matches with score, probabili
 A wrong 0.99 costs 4.6; a wrong 0.51 costs 0.71. The plain rates score 1.071. The fit takes some seconds.
 
 ### 2.3.5 Compare with the baseline
-On 6,651 test matches: "home wins every time" 0.444, model 0.507. Gain 6.3 points, typical error 0.6.
+On 6,651 test matches: the baseline 0.444, model 0.507. The baseline picks home every time; its
+log loss is of the plain training rates (2.3.3). Gain 6.3 points, typical error 0.6.
 
 ### 3.1.2 Frame the question
 The plan, with a bar of two points and today's date.
 
 ### 3.1.3 Build features
-Blanks per column. 1,538 matches have at least one. None is dropped: a blank counts as no advantage.
+Blanks per column. 1,538 matches have at least one. None is dropped: a blank counts as 0 points for that side.

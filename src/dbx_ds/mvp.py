@@ -15,7 +15,9 @@ MVP-adjacent: in the top TOP_SCORE_RANK on score, not the MVP, and either under-
 ratings share a rank, like SQL RANK()) or a
 part-timer (at most FEW_APPEARANCES starts). High value, quietly so.
 
-A season runs 1 August to 31 July, the same as the Match.season labels.
+A season runs 1 August to 31 July. Ratings follow that window; starts and win share follow
+the Match.season label. The two agree except for 218 matches played in July, at the start of
+a season that some leagues open early.
 """
 
 from __future__ import annotations

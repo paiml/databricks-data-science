@@ -27,6 +27,7 @@ from dbx_ds import charts, course2, data, load, report, stats
 
 con = data.connect(DATA_DIR)
 matches = load.load_matches(con)
+print(data.ratings_note(con))
 
 # COMMAND ----------
 
@@ -108,8 +109,8 @@ print("\n".join(report.table_lines(["league", "home win rate"], course2.league_h
 boxes = course2.rating_boxes(con)
 rows = [(b.name, b.low, b.q1, b.median, b.q3, b.high) for b in boxes]
 print("\n".join(report.table_lines(["ratings of", "low", "25th", "median", "75th", "high"], rows)))
-print("ratings past the whiskers:", *(int(v) for v in boxes[0].outliers))
-charts.show(charts.box_chart("Player ratings by league", "rating", rows))
+print("all ratings, past the whiskers:", *(int(v) for v in boxes[0].outliers))
+charts.show(charts.box_chart("Player ratings by league", "rating", rows, [b.outliers for b in boxes]))
 
 # COMMAND ----------
 
@@ -157,12 +158,12 @@ for side, table in course2.poisson_tables(matches).items():
 
 # 2.2.4 check the fit
 fit = course2.poisson_fit(matches)
-print("\n".join(report.table_lines(["k", "real share", "Poisson share"], fit)))
+print("\n".join(report.table_lines(["home goals", "real share", "Poisson share"], fit)))
 variance, mean = course2.variance_vs_mean(matches)
 report.pairs([("variance", variance), ("mean", mean)])
 charts.show(
     charts.grouped_bars(
-        "Goals per team: real share against Poisson",
+        "Home goals: real share against Poisson",
         "goals k",
         "share of matches",
         [str(k) for k, _, _ in fit],

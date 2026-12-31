@@ -20,7 +20,11 @@ at least the number of steps. Databricks also stops a recursion at 1,000,000 row
 1. Upload the Parquet files to a Volume (Course 1, lesson 2.1.5). If your catalog is not called `main`, change the paths in
    the first cell and in lesson 3.1.3.
 2. Add this repo as a Git folder and open the notebook from there. Lesson 3.1.3 imports `src/dbx_ds`.
-3. Run the cells from top to bottom once. Three cells build tables that later cells read: 1.3.2 (`elo_table`),
+3. Add a new cell at the top with a schema of your own: `CREATE SCHEMA IF NOT EXISTS soccer_course5; USE soccer_course5;`. The
+   cell after it replaces any table called `Match`, `Player`, `Player_Attributes`, `Team` or `League` in the current schema.
+   **`USE` lasts for one session.** Run that cell again each time you come back, and after `%pip install` in lesson 3.1.3.
+   `SELECT current_schema()` shows where you are.
+4. Run the cells from top to bottom once. Three cells build tables that later cells read: 1.3.2 (`elo_table`),
    1.3.5 (`standings`) and 2.1.3 (`player_table`).
 
 ## Which numbers you will see
@@ -68,7 +72,8 @@ Two cells: the MVP of each season, then the top ten.
 Nine names, from Sami Khedira 145 to Arjen Robben -11.
 
 ### 2.3.4 Shortlist the under-rated
-The same nine in score order. Matuidi and Marchisio are equal in every input.
+The same nine in score order. Flagged: in the top 20 on score, not the MVP, and
+either a gap of 10 or more places or at most 15 starts (Arjen Robben). Matuidi and Marchisio are equal in every input.
 
 ### 3.1.3 Check against Python
 Install `duckdb`, run the Python cell, then the SQL cell. 1,481 and 22,248 rows, 0 differing.
