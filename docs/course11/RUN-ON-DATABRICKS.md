@@ -72,9 +72,10 @@ Databricks offers over MCP.
 **Check:** only Ada's sentence comes back. The tool is `workspace__genai_exam_demo__chunks_index`, and its first hit is the text
 about returns.
 **Say so:** Databricks also has Lakebase, a Postgres database, for this. A table is enough here, and slower for each call.
-**Reset:** run Setup 2. Without it, a second run remembers each sentence twice.
+**Reset:** run `DROP TABLE workspace.genai_exam_demo.memory` in a SQL cell. Without it, a second run remembers each sentence twice.
 
 ### 3.4.8 CI/CD for indexes, prompts and agents
-The last cell needs the index from 3.4.4. Three cells: test one part, promote a prompt version, add a text and sync the index.
-**Check:** 2 checks passed; `production is version 1`; 5 rows before and 6 after. The sync took about 40 seconds.
-**Reset:** run Setup 2, then make the index again. Each run of the second cell adds a prompt version.
+Run the cell "Setup for 2.3 and 4.6.1" first. The last cell needs the index from 3.4.4. Three cells: test the agent's tool, promote
+a prompt version, add a text and sync the index.
+**Check:** 2 checks passed; `production is version 1`; 5 rows before and 6 in the index. The sync took about 40 seconds.
+**Reset:** none needed; each run adds one prompt version and one text, so the numbers grow by one.

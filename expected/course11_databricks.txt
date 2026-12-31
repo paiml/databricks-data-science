@@ -53,6 +53,5 @@ workspace__genai_exam_demo__chunks_index
 
 == 3.4.8
 2 checks passed
-production is version 1 | Answer in one sentence. Use only: {{fact}}
-5 rows before
-6 rows after
+production is version 1 | Answer in one sentence. Use only: Returns are free for 30 days.
+5 rows before, 6 rows in the index now

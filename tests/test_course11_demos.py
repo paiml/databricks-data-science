@@ -24,7 +24,7 @@ NEEDS = {  # lesson: what must run before it, as the guide says
     "3.4.4": ["1.2.1", "1.2.4", "Setup for 3.4.4"],
     "3.4.6": ["1.2.1", "1.2.4"],
     "3.4.7": ["3.4.4"],
-    "3.4.8": ["3.4.4"],
+    "3.4.8": ["Setup for 2.3", "3.4.4"],
 }
 
 
@@ -68,8 +68,10 @@ def test_every_name_comes_from_setup_1_the_lesson_or_what_the_guide_says_to_run_
     known = {"spark", "display", "dbutils", *dir(builtins)} | _names(starting("Setup 1"), ast.Store)
     for lesson in DEMOS:
         made = known | _names(source(lesson), ast.Store)
+        said = re.split(r"\.\s", guide()[lesson].partition("**Check:**")[0].replace("\n", " "))
+        orders = [text for text in said if text.strip().startswith("Run ") or " needs " in text]
         for first in NEEDS.get(lesson, []):
-            assert first in guide()[lesson].partition("**Check:**")[0], (lesson, first)
+            assert any(first in text for text in orders), (lesson, first)
             made |= _names(source(first) or starting(first), ast.Store)
         assert _names(source(lesson), ast.Load) <= made, (lesson, _names(source(lesson), ast.Load) - made)
     for cell in CELLS:
@@ -79,7 +81,7 @@ def test_every_name_comes_from_setup_1_the_lesson_or_what_the_guide_says_to_run_
 
 def test_only_the_demo_schema_is_used_and_dropped() -> None:
     text = "\n".join(cell.source for cell in CELLS)
-    assert set(re.findall(r"(?<!\{)\bworkspace[./](\w+)", text)) == {"genai_exam_demo"}
+    assert set(re.findall(r"\bworkspace[./](\w+)", text)) == {"genai_exam_demo"}
     assert re.findall(r"DROP \w+ (?:IF EXISTS )?([^\s\"]+)", text) == ["{SCHEMA}"]
 
 
@@ -115,23 +117,28 @@ def test_the_index_follows_the_table_and_the_search_finds_the_right_text(shop: d
     assert first.startswith(f"1 {shop['TEXTS'][0]}") and float(first.split()[-1]) > float(second.split()[-1])
     question = {"can", "i", "send", "a", "product", "back"}
     assert not question & set(shop["TEXTS"][0].lower().strip(".").split())  # found by meaning, not by a shared word
-    assert SHOWN["3.4.8"].endswith("5 rows before\n6 rows after")
+    assert 'query_text="Can I send a product back?"' in source("3.4.4")
+    assert SHOWN["3.4.8"].endswith("5 rows before, 6 rows in the index now")
     assert 'option("delta.enableChangeDataFeed", "true")' in source("1.2.4")  # the index needs it
 
 
 def test_memory_returns_only_what_that_customer_said() -> None:
     text = source("3.4.7")
-    assert "WHERE customer = :customer" in text and "VALUES (:customer, :said" in text  # never pasted into the SQL
+    assert (
+        "WHERE customer = :customer ORDER BY at" in text and "VALUES (:customer, :said" in text
+    )  # never pasted into the SQL
     assert SHOWN["3.4.7"].splitlines()[0] == "['My order is a blue lamp.']"
 
 
-def test_the_prompt_checks_pass_and_come_before_the_promotion() -> None:
+def test_the_checks_of_the_tool_pass_and_a_prompt_is_checked_before_it_is_promoted(shop: dict[str, Any]) -> None:
     cells = [cell.source for cell in CELLS if cell.lesson == "3.4.8"]
-    exec(cells[0], {"re": re})  # noqa: S102
-    assert "def fill" in cells[0]
-    assert cells[1].index("assert ") < cells[1].index("set_prompt_alias(")
+    assert cells[0].count("assert find_text(") == 2
+    exec(cells[0], dict(shop))  # noqa: S102
+    assert cells[1].index("assert TEXTS[0] in filled") < cells[1].index("set_prompt_alias(")
 
 
 def test_every_cell_asks_the_same_model() -> None:
     names = set(re.findall(r"databricks-llama[\w-]+", NOTEBOOK.read_text()))
     assert names == {"databricks-llama-4-maverick"}
+    (sql,) = [cell.source for cell in CELLS if cell.kind == "sql"]
+    assert "FROM workspace.genai_exam_demo.chunks ORDER BY id" in sql

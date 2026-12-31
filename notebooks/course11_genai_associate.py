@@ -17,8 +17,6 @@ dbutils.library.restartPython()
 # COMMAND ----------
 
 # Setup 1: names and texts, run in every new session
-import re
-
 import mlflow
 
 SCHEMA = "workspace.genai_exam_demo"
@@ -268,9 +266,9 @@ from concurrent.futures import ThreadPoolExecutor
 from databricks.sdk import WorkspaceClient
 from databricks_mcp import DatabricksMCPClient
 
-workspace = WorkspaceClient()
-address = f"{workspace.config.host}/api/2.0/mcp/vector-search/{SCHEMA.replace('.', '/')}"
-tools = DatabricksMCPClient(server_url=address, workspace_client=workspace)
+client = WorkspaceClient()
+address = f"{client.config.host}/api/2.0/mcp/vector-search/{SCHEMA.replace('.', '/')}"
+tools = DatabricksMCPClient(server_url=address, workspace_client=client)
 with ThreadPoolExecutor() as side:  # the client needs a thread of its own inside a notebook
     (tool,) = side.submit(tools.list_tools).result()
     found = side.submit(tools.call_tool, tool.name, {"query": "Can I send a product back?"}).result()
@@ -280,26 +278,19 @@ print(int(best["id"]), best["text"])
 
 # COMMAND ----------
 
-# 3.4.8 test one part of the agent by itself, before anything is promoted
-
-
-def fill(template, fact):
-    """The prompt with the fact in place of its mark."""
-    return re.sub(r"\{\{\s*fact\s*\}\}", lambda _: fact, template)
-
-
-assert fill("Use only: {{fact}}", "A") == "Use only: A"
-assert "{{" not in fill("Use only: {{ fact }}", "A")
+# 3.4.8 test one part of the agent by itself: its tool, without a model
+assert find_text("Are returns free?") == TEXTS[0]
+assert find_text("When does my gift card expire?") == TEXTS[4]
 print("2 checks passed")
 
 # COMMAND ----------
 
-# 3.4.8 a new prompt version, promoted only when it keeps the mark for the fact
+# 3.4.8 a new prompt version, promoted only when the fact arrives in the filled prompt
 made = mlflow.genai.register_prompt(name=PROMPT, template="Answer in one sentence. Use only: {{fact}}")
-assert "{{fact}}" in made.template
+filled = made.format(fact=TEXTS[0])
+assert TEXTS[0] in filled
 mlflow.genai.set_prompt_alias(name=PROMPT, alias="production", version=made.version)
-live = mlflow.genai.load_prompt(f"prompts:/{PROMPT}@production")
-print("production is version", live.version, "|", live.template)
+print("production is version", mlflow.genai.load_prompt(f"prompts:/{PROMPT}@production").version, "|", filled)
 
 # COMMAND ----------
 
@@ -309,9 +300,12 @@ import time
 from databricks.ai_search.client import VectorSearchClient
 
 index = VectorSearchClient(disable_notice=True).get_index(SEARCH_ENDPOINT, INDEX)
-print(index.describe()["status"]["indexed_row_count"], "rows before")
-spark.sql(f"INSERT INTO {CHUNKS} VALUES (6, 'news', 'The shop is closed on Sundays.')")
+before = spark.table(CHUNKS).count()
+spark.sql(f"INSERT INTO {CHUNKS} VALUES ({before + 1}, 'news', 'The shop is closed on Sundays.')")
 index.sync()
-while index.describe()["status"]["indexed_row_count"] < 6:
+for _ in range(60):  # five minutes at most
+    rows = index.describe()["status"].get("indexed_row_count")
+    if rows == before + 1:
+        break
     time.sleep(5)
-print(index.describe()["status"]["indexed_row_count"], "rows after")
+print(before, "rows before,", rows, "rows in the index now")
