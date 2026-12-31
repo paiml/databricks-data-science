@@ -167,8 +167,10 @@ def test_output_on_real_spark_is_the_committed_output(tmp_path: Path) -> None:
 
 def test_the_git_commands_make_a_branch_and_the_reset_removes_it(tmp_path: Path) -> None:
     body = GUIDE.read_text().partition("### 3.5.1")[2].partition("### 4.6.1")[0]
-    cell = body.split("```")[1].replace("%sh", "").strip()
-    reset = "\n".join(re.findall(r"`(git [^`]+)`", body.partition("**Reset:**")[2]))
+    cell, reset = body.split("```")[1::2]
+    assert all(text.startswith("\n%sh\ncd databricks-data-science\ngit ") for text in (cell, reset))
+    assert "git switch main\ngit switch -c demo-change" in cell  # a second take starts from main too
+    cell, reset = cell.replace("%sh", ""), reset.replace("%sh", "")
     assert "push" not in cell + reset  # the demo needs no Git account
     repo = tmp_path / "databricks-data-science"
     repo.mkdir()
@@ -186,5 +188,5 @@ def test_the_git_commands_make_a_branch_and_the_reset_removes_it(tmp_path: Path)
     sh(cell)
     readme.write_text("title (my change)\n")
     assert sh(f"{inside}git status --short --branch").splitlines() == ["## demo-change", " M README.md"]
-    sh(inside + reset)
+    sh(reset)
     assert sh(f"{inside}git status --short --branch\ngit branch").splitlines() == ["## main", "* main"]

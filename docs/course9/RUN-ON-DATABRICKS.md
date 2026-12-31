@@ -104,7 +104,7 @@ git switch main
 git switch -c demo-change
 ```
 
-1. Run the cell: `Switched to a new branch 'demo-change'`.
+1. Run the cell. Its last line is `Switched to a new branch 'demo-change'`. If it says that the branch exists, run the reset first.
 2. In the Git folder open `README.md`. The branch button above the text says `demo-change`. Add a few words to the first line.
 3. Click the branch button. The Git dialog shows one changed file, the old line in red and the new line in green.
 4. Point at Commit & Push, but do not click it.
@@ -113,7 +113,15 @@ git switch -c demo-change
 **Say so:** Commit & Push sends the branch to the Git provider and needs a linked account. The pull request is then opened on the
 provider's site, not here. The button Create Branch needs the account too; without one it stops with "No Git credential configured".
 **Hide:** the page of the Git folder shows your email address in its path, and so does the Web Terminal.
-**Reset:** run `git restore README.md`, `git switch main` and `git branch -D demo-change` in the same kind of cell.
+**Reset:** a second cell in the same notebook:
+
+```
+%sh
+cd databricks-data-science
+git restore README.md
+git switch main
+git branch -D demo-change
+```
 
 ### 4.6.1 Job run history and baselines
 Page demo. Before recording, run the job from 3.4.1 at least five times. For one longer bar, change `step` to
