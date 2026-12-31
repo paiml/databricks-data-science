@@ -45,6 +45,11 @@ def test_every_builder_has_a_title_and_labelled_axes() -> None:
         charts.svg(fig)
 
 
+def test_the_line_of_a_rate_is_drawn_from_0_to_1() -> None:
+    """Zoomed in, a drop of one point in a hundred looked like a fall to the floor."""
+    assert charts.line_chart("t", "x", "y", [(10, 0.469), (20, 0.459)]).axes[0].get_ylim() == (0, 1)
+
+
 def test_box_chart_draws_a_dot_for_every_value_past_a_whisker() -> None:
     boxes = [("one", 1, 2, 3, 4, 5), ("two", 2, 3, 4, 5, 6)]
     ax = charts.box_chart("t", "rating", boxes, [[0, 9], [8]]).axes[0]
