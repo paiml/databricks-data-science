@@ -13,6 +13,7 @@
 
 import os
 import sys
+from datetime import date
 from pathlib import Path
 
 # Repo root: DBX_DS_ROOT if set, else the folder above this notebook (a Databricks Git folder).
@@ -53,16 +54,18 @@ report.pairs(
 
 # 1.2.4 check the ranges
 print("\n".join(report.table_lines(["column", "min", "max"], course3.range_checks(con))))
+shares = course2.result_shares(matches)
+report.pairs(list(zip(["home win", "draw", "away win"], shares, strict=True)) + [("sum of shares", sum(shares))])
 
 # COMMAND ----------
 
 # 1.2.5 log every change
-kept, log = course2.clean_ratings(con)
+kept, log = course2.clean_ratings(con, date.today().isoformat())
 print("\n".join(report.table_lines(log.columns(), log.rows())))
 
 # COMMAND ----------
 
-# 1.3.2 to 1.3.4 form, splits and rest days (one row per match, no future data)
+# 1.3.2 form, splits and rest days: one row per match, no future data
 feats = features.build_features(matches)
 print(
     "\n".join(
@@ -84,6 +87,15 @@ print(
         )
     )
 )
+
+# COMMAND ----------
+
+# 1.3.3 home and away splits
+home_goals, away_goals = course2.mean_goals(matches)
+report.pairs([("goals per match at home", home_goals), ("goals per match away", away_goals)])
+venue = features.venue_goals(matches)
+print("\n".join(report.table_lines(["match", "home goals scored", "away goals conceded"], venue[-8:])))
+print("matches with no history at the venue:", sum(None in row for row in venue))
 
 # COMMAND ----------
 
@@ -111,6 +123,11 @@ report.pairs(list(features.leakage_demo(feats).items()))
 cutoff = features.split_cutoff(feats)
 train, test = features.time_split(feats, cutoff)
 report.pairs([("last training season", cutoff), ("train rows", len(train)), ("test rows", len(test))])
+
+# COMMAND ----------
+
+# 2.1.4 the dumb baseline
+print("\n".join(report.table_lines(["always say", "right"], course3.dumb_baseline(matches))))
 
 # COMMAND ----------
 
@@ -145,30 +162,59 @@ print("\n".join(report.table_lines(["player", "rating", "model says", "residual"
 
 # COMMAND ----------
 
+# 2.3.2 logistic regression: score, S curve, probability, call
+print("\n".join(report.table_lines(["score", "probability"], course3.s_curve([-4, -2, 0, 2, 4]))))
+yes_no = course3.home_win_model(feats)
+print("\n".join(report.table_lines(["input", "weight"], yes_no.weights)))
+print("\n".join(report.table_lines(["match", "score", "probability", "call"], yes_no.examples)))
+
+# COMMAND ----------
+
+# 2.3.3 accuracy and log loss
+report.pairs([("home win or not, accuracy", yes_no.accuracy), ("always no, accuracy", yes_no.baseline_accuracy)])
+print("\n".join(report.table_lines(["how sure", "loss if right", "loss if wrong"], course3.how_sure())))
+result = course3.capstone(feats)
+report.pairs([("log loss, three results", result.log_loss), ("log loss, plain rates", result.baseline_log_loss)])
+
+# COMMAND ----------
+
+# 2.3.4 calibration
+print("\n".join(report.table_lines(["bin from", "mean predicted", "observed", "matches"], result.calibration)))
+charts.show(charts.calibration_chart("Calibration on the test seasons", result.calibration))
+
+# COMMAND ----------
+
+# 2.3.5 compare with the baseline, on the test seasons
+rows = [
+    ("home wins every time", result.baseline_accuracy, result.baseline_log_loss),
+    ("model", result.accuracy, result.log_loss),
+]
+print("\n".join(report.table_lines(["", "accuracy", "log loss"], rows)))
+report.pairs(course3.verdict(result))
+
+# COMMAND ----------
+
 # 3.1.2 frame the question
 print(
     course3.plan_markdown(
-        "Who wins at home, before kickoff?",
-        "accuracy and 3-way log loss",
-        "always give each result its training share",
-        "train to 2013/2014, test 2014/2015 and 2015/2016",
+        "Can we predict the home win before kickoff better than the baseline?",
+        "accuracy and log loss",
+        "the home team wins every time",
+        "train on the first six seasons, test on the last two",
+        bar="beat the baseline by two points",
+        day=date.today().isoformat(),
     )
 )
 
 # COMMAND ----------
 
-# 2.3.3 to 2.3.5 and 3.1.4 fit, score and compare on the test seasons
-result = course3.capstone(feats)
-report.pairs(
-    [
-        ("train rows", result.n_train),
-        ("test rows", result.n_test),
-        ("accuracy", result.accuracy),
-        ("baseline accuracy", result.baseline_accuracy),
-        ("log loss", result.log_loss),
-        ("baseline log loss", result.baseline_log_loss),
-    ]
-    + [(f"coef {name}", value) for name, value in result.coefficients]
-)
-print("\n".join(report.table_lines(["bin from", "mean predicted", "observed", "matches"], result.calibration)))
-charts.show(charts.calibration_chart("Calibration on the test seasons", result.calibration))
+# 3.1.3 build features, then count the blanks
+feats = features.build_features(matches)
+report.pairs([("matches", len(feats)), *features.blank_counts(feats)])
+print("matches dropped: 0. A blank counts as no advantage for either side.")
+
+# COMMAND ----------
+
+# 3.1.4 fit and compare
+report.pairs([("train rows", result.n_train), ("test rows", result.n_test)])
+report.pairs([(f"coef {name}", value) for name, value in result.coefficients])

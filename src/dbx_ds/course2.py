@@ -157,9 +157,9 @@ def rating_boxes(con: duckdb.DuckDBPyConnection) -> list[Box]:
     return [box("all ratings", ratings(con))] + [box(name, groups[name]) for name in sorted(groups)]
 
 
-def clean_ratings(con: duckdb.DuckDBPyConnection) -> tuple[list[float], ChangeLog]:
+def clean_ratings(con: duckdb.DuckDBPyConnection, day: str = "") -> tuple[list[float], ChangeLog]:
     """1.2.5: drop rows with no rating, and say so in a change log."""
-    log = ChangeLog()
+    log = ChangeLog(day)
     raw = [r[0] for r in con.execute(RATING_SQL).fetchall()]
     return drop_nulls(raw, "drop null overall_rating", "a rating we do not have cannot be summarised", log), log
 

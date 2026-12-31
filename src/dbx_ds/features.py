@@ -124,6 +124,35 @@ def build_features(matches: list[MatchRow]) -> list[Features]:
     return out
 
 
+def venue_goals(matches: list[MatchRow]) -> list[tuple[int, float | None, float | None]]:
+    """1.3.3: (match, goals the home side scores at home, goals the away side concedes away), in replay order.
+
+    Each is the average of that team's last FORM_WINDOW earlier matches at that venue this season; None means none yet.
+    """
+    scored: dict[tuple[str, int], deque[int]] = {}
+    conceded: dict[tuple[str, int], deque[int]] = {}
+    out = []
+    for m in sorted(matches, key=lambda r: (r.date, r.match_api_id)):
+        at_home = scored.setdefault((m.season, m.home), deque(maxlen=FORM_WINDOW))
+        on_the_road = conceded.setdefault((m.season, m.away), deque(maxlen=FORM_WINDOW))
+        out.append((m.match_api_id, _mean_points(at_home), _mean_points(on_the_road)))
+        at_home.append(m.home_goals)
+        on_the_road.append(m.home_goals)
+    return out
+
+
+def blank_counts(feats: list[Features]) -> list[tuple[str, int]]:
+    """3.1.3: how many matches have no history yet, per column and in total."""
+    columns = [
+        ("home form", [f.home_form for f in feats]),
+        ("away form", [f.away_form for f in feats]),
+        ("home split", [f.home_split for f in feats]),
+        ("away split", [f.away_split for f in feats]),
+    ]
+    any_blank = sum(None in row for row in zip(*(values for _, values in columns), strict=True))
+    return [(name, values.count(None)) for name, values in columns] + [("matches with any blank", any_blank)]
+
+
 def gap(a: float | None, b: float | None) -> float:
     """a - b with a missing side counted as zero (a team with no history has no form edge)."""
     return (a or 0.0) - (b or 0.0)

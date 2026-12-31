@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import duckdb
 
 from dbx_ds import models, stats
-from dbx_ds.features import HOME, Features, model_row, split_cutoff, time_split
+from dbx_ds.features import HOME, Features, model_row, split_cutoff, target_summary, time_split
+from dbx_ds.load import MatchRow
 
 RATING_INPUTS = ("potential", "finishing", "sprint_speed", "reactions")
 UNDERRATED_TOP = 10
@@ -117,8 +120,9 @@ def underrated(
     return [(name, rating, predicted, resid) for resid, _, name, rating, predicted in rows[:top]]
 
 
-def plan_markdown(question: str, metric: str, baseline: str, split: str) -> str:
+def plan_markdown(question: str, metric: str, baseline: str, split: str, bar: str = "", day: str = "") -> str:
     """3.1.2: the one-page plan the capstone starts from, as markdown."""
+    extra = [f"- **{name}:** {value}" for name, value in (("Bar", bar), ("Date", day)) if value]
     return "\n".join(
         [
             "# Capstone plan",
@@ -129,6 +133,7 @@ def plan_markdown(question: str, metric: str, baseline: str, split: str) -> str:
             f"- **Split:** {split}",
             "- **Inputs:** Elo gap, form gap, split gap, rest gap (all known before kickoff)",
             "- **Leakage check:** no input uses the final score",
+            *extra,
         ]
     )
 
@@ -148,6 +153,64 @@ class Capstone:
 
 
 INPUT_NAMES = ("elo_gap", "form_gap", "split_gap", "rest_gap")
+
+
+def dumb_baseline(matches: list[MatchRow]) -> list[tuple[str, float]]:
+    """2.1.4: how often each constant answer is right when it is given for every match."""
+    share = target_summary(matches)[2]
+    return [("home will not win", 1 - share), ("home will win", share)]
+
+
+def s_curve(scores: Sequence[float]) -> list[tuple[float, float]]:
+    """2.3.2: (score, probability) on the S-shaped curve."""
+    return [(s, 1 / (1 + math.exp(-s))) for s in scores]
+
+
+@dataclass(frozen=True)
+class HomeWinModel:
+    """2.3.2: yes/no logistic regression, fitted on the training seasons and scored on the test seasons."""
+
+    weights: list[tuple[str, float]]
+    examples: list[tuple[int, float, float, str]]
+    accuracy: float
+    baseline_accuracy: float
+
+
+def home_win_model(feats: list[Features], steps: int = 150, show: int = 5) -> HomeWinModel:
+    """2.3.2: weights (inputs as z-scores), then (match, score, probability, call) for the first test matches."""
+    train, test = time_split(feats, split_cutoff(feats))
+    x_train = [model_row(f) for f in train]
+    scaler = models.fit_scaler(x_train)
+    y_train = [int(f.outcome == HOME) for f in train]
+    fit = models.fit_logistic(scaler.apply(x_train), y_train, classes=2, steps=steps)
+    weights = [yes - no for no, yes in zip(*fit.weights, strict=True)]
+    scores = [models.predict_linear(weights, row) for row in scaler.apply([model_row(f) for f in test])]
+    probs = [p for _, p in s_curve(scores)]
+    calls = [int(p > 0.5) for p in probs]
+    y_test = [int(f.outcome == HOME) for f in test]
+    examples = [
+        (f.match_api_id, s, p, "home win" if c else "no") for f, s, p, c in zip(test, scores, probs, calls, strict=True)
+    ]
+    return HomeWinModel(
+        list(zip(["bias", *INPUT_NAMES], weights, strict=True)),
+        examples[:show],
+        models.accuracy(calls, y_test),
+        models.accuracy([0] * len(y_test), y_test),
+    )
+
+
+def how_sure(levels: Sequence[float] = (0.51, 0.75, 0.99)) -> list[tuple[float, float, float]]:
+    """2.3.3: (probability given, log loss when right, log loss when wrong)."""
+    return [(p, models.log_loss([[1 - p, p]], [1]), models.log_loss([[1 - p, p]], [0])) for p in levels]
+
+
+def verdict(result: Capstone) -> list[tuple[str, float]]:
+    """2.3.5: the gain over the baseline beside the typical error of an accuracy near one half."""
+    return [
+        ("test matches", result.n_test),
+        ("gain, points", 100 * (result.accuracy - result.baseline_accuracy)),
+        ("typical error, points", 100 * math.sqrt(0.25 / result.n_test)),
+    ]
 
 
 def accuracy_and_log_loss(

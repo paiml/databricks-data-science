@@ -138,7 +138,7 @@ Code: Apache-2.0 (see [LICENSE](LICENSE)). Data: ODbL 1.0, contents (c) original
 
 ## Demo code for courses 1 to 5
 
-Run guides: `docs/course1/` and `docs/course2/`. Expected output of each lesson: `expected/`. Course 1 is a native notebook.
+Run guides: `docs/course1/`, `docs/course2/` and `docs/course3/`. Expected output of each lesson: `expected/`. Course 1 is a native notebook.
 For courses 2 to 5 each lesson demo lives in the package; the notebooks only call it.
 
 | Course | Notebook | Code | SQL twin (course 5) |

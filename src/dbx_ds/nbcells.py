@@ -14,6 +14,7 @@ import re
 from collections import namedtuple
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -123,10 +124,10 @@ def _settings(data_dir: Path) -> Iterator[None]:
 
 
 def _python_output(source: str, name: str, namespace: dict[str, Any], data_dir: Path) -> str:
-    """What the cell prints, with chart lines cut to their title."""
+    """What the cell prints, with chart lines cut to their title and today's date masked."""
     with _settings(data_dir), contextlib.redirect_stdout(io.StringIO()) as buffer:
         exec(compile(source, name, "exec"), namespace)  # noqa: S102
-    return _CHART.sub(r"\1", buffer.getvalue())
+    return _CHART.sub(r"\1", buffer.getvalue()).replace(date.today().isoformat(), "YYYY-MM-DD")
 
 
 def run(cells: list[Cell], data_dir: Path) -> Run:
