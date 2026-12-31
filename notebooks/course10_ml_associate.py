@@ -279,4 +279,6 @@ for route in serving.get_endpoint(ENDPOINT)["config"]["traffic_config"]["routes"
 # COMMAND ----------
 
 # Reset for 4.2.1 and 4.3.1: delete the endpoint
-serving.delete_endpoint(ENDPOINT)
+from mlflow.deployments import get_deploy_client
+
+get_deploy_client("databricks").delete_endpoint(ENDPOINT)
