@@ -1,7 +1,8 @@
 """Run a notebook's cells on a real local Spark, for demos that DuckDB cannot run.
 
-Two things differ from Databricks and are swapped here: the Volume folder is a local folder, and
-`read_files(path, format => 'x')` becomes Spark's own "x.`path`". A cell marked "Databricks only" is not run.
+Three things differ from Databricks and are swapped here: the Volume folder is a local folder, table names lose
+their catalog and schema, and `read_files(path, format => 'x')` becomes Spark's own "x.`path`". A cell marked
+"Databricks only" is not run.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from typing import Any
 from dbx_ds import nbcells, report
 
 VOLUME = "/Volumes/workspace/de_exam_demo/raw"
+CATALOG = "workspace.de_exam_demo."
 ONLY = "Databricks only"
 _READ_FILES = re.compile(r"read_files\('([^']+)', format => '(\w+)'\)")
 
@@ -32,7 +34,7 @@ def run(notebook: Path, spark: Any, folder: Path) -> str:
     for cell in nbcells.parse(notebook.read_text()):
         if cell.kind not in ("python", "sql") or ONLY in cell.source.partition("\n")[0]:
             continue
-        source = _READ_FILES.sub(r"\2.`\1`", cell.source).replace(VOLUME, str(folder))
+        source = _READ_FILES.sub(r"\2.`\1`", cell.source).replace(VOLUME, str(folder)).replace(CATALOG, "")
         with contextlib.redirect_stdout(io.StringIO()) as out:
             if cell.kind == "python":
                 exec(compile(source, f"lesson {cell.lesson}", "exec"), namespace)  # noqa: S102
