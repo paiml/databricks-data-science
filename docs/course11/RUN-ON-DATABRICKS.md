@@ -58,7 +58,8 @@ search endpoint.
 **Check:** `True 5 rows`. The question "Can I send a product back?" finds the text about returns first, 0.473 against 0.43 for the
 next one. The two scores are close: with five texts, look at the order, not at the numbers. After 3.4.8 the second
 hit is the new text.
-**Reset:** run Setup 2, then 1.2.1 and 1.2.4. We have not tried making the index again after that.
+**Reset:** run Setup 2, then 1.2.1 and 1.2.4. With the search endpoint still
+running, the new index was ready in under a minute.
 
 ### 3.4.6 Serve an LLM app on Foundation Model APIs
 Run 1.2.1 and 1.2.4 first. Two cells: `ai_query` calls the model once for each row, then one live call.
