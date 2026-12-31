@@ -202,7 +202,7 @@ Portugal Liga ZON Sagres  52   65    69      74    87
 Scotland Premier League   50   60    63      67    77
 Spain LIGA BBVA           56   68    72      76    88
 Switzerland Super League  44   59    64      69    84
-ratings past the whiskers: 33 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 87 88 89 90 91 92 93 94
+all ratings, past the whiskers: 33 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 87 88 89 90 91 92 93 94
 chart Player ratings by league
 
 == 1.3.5
@@ -277,19 +277,19 @@ k  probability
 7  0.0001766
 
 == 2.2.4
-k  real share  Poisson share
--  ----------  -------------
-0  0.227       0.2134
-1  0.3233      0.3296
-2  0.244       0.2546
-3  0.1266      0.1311
-4  0.05331     0.05061
-5  0.01759     0.01563
-6  0.006197    0.004025
-7  0.001463    0.0008881
+home goals  real share  Poisson share
+----------  ----------  -------------
+0           0.227       0.2134
+1           0.3233      0.3296
+2           0.244       0.2546
+3           0.1266      0.1311
+4           0.05331     0.05061
+5           0.01759     0.01563
+6           0.006197    0.004025
+7           0.001463    0.0008881
 variance  1.683
 mean      1.545
-chart Goals per team: real share against Poisson
+chart Home goals: real share against Poisson
 
 == 2.2.5
 home_wins  175

@@ -11,7 +11,7 @@ and `matplotlib`, so the notebook needs internet access to the Python package in
 1. Upload the Parquet files to a Volume (Course 1, lesson 2.1.5).
 2. Add this repo as a Git folder and open the notebook from there. It imports `src/dbx_ds`.
 3. Tell it where the data is: add `os.environ["DBX_DS_DATA"] = "/Volumes/main/default/soccer"` as the first line after the
-   imports in the first Python cell. Without it the notebook uses the small sample. If your catalog is not called `main`, change
+   imports in the first Python cell. Without it the notebook uses the small sample, and the cell that loads the data says so. If your catalog is not called `main`, change
    the path.
 4. Run the cells up to the first lesson, then the lesson you want. Lessons do not depend on each other.
 
@@ -62,7 +62,7 @@ The typical error at 10, 380 and 25,979 matches: 0.158, 0.026, 0.003.
 Fair odds 2.18, 3.94 and 3.48.
 
 ### 2.2.4 Check the fit
-Real shares beside Poisson shares, then a chart. Variance 1.683, mean 1.545.
+Home goals: real shares beside Poisson shares, then a chart. Variance 1.683, mean 1.545.
 
 ### 2.3.3 Rating and value
 Mean rating 68.6, mean potential 73.46.
