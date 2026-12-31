@@ -123,7 +123,7 @@ def _cmd_notebook(args: argparse.Namespace) -> None:
 
 
 def _cmd_sim_data(args: argparse.Namespace) -> None:
-    args.out.write_text(simdata.render(args.name, data.connect(args.data_dir)))
+    args.out.write_bytes(simdata.render(args.name, data.connect(args.data_dir)).encode())
     print(f"wrote {args.out}")
 
 

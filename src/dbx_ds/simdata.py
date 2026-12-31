@@ -1,13 +1,14 @@
 """The numbers behind the lesson simulations, as JSON that is the same on every run.
 
-A simulation draws these numbers and computes none of its own. Each file holds a fixed seed, rates or ratings worked
-out from the match table, and simulated matches. It holds no row of the source database.
+A simulation draws these numbers and computes none of its own. A file holds rates or ratings worked out from
+the match table, and for a simulated season also its seed and matches. It holds no row of the source database.
+"database_matches" is 25,979 for the full database. Clubs with equal points are in name order, not in league order.
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import Any
 
 import duckdb
@@ -42,6 +43,12 @@ def _points(goals_for: int, goals_against: int) -> int:
     return 3 if goals_for > goals_against else int(goals_for == goals_against)
 
 
+def _sides(match: elo.Result, home: float, away: float) -> Iterator[tuple[int, float, int]]:
+    """Each club of a match with its new rating and its league points."""
+    yield match.home, home, _points(match.home_goals, match.away_goals)
+    yield match.away, away, _points(match.away_goals, match.home_goals)
+
+
 def elo_paths(con: duckdb.DuckDBPyConnection) -> dict[str, Any]:
     """Course 4, 1.1.2: each club's rating before the season and after every match, beside its league points."""
     clubs = dict(
@@ -54,18 +61,14 @@ def elo_paths(con: duckdb.DuckDBPyConnection) -> dict[str, Any]:
     paths = {club: [elo.INITIAL_RATING] for club in clubs}
     points = dict.fromkeys(clubs, 0)
     for match, home, away in elo.replay(queries.load_results(con)):
-        sides = (
-            (match.home, home, match.home_goals, match.away_goals),
-            (match.away, away, match.away_goals, match.home_goals),
-        )
-        for club, rating, scored, conceded in sides:
-            if club not in clubs:
+        for club, rating, won in _sides(match, home, away):
+            if club not in clubs or match.season > ELO_SEASON:
                 continue
-            if match.season == ELO_SEASON:
-                paths[club].append(rating)
-                points[club] += _points(scored, conceded)
-            else:
+            if match.season < ELO_SEASON:
                 paths[club] = [rating]
+                continue
+            paths[club].append(rating)
+            points[club] += won
     teams = [{"name": clubs[c], "points": points[c], "path": [round(r, 1) for r in paths[c]]} for c in clubs]
     return {"league": ELO_LEAGUE, "season": ELO_SEASON, "teams": sorted(teams, key=lambda t: (-t["points"], t["name"]))}
 
@@ -78,6 +81,7 @@ SIMS: dict[str, Callable[[duckdb.DuckDBPyConnection], dict[str, Any]]] = {
 
 def render(name: str, con: duckdb.DuckDBPyConnection) -> str:
     """One simulation as JSON text, one top-level key to a line."""
-    sim = {"id": name, "source": SOURCE, **SIMS[name](con)}
+    matches = con.execute("SELECT count(*) FROM Match").fetchall()[0][0]  # 25,979 in the full database
+    sim = {"id": name, "source": SOURCE, "database_matches": matches, **SIMS[name](con)}
     lines = [f"  {json.dumps(key)}: {json.dumps(sim[key], sort_keys=True)}" for key in sorted(sim)]
     return "{\n" + ",\n".join(lines) + "\n}\n"

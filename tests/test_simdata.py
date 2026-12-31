@@ -15,21 +15,21 @@ FIXTURE = REPO / "data" / "fixture"
 FULL = Path(os.environ.get("DBX_DS_FULL", REPO / "data" / "parquet"))
 
 
-def stored(name: str, size: str) -> str:
-    return (REPO / "sims" / f"{name}_{size}.json").read_text()
+def stored(name: str, size: str) -> bytes:
+    return (REPO / "sims" / f"{name}_{size}.json").read_bytes()
 
 
 @pytest.mark.parametrize("name", sorted(simdata.SIMS))
 def test_the_stored_file_is_what_the_code_makes(name: str, tmp_path: Path) -> None:
     assert main(["sim-data", name, "--data-dir", str(FIXTURE), "--out", str(tmp_path / "a.json")]) == 0
-    assert (tmp_path / "a.json").read_text() == stored(name, "fixture")
+    assert (tmp_path / "a.json").read_bytes() == stored(name, "fixture")
 
 
 @pytest.mark.full_data
 @pytest.mark.skipif(not (FULL / "Match.parquet").exists(), reason="full database not downloaded (make data)")
 @pytest.mark.parametrize("name", sorted(simdata.SIMS))
 def test_the_stored_full_file_is_what_the_full_database_makes(name: str) -> None:
-    assert simdata.render(name, data.connect(FULL)) == stored(name, "full")
+    assert simdata.render(name, data.connect(FULL)).encode() == stored(name, "full")
 
 
 def test_another_seed_makes_another_season() -> None:
@@ -54,3 +54,20 @@ def test_elo_path_ends_at_the_ratings_the_course_shows() -> None:
     points = {team["name"]: team["points"] for team in sim["teams"]}
     assert (points["Leicester City"], points["Arsenal"]) == (81, 71)
     assert {len(team["path"]) for team in sim["teams"]} == {39}
+
+
+def test_a_later_season_leaves_the_elo_paths_alone() -> None:
+    con = data.connect(FIXTURE)
+    before = simdata.elo_paths(con)
+    con.execute("ALTER VIEW Match RENAME TO played")
+    con.execute(
+        "CREATE VIEW Match AS SELECT * FROM played UNION ALL (SELECT * REPLACE (999999999 AS match_api_id, "
+        "'2016/2017' AS season, '2016-08-13 00:00:00' AS date) FROM played WHERE season = '2015/2016' LIMIT 1)"
+    )
+    assert simdata.elo_paths(con) == before
+
+
+@pytest.mark.parametrize("name", sorted(simdata.SIMS))
+def test_a_file_says_how_many_matches_it_was_made_from(name: str) -> None:
+    full, sample = (json.loads(stored(name, size))["database_matches"] for size in ("full", "fixture"))
+    assert full == 25979 and sample == data.connect(FIXTURE).execute("SELECT count(*) FROM Match").fetchall()[0][0]
