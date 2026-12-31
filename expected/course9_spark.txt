@@ -13,3 +13,85 @@ order_id  name  sku  qty
 has_content
 -----------
 True
+
+== 2.3.1
+order_id  amount  ordered_at
+--------  ------  -------------------
+1         10.50   2026-01-05 09:00:00
+2         null    2026-01-05 10:30:00
+null      7.00    2026-01-06 08:15:00
+4         abc     2026-01-06 11:45:00
+
+
+order_id  amount  ordered_at
+--------  ------  -------------------
+1         10.5    2026-01-05 09:00:00
+2         0.0     2026-01-05 10:30:00
+4         0.0     2026-01-06 11:45:00
+
+rows 3
+rows without an id 0
+[('order_id', 'int'), ('amount', 'double'), ('ordered_at', 'timestamp')]
+
+== 2.3.3
+customer_id  quantity  status  tags                   total  first_name  last_name
+-----------  --------  ------  ---------------------  -----  ----------  ---------
+1            2         paid    ['new', 'gift', 'eu']  10.0   Ada         Berg
+2            1         open    ['eu']                 8.0    Ben         Costa
+3            0         paid    null                   0.0    Cleo        Diaz
+
+customer_id  tag
+-----------  ----
+1            eu
+1            gift
+1            new
+2            eu
+
+customer_id  tag
+-----------  ----
+1            eu
+1            gift
+1            new
+2            eu
+3            null
+
+customer_id  first_name  last_name  total
+-----------  ----------  ---------  -----
+1            Ada         Berg       10.0
+[('customer_id', 'int'), ('first_name', 'string'), ('last_name', 'string'), ('total', 'double')]
+
+== 2.3.4
+rows 1000
+different orders 880
+
+rows 880
+
+rows 880
+status  count
+------  -----
+open    760
+paid    120
+
+== 2.3.5
+region  sales  with_amount  mean
+------  -----  -----------  ------
+north   5000   4000         2.9993
+south   5000   5000         2.9996
+
+mean    avg
+------  ------
+2.9994  2.9994
+
+exact 5000
+approximate is within 15 percent: True
+
+summary  amount
+-------  ------------------
+count    9000
+mean     2.9994444444444444
+stddev   1.9999721417723724
+min      0.0
+25%      1.0
+50%      3.0
+75%      5.0
+max      6.0

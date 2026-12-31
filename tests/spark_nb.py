@@ -20,6 +20,8 @@ _READ_FILES = re.compile(r"read_files\('([^']+)', format => '(\w+)'\)")
 
 
 def show(frame: Any) -> None:
+    if not frame.columns:  # CREATE and the like
+        return
     rows = [["null" if v is None else str(v) for v in row] for row in frame.collect()]
     print("\n".join(report.table_lines(frame.columns, rows)))
 

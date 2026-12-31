@@ -34,6 +34,31 @@ as bytes.
 **Check:** 2 orders, then 3 items. The VARIANT query shows Oslo and Lima, and A1 twice.
 **Reset:** none; every cell replaces what it wrote.
 
+### 2.3.1 Cleaning bronze into silver
+Run the setup cell first. Read bronze, clean it in SQL, write silver, verify.
+**Check:** 4 rows become 3. The missing amount and the text `abc` are both 0. No row is without an id.
+**Reset:** run the setup cell of this lesson.
+
+### 2.3.3 Reshaping columns, rows and tables
+Run the setup cell first. Total, new name, first and last name; then explode, explode_outer and a filter.
+**Check:** explode gives 4 rows, explode_outer gives 5 with one null, the filter leaves Ada Berg with 10.
+**Reset:** none; nothing is written.
+
+### 2.3.4 Deduplication
+Run the setup cell first; 2.3.5 has its own.
+**Check:** 1,000 rows, 880 different orders. Both ways give 880. With row_number, 120 are `paid`: the later row won.
+**Reset:** none; nothing is written.
+
+### 2.3.5 Aggregations and summaries
+**Check:** north has 5,000 sales and 4,000 with an amount. mean and avg are both 2.9994. 5,000 exact customers. The summary has
+eight rows. The approximate count is not printed, because it can differ between versions.
+**Reset:** none; nothing is written.
+
+### 2.3.8 Data quality checks and validation rules
+One cell must fail, so run these cells one at a time and not with Run all.
+**Check:** the good row goes in, the negative price is refused with an error that names the rule, and the table still has two rows.
+**Reset:** run the first cell of this lesson; it makes the table again, without rules.
+
 ## Check it on a local Spark
 
 Needs Java 17 and `pip install pyspark==4.2.1`. The test is skipped when they are missing, so CI does not run it:
