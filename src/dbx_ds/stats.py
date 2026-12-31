@@ -33,9 +33,14 @@ def stdev(values: Sequence[Number]) -> float:
     return math.sqrt(variance(values))
 
 
-def population_stdev(values: Sequence[Number]) -> float:
+def population_variance(values: Sequence[Number]) -> float:
+    """The average squared distance from the mean (n, not n - 1)."""
     centre = mean(values)
-    return math.sqrt(math.fsum((v - centre) ** 2 for v in values) / len(values))
+    return math.fsum((v - centre) ** 2 for v in values) / len(values)
+
+
+def population_stdev(values: Sequence[Number]) -> float:
+    return math.sqrt(population_variance(values))
 
 
 def percentile(values: Sequence[Number], q: float) -> float:

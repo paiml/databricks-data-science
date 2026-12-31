@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import contextlib
 import io
+import os
 import re
 from collections import namedtuple
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -21,6 +23,8 @@ from dbx_ds import dbxapi, report
 
 MAX_ROWS = 20
 MAX_COLUMNS = 8
+ROOT = Path(__file__).resolve().parents[2]
+_CHART = re.compile(r"^(chart .*) sha256:[0-9a-f]{12}$", re.M)  # the hash moves with the matplotlib version
 _LESSON = re.compile(r"^(?:#|--)\s*(\d+\.\d+\.\d+)\b")
 _VOLUME = re.compile(r"read_files\('/Volumes/[^']*/(\w+\.parquet)'\)")
 # Databricks rounds halves up (2.425 to 2.43); DuckDB's own round works on the binary value and gives 2.42.
@@ -106,26 +110,43 @@ def _table(columns: list[str], rows: list[tuple[Any, ...]]) -> str:
     return "\n".join(lines) + "\n"
 
 
+@contextlib.contextmanager
+def _settings(data_dir: Path) -> Iterator[None]:
+    """The two variables the package notebooks read, put back afterwards."""
+    before = dict(os.environ)
+    os.environ.update(DBX_DS_ROOT=str(ROOT), DBX_DS_DATA=str(data_dir))
+    try:
+        yield
+    finally:
+        os.environ.clear()
+        os.environ.update(before)
+
+
+def _python_output(source: str, name: str, namespace: dict[str, Any], data_dir: Path) -> str:
+    """What the cell prints, with chart lines cut to their title."""
+    with _settings(data_dir), contextlib.redirect_stdout(io.StringIO()) as buffer:
+        exec(compile(source, name, "exec"), namespace)  # noqa: S102
+    return _CHART.sub(r"\1", buffer.getvalue())
+
+
 def run(cells: list[Cell], data_dir: Path) -> Run:
-    """Run the code cells in order, top to bottom, in one session."""
+    """Run the code cells in order, top to bottom, in one session. Setup cells (no lesson number) print nothing."""
     con = duckdb.connect()
     con.execute(_ROUND)
     namespace: dict[str, Any] = {"spark": Spark(con)}
-    outputs = []
-    for cell in cells:
-        if cell.kind not in ("sql", "python"):
-            continue
-        try:
-            if cell.kind == "sql":
-                out = _sql_output(con, cell.source, data_dir)
-            else:
-                with contextlib.redirect_stdout(io.StringIO()) as buffer:
-                    exec(compile(cell.source, f"lesson {cell.lesson}", "exec"), namespace)  # noqa: S102
-                out = buffer.getvalue()
-        except Exception as exc:
-            raise RuntimeError(f"lesson {cell.lesson}: {exc}") from exc
-        outputs.append((cell.lesson, out))
-    return Run(outputs, namespace)
+    runners: dict[str, Callable[[Cell], str]] = {
+        "sql": lambda cell: _sql_output(con, cell.source, data_dir),
+        "python": lambda cell: _python_output(cell.source, f"lesson {cell.lesson}", namespace, data_dir),
+    }
+    outputs = [(cell.lesson, _run_cell(cell, runners[cell.kind])) for cell in cells if cell.kind in runners]
+    return Run([(lesson, out) for lesson, out in outputs if lesson], namespace)
+
+
+def _run_cell(cell: Cell, runner: Callable[[Cell], str]) -> str:
+    try:
+        return runner(cell)
+    except Exception as exc:
+        raise RuntimeError(f"lesson {cell.lesson}: {exc}") from exc
 
 
 def sections(text: str) -> dict[str, str]:

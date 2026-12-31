@@ -22,6 +22,9 @@ from matplotlib.figure import Figure  # noqa: E402
 _STYLE: dict[Any, Any] = {"svg.hashsalt": "dbx-ds", "svg.fonttype": "none", "figure.figsize": (6.0, 3.6)}
 
 
+CROWDED = 8  # more labels than this run into each other when written level
+
+
 def _figure(title: str, xlabel: str, ylabel: str) -> tuple[Figure, Axes]:
     with matplotlib.rc_context(_STYLE):
         fig, ax = plt.subplots()
@@ -55,6 +58,25 @@ def bar_chart(title: str, xlabel: str, ylabel: str, labels: Sequence[str], value
     """1.3.4: home win rate for each rest-day value."""
     fig, ax = _figure(title, xlabel, ylabel)
     ax.bar(list(labels), list(values))
+    if len(labels) > CROWDED:
+        ax.tick_params(axis="x", labelrotation=45)
+        fig.tight_layout()
+    return fig
+
+
+def box_chart(title: str, xlabel: str, boxes: Sequence[tuple[str, float, float, float, float, float]]) -> Figure:
+    """1.3.4: one lying box per row, first row on top, from (name, low, q1, median, q3, high)."""
+    fig, ax = _figure(title, xlabel, "")
+    names, lows, q1s, medians, q3s, highs = zip(*boxes, strict=True)
+    rows = range(len(boxes))
+    ax.hlines(rows, lows, highs, color="black", linewidth=1, zorder=0)  # behind the boxes
+    ax.barh(
+        rows, [b - a for a, b in zip(q1s, q3s, strict=True)], left=q1s, height=0.6, color="white", edgecolor="black"
+    )
+    ax.plot(medians, rows, linestyle="", marker="|", markersize=12, markeredgewidth=2, color="C1")
+    ax.set_yticks(rows, names)
+    ax.invert_yaxis()
+    fig.tight_layout()
     return fig
 
 

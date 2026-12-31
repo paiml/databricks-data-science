@@ -30,9 +30,33 @@ matches = load.load_matches(con)
 
 # COMMAND ----------
 
+# 1.1.3 mean and median
+print("\n".join(report.table_lines(["goals", "mean", "median"], course2.one_wild_match())))
+goals = course2.goal_distribution(matches)
+report.pairs([("mean home goals", goals.mean), ("median home goals", goals.median)])
+
+# COMMAND ----------
+
+# 1.1.4 variance and standard deviation
+print("\n".join(report.table_lines(["goals", "mean", "variance", "standard deviation"], course2.two_strikers())))
+
+# COMMAND ----------
+
 # 1.1.5 percentiles
 p = course2.rating_percentiles(con)
 report.pairs([(k, v) for k, v in p.items()])
+
+# COMMAND ----------
+
+# 1.2.2 histograms of ratings: three bin widths, one shape
+report.pairs([(k, v) for k, v in course2.rating_quality(con).items() if k in ("min", "max")])
+for width in (10, 5, 2):
+    print("bins of", width)
+    print("\n".join(stats.text_bars(course2.rating_distribution(con, width).bars)))
+ratings = course2.rating_distribution(con).bars
+charts.show(
+    charts.bar_chart("Player ratings", "rating", "number of ratings", [b for b, _ in ratings], [n for _, n in ratings])
+)
 
 # COMMAND ----------
 
@@ -58,6 +82,7 @@ report.pairs(list(course2.outlier_effect(matches).items()))
 
 # 1.2.5 outliers you should fix
 report.pairs(list(course2.rating_quality(con).items()))
+print("\n".join(report.table_lines(["column", "lowest", "highest"], course2.unit_ranges(con))))
 kept, log = course2.clean_ratings(con)
 print("\n".join(report.table_lines(log.columns(), log.rows())))
 
@@ -76,6 +101,15 @@ report.pairs([("home win", home), ("draw", draw), ("away win", away)])
 mean_home, mean_away = course2.mean_goals(matches)
 report.pairs([("mean home goals", mean_home), ("mean away goals", mean_away), ("gap", mean_home - mean_away)])
 print("\n".join(report.table_lines(["league", "home win rate"], course2.league_home_win_rates(matches))))
+
+# COMMAND ----------
+
+# 1.3.4 box plots: all ratings, then the players of each league
+boxes = course2.rating_boxes(con)
+rows = [(b.name, b.low, b.q1, b.median, b.q3, b.high) for b in boxes]
+print("\n".join(report.table_lines(["ratings of", "low", "25th", "median", "75th", "high"], rows)))
+print("ratings past the whiskers:", *(int(v) for v in boxes[0].outliers))
+charts.show(charts.box_chart("Player ratings by league", "rating", rows))
 
 # COMMAND ----------
 

@@ -20,6 +20,7 @@ EXPECTED_LABELS = [
     ("x", "y"),
     ("k", "share"),
     ("rest", "rate"),
+    ("rating", ""),
     ("a", "b"),
     ("mean predicted probability", "observed rate"),
 ]
@@ -30,8 +31,9 @@ def _all() -> list[Figure]:
         charts.line_chart("t1", "x", "y", [(10, 0.4), (20, 0.5)]),
         charts.grouped_bars("t2", "k", "share", ["0", "1"], [("real", [0.3, 0.7]), ("poisson", [0.4, 0.6])]),
         charts.bar_chart("t3", "rest", "rate", ["1", "2"], [0.4, 0.5]),
-        charts.scatter_chart("t4", "a", "b", [(1, 2), (3, 4)]),
-        charts.calibration_chart("t5", BINS),
+        charts.box_chart("t4", "rating", [("one", 1, 2, 3, 4, 5), ("two", 2, 3, 4, 5, 6)]),
+        charts.scatter_chart("t5", "a", "b", [(1, 2), (3, 4)]),
+        charts.calibration_chart("t6", BINS),
     ]
 
 
@@ -65,7 +67,7 @@ def test_show_calls_display_when_it_exists(monkeypatch: pytest.MonkeyPatch, caps
 
 
 def test_each_chart_draws_the_rows_it_was_given() -> None:
-    line, grouped, bars, scatter, calib = _all()
+    line, grouped, bars, boxes, scatter, calib = _all()
     assert line.axes[0].lines[0].get_xydata().tolist() == [[10, 0.4], [20, 0.5]]
     heights = [p.get_height() for p in grouped.axes[0].patches]
     xs = [p.get_x() for p in grouped.axes[0].patches]
@@ -73,10 +75,24 @@ def test_each_chart_draws_the_rows_it_was_given() -> None:
     assert len(set(xs)) == 4 and xs[0] < xs[2] < xs[1] < xs[3]
     assert [p.get_height() for p in bars.axes[0].patches] == [0.4, 0.5]
     assert [t.get_text() for t in bars.axes[0].get_xticklabels()] == ["1", "2"]
+    assert boxes.axes[0].lines[0].get_xydata().tolist() == [[3, 0], [4, 1]]
+    assert [(p.get_x(), p.get_width()) for p in boxes.axes[0].patches] == [(2, 2), (3, 2)]
+    whiskers = boxes.axes[0].collections[0].get_segments()  # type: ignore[attr-defined]
+    assert [w[:, 0].tolist() for w in whiskers] == [[1, 5], [2, 6]]
+    assert [t.get_text() for t in boxes.axes[0].get_yticklabels()] == ["one", "two"]
+    low, high = boxes.axes[0].get_ylim()
+    assert low > high, "the first row is on top"
     assert np.asarray(scatter.axes[0].collections[0].get_offsets()).tolist() == [[1, 2], [3, 4]]
     diag, model = calib.axes[0].lines
     assert diag.get_xydata().tolist() == [[0, 0], [1, 1]]
     assert model.get_xydata().tolist() == [[0.1, 0.2], [0.55, 0.5]]
+
+
+def test_crowded_bar_labels_are_tilted_and_few_stay_level() -> None:
+    for n, angle in ((charts.CROWDED, 0.0), (charts.CROWDED + 1, 45.0)):
+        fig = charts.bar_chart("t", "x", "y", [f"{i}-{i}" for i in range(n)], list(range(n)))
+        fig.canvas.draw()
+        assert {t.get_rotation() for t in fig.axes[0].get_xticklabels()} == {angle}
 
 
 def test_show_closes_the_figure_both_ways(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -115,7 +131,7 @@ def test_namespace_display_beats_the_builtin(
 
 
 def test_legends_and_ticks_carry_the_series_names() -> None:
-    _, grouped, _, _, calib = _all()
+    _, grouped, _, _, _, calib = _all()
     assert [t.get_text() for t in grouped.axes[0].get_legend().get_texts()] == ["real", "poisson"]
     assert [t.get_text() for t in grouped.axes[0].get_xticklabels()] == ["0", "1"]
     assert [t.get_text() for t in calib.axes[0].get_legend().get_texts()] == ["perfect", "model"]
