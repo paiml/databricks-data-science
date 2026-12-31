@@ -7,7 +7,7 @@ Notebook: `notebooks/course11_genai_associate.py`. The shop and its five help te
 
 **A language model can answer differently next time**, and Databricks retires models: `databricks-meta-llama-3-1-8b-instruct` was
 still in the list but no longer answered. If a call says "deprecated", put a current model name in `LLM` or
-`OTHER_LLM` in Setup 1. The SQL cell of 3.4.6 has the name of `LLM` too.
+`OTHER_LLM` in Setup 1.
 
 ## Set up once
 
@@ -64,6 +64,7 @@ hit is the new text.
 
 ### 3.4.6 Serve an LLM app on Foundation Model APIs
 Run 1.2.1 and 1.2.4 first. Two cells: `ai_query` calls the model once for each row, then one live call.
+SQL cannot read `LLM`: if you change it in Setup 1, change the name in the SQL cell too.
 **Check:** five topics, one word each, then `Paris`. The words can differ next time.
 **Not shown:** a Databricks App in front of the model. We did not make one.
 **Reset:** none; nothing is saved.
@@ -74,17 +75,18 @@ Databricks offers over MCP.
 **Check:** only Ada's sentence comes back. The tool is `workspace__genai_exam_demo__chunks_index`, and its first hit is the text
 about returns.
 **Say so:** Databricks also has Lakebase, a Postgres database, for this. A table is enough here, and slower for each call.
-**Reset:** run Setup 2. Without it, a second run remembers each sentence twice.
+**Reset:** run `DROP TABLE workspace.genai_exam_demo.memory` in a SQL cell. Without it, a second run remembers each sentence twice.
 
 ### 3.4.8 CI/CD for indexes, prompts and agents
-The last cell needs the index from 3.4.4. Three cells: test one part, promote a prompt version, add a text and sync the index.
-**Check:** 2 checks passed; `production is version 1`; 5 rows before and 6 after. The sync took about 40 seconds.
-**Reset:** run Setup 2, then make the index again. Each run of the second cell adds a prompt version.
+Run the cell "Setup for 2.3 and 4.6.1" first. The last cell needs the index from 3.4.4. Three cells: test the agent's tool, promote
+a prompt version, add a text and sync the index.
+**Check:** 2 checks passed; `production is version 1`; 5 rows before and 6 in the index. The sync took about 40 seconds.
+**Reset:** none needed; each run adds one prompt version and one text, so the numbers grow by one.
 
 ### 3.5.1 Masking as guardrails
 Two cells, plain Python: mask an address and a phone number, then try the mask on six texts
 and compare with the result we want.
-**Check:** `[EMAIL]` and `[PHONE]` replace the private parts and the order number stays. Five of six texts are right. The date is
+**Check:** `[EMAIL]` and `[PHONE]` replace the private parts and the order number stays. Five of six texts are right (`True`). The date is
 not taken for a phone number, but `555-0100` is missed: the rule wants ten digits.
 **Say so:** every rule misses something. A real test needs many more texts.
 **Reset:** none; nothing is saved.

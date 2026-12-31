@@ -53,18 +53,17 @@ workspace__genai_exam_demo__chunks_index
 
 == 3.4.8
 2 checks passed
-production is version 1 | Answer in one sentence. Use only: {{fact}}
-5 rows before
-6 rows after
+production is version 1 | Answer in one sentence. Use only: Returns are free for 30 days.
+5 rows before, 6 rows in the index now
 
 == 3.5.1
 I am [EMAIL], call [PHONE] about order 1234.
-ok     Mail ben@example.com -> Mail [EMAIL]
-ok     Mail ada-l+shop@example.com -> Mail [EMAIL]
-ok     Call (555) 010-0300 -> Call [PHONE]
-MISSED Call 555-0100 -> Call 555-0100
-ok     Order 1234 is late -> Order 1234 is late
-ok     Sent on 2026-12-31 -> Sent on 2026-12-31
+True | Mail ben@example.com -> Mail [EMAIL]
+True | Mail ada-l+shop@example.com -> Mail [EMAIL]
+True | Call (555) 010-0300 -> Call [PHONE]
+False | Call 555-0100 -> Call 555-0100
+True | Order 1234 is late -> Order 1234 is late
+True | Sent on 2026-12-31 -> Sent on 2026-12-31
 
 == 4.6.1
 correctness/mean 1.0

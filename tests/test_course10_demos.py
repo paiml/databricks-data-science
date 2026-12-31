@@ -22,8 +22,8 @@ FIRST = {  # lesson: what must run before it, as the guide says
     "3.4.2": ["Setup for 3.4"],
     "3.4.3": ["Setup for 3.4", "3.4.2"],
     "3.4.4": ["Setup for 3.4", "3.4.2", "3.4.3"],
-    "4.2.1": ["3.3.1"],
-    "4.3.1": ["4.2.1"],
+    "4.2.1": ["3.3.1", "Setup for 4.2.1"],
+    "4.3.1": ["Setup for 4.2.1"],
 }
 CELLS = nbcells.parse(NOTEBOOK.read_text())
 SHOWN = nbcells.sections((REPO / "expected" / "course10_databricks.txt").read_text())
@@ -66,6 +66,7 @@ def test_python_cells_parse() -> None:
 
 def test_only_the_demo_schema_is_used_and_dropped() -> None:
     text = "\n".join(cell.source for cell in CELLS)
+    assert '\nSCHEMA = "workspace.ml_exam_demo"\n' in text and '\nFEATURES = f"{SCHEMA}.customer_features"\n' in text
     assert set(re.findall(r"\bworkspace\.(\w+)", text)) == {"ml_exam_demo"}
     assert re.findall(r"DROP \w+ (?:IF EXISTS )?([^\s\"]+)", text) == ["{SCHEMA}", "{FEATURES}"]
 
@@ -121,7 +122,9 @@ def test_every_name_comes_from_setup_1_the_lesson_or_what_runs_before_it() -> No
         made = known | _names(source(lesson), ast.Store)
         for first in FIRST.get(lesson, []):
             assert first in guide()[lesson].partition("**Check:**")[0], lesson
-            made |= _names("\n".join(c.source for c in CELLS if first in (c.lesson, c.source[2:15])), ast.Store)
+            made |= _names(
+                "\n".join(c.source for c in CELLS if c.lesson == first or c.source.startswith(f"# {first}")), ast.Store
+            )
         assert _names(source(lesson), ast.Load) <= made, (lesson, _names(source(lesson), ast.Load) - made)
     for cell in CELLS:
         if cell.kind == "python" and not cell.lesson:
@@ -191,7 +194,14 @@ def test_the_model_never_sees_the_customers_it_scores() -> None:
     ) and 'people.where("id >= 300").select("id", "spend")' in source("3.4.4")
 
 
+def test_known_customers_are_updated_and_nine_requests_in_ten_go_to_the_champion() -> None:
+    assert 'mode="merge"' in source("3.4.2")
+    assert 'routes = [("champion", 90), ("challenger", 10)]' in source("4.3.1")
+
+
 def test_the_endpoint_is_made_once_and_deleted_at_the_end() -> None:
+    (setup,) = [cell.source for cell in CELLS if cell.source.startswith("# Setup for 4.2.1")]
+    assert "create_endpoint" not in setup  # safe to run again in a new session
     assert sum("create_endpoint(" in cell.source for cell in CELLS) == 1
     last = CELLS[-1].source
     assert last.startswith("# Reset for 4.2.1 and 4.3.1") and "delete_endpoint(ENDPOINT)" in last
@@ -204,3 +214,4 @@ def test_an_answer_that_names_its_maker_is_not_left_on_the_last_line() -> None:
     for text in asks:
         last = ast.parse(text).body[-1]
         assert not isinstance(last, ast.Expr) or ast.unparse(last).startswith("print("), text
+        assert not re.search(r"print\((made|changed)\)", text), text
