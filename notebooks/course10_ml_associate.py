@@ -2,8 +2,8 @@
 # MAGIC %md
 # MAGIC # Machine Learning Associate: demos
 # MAGIC Made-up customers, written by the notebook itself. Setup 2 deletes and remakes the schema `ml_exam_demo`
-# MAGIC and everything in it, so running it again is the reset. If your catalog is not `workspace`, replace
-# MAGIC that name everywhere. Every cell needs Databricks.
+# MAGIC and everything in it, so running it again is the reset. The last cell deletes the
+# MAGIC endpoint. If your catalog is not `workspace`, replace that name everywhere. Every cell needs Databricks.
 
 # COMMAND ----------
 
@@ -227,7 +227,7 @@ print(scored.count(), "scored,", int(scored.agg({"prediction": "sum"}).first()[0
 
 # COMMAND ----------
 
-# 4.2.1 an endpoint for version 1. It takes some minutes to start
+# Setup for 4.2.1 and 4.3.1: run in every new session, it changes nothing
 from mlflow.deployments import get_deploy_client
 
 serving = get_deploy_client("databricks")
@@ -239,15 +239,15 @@ def served(name):
     return {"name": name, "entity_name": MODEL, "entity_version": "1", **size}
 
 
+# COMMAND ----------
+
+# 4.2.1 an endpoint for version 1. It takes some minutes to start
 made = serving.create_endpoint(config={"name": ENDPOINT, "config": {"served_entities": [served("champion")]}})
 print(made["name"], made["state"]["ready"])
 
 # COMMAND ----------
 
 # 4.2.1 is it ready? Run this again until it says READY
-from mlflow.deployments import get_deploy_client
-
-serving = get_deploy_client("databricks")
 state = serving.get_endpoint(ENDPOINT)["state"]
 print(state["ready"], state["config_update"])
 
