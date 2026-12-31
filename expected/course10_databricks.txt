@@ -33,6 +33,7 @@ Spark tasks in each round: [4, 4, 4]
 
 == 3.2.2
 14 settings, max_depth = 3
+['DecisionTreeClassifier_score_unknown_dataset', 'test_accuracy', 'training_accuracy_score', 'training_f1_score', 'training_log_loss', 'training_precision_score', 'training_recall_score', 'training_roc_auc', 'training_score']
 
 == 3.2.3
 tree 0.88

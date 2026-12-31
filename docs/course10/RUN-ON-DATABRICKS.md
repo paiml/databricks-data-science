@@ -15,6 +15,7 @@ Notebook: `notebooks/course10_ml_associate.py`. All customers are made up and wr
 3. In a new session, run the install, the restart and Setup 1 again. Leave out Setup 2 to keep your models.
 
 Before any recording: the browser shows no email address, workspace address or token. MLflow pages and links show them.
+The cells that log a model (3.3.1 and 3.4.3) print links with the workspace address.
 
 ## Demos
 
@@ -41,7 +42,8 @@ depends on the order of the trials.
 
 ### 3.2.2 Autologging
 Two cells: fit two models with autologging on, then read what it wrote for the tree. Only `test_accuracy` is logged by hand.
-**Check:** 14 settings, `max_depth` 3, and a list of metric names. The list can differ with another MLflow version.
+**Check:** 14 settings, `max_depth` 3, and a list of metric names. Both can differ with another MLflow or
+scikit-learn version.
 **Reset:** none; each run of the cell adds two runs, and the lessons read the newest.
 
 ### 3.2.3 Identify the best run with the MLflow Client API
@@ -61,7 +63,7 @@ Run 3.2.2 first. No cell: this demo is in the MLflow pages.
 ### 3.3.1 Register a model with the MLflow Client API in Unity Catalog
 One cell: log a tree, make the name in Unity Catalog, make version 1 from the logged model.
 **Check:** `workspace.ml_exam_demo.churn version 1 READY`.
-**Reset:** run Setup 2. A second run without it stops, because the name exists.
+**Reset:** run Setup 2. A second run without it stops, because the name exists. We have not run this lesson again after Setup 2.
 
 ### 3.4.2 Write data to a feature store table
 Run the cell "Setup for 3.4" first: it makes the feature table with 300 customers. Then one cell writes all 400.
