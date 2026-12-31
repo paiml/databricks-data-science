@@ -20,7 +20,9 @@ at least the number of steps. Databricks also stops a recursion at 1,000,000 row
 1. Upload the Parquet files to a Volume (Course 1, lesson 2.1.5). If your catalog is not called `main`, change the paths in
    the first cell and in lesson 3.1.3.
 2. Add this repo as a Git folder and open the notebook from there. Lesson 3.1.3 imports `src/dbx_ds`.
-3. Run the cells from top to bottom once. Three cells build tables that later cells read: 1.3.2 (`elo_table`),
+3. Pick a schema of your own first, for example `CREATE SCHEMA IF NOT EXISTS soccer_course5; USE soccer_course5;`. The first
+   cell replaces any table called `Match`, `Player`, `Player_Attributes`, `Team` or `League` in the current schema.
+4. Run the cells from top to bottom once. Three cells build tables that later cells read: 1.3.2 (`elo_table`),
    1.3.5 (`standings`) and 2.1.3 (`player_table`).
 
 ## Which numbers you will see

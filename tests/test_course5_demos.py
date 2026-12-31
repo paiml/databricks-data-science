@@ -179,3 +179,34 @@ def test_a_score_halfway_between_two_cents_rounds_up() -> None:
     player = next(p for p in queries.python_mvp(data.connect(FIXTURE)))
     assert allleague.shown_score(replace(player, score=86.225)) == 86.23
     assert allleague.shown_score(replace(player, score=86.2249)) == 86.22
+
+
+@pytest.mark.parametrize(
+    "change",
+    ["overall_rating = overall_rating + 1", "appearances = appearances + 1", "win_share = win_share + 1"]
+    + ["score = score + 1", "score_rank = score_rank + 1", "rating_rank = rating_rank + 1"]
+    + ["is_mvp = NOT is_mvp", "is_adjacent = NOT is_adjacent", "player_name = 'Someone Else'"],
+)
+def test_the_parity_cell_compares_every_column(con: duckdb.DuckDBPyConnection, change: str) -> None:
+    (check,) = [c.source for c in nbcells.parse(NOTEBOOK.read_text()) if c.lesson == "3.1.3" and c.kind == "sql"]
+    con.execute("BEGIN")
+    con.execute(f"UPDATE py_players SET {change} WHERE rowid = 0")
+    assert [row[2] for row in con.execute(check).fetchall()] == [0, 1]
+    con.execute("ROLLBACK")
+
+
+def test_standings_rank_each_league_on_its_own(con: duckdb.DuckDBPyConnection) -> None:
+    """The sample has one league, so half of its teams move to a second one here."""
+    cell = next(c.source for c in nbcells.parse(NOTEBOOK.read_text()) if c.lesson == "1.3.5")
+    con.execute("BEGIN")
+    con.execute("UPDATE Match SET league_id = 2 WHERE home_team_api_id % 2 = 0")
+    con.execute("DELETE FROM Match WHERE home_team_api_id % 2 <> away_team_api_id % 2")
+    con.execute(cell)
+    ranks = con.execute(
+        "SELECT league_id, list(points_rank ORDER BY 1), list(elo_rank ORDER BY 1) FROM standings GROUP BY 1"
+    )
+    rows = ranks.fetchall()
+    con.execute("ROLLBACK")
+    assert len(rows) == 2
+    for _, points, elo_ranks in rows:
+        assert sorted(points) == sorted(elo_ranks) == list(range(1, len(points) + 1))

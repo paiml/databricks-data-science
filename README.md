@@ -114,9 +114,10 @@ table and stops a recursion at 100 steps; the query avoids the first and raises 
 2. In Databricks: Catalog, your schema, Create, Volume (for example `main.default.soccer`).
 3. Upload `data/parquet/*.parquet` (or `data/fixture/*.parquet` **and `data/fixture/NOTICE.txt`**: the ODbL notice travels with every copy) to the Volume.
 4. Add this repo as a Git folder, open a notebook from `notebooks/`, set `DBX_DS_DATA=/Volumes/main/default/soccer`.
-5. For Course 5, run the first cell, which makes temp views over the Volume files; save the Elo and MVP views as tables with new names before you query
-   them, because each query on a plain view replays every match. The tuning cells (1.3.4) need the plain views: a saved table does not
-   follow new parameter pairs. Saved that way, the MVP SQL ran on Apache Spark 4.2.1 with the small sample; not yet on Databricks.
+5. Course 5 is SQL and reads the Volume itself: follow `docs/course5/RUN-ON-DATABRICKS.md`. Its first cell makes tables called
+   `Match`, `Player`, `Player_Attributes`, `Team` and `League`, and replaces any you have, so use a schema of its own. The views in
+   `sql/c5_views.sql` replay every match on each query: save them as tables first, except for the tuning grid (1.3.4), which needs the views.
+   The notebook ran on Apache Spark 4.2.1 with the small sample; not yet on Databricks.
 
 ## Project structure
 
@@ -148,7 +149,7 @@ For courses 2 to 4 each lesson demo lives in the package and the notebook calls 
 | 1 Databricks from zero | `notebooks/course1_databricks_from_zero.py` | the notebook itself, run locally by `nbcells` | `sql/demo_course1.sql` |
 | 2 Statistics from zero | `notebooks/course2_statistics_from_zero.py` | `course2`, `stats`, `load`, `changelog` | `sql/demo_stats.sql` |
 | 3 Data science from zero | `notebooks/course3_data_science_from_zero.py` | `course3`, `features`, `models` | `sql/demo_features.sql` |
-| 4 Sports analytics (Python) | `notebooks/course4_sports_analytics_python.py` | `course4`, `allleague`, `eloplus`, `mvp`, `queries` | `sql/elo_dbx.sql`, `sql/mvp.sql` |
+| 4 Sports analytics (Python) | `notebooks/course4_sports_analytics_python.py` | `course4`, `allleague`, `eloplus`, `mvp`, `mvpplus`, `queries` | `sql/elo_dbx.sql`, `sql/mvp.sql` |
 | 5 Sports analytics (SQL) | `notebooks/course5_sports_analytics_sql.sql` | `sql/elo_dbx.sql`, `sql/mvp.sql` | going further, one league at a time: `sql/c5_views.sql`, the two demo files, `sql/demo_parity.sql` |
 
 Seeds are fixed (`course2.SIMULATION_SEED`, `course2.RESAMPLE_SEED`). Tests check Python against SQL on a seeded
