@@ -26,6 +26,7 @@ def test_the_stored_file_is_what_the_code_makes(name: str, tmp_path: Path) -> No
 
 
 @pytest.mark.full_data
+@pytest.mark.skipif(not (FULL / "Match.parquet").exists(), reason="full database not downloaded (make data)")
 @pytest.mark.parametrize("name", sorted(simdata.SIMS))
 def test_the_stored_full_file_is_what_the_full_database_makes(name: str) -> None:
     assert simdata.render(name, data.connect(FULL)) == stored(name, "full")
