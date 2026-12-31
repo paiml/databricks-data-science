@@ -2,27 +2,32 @@
 -- MAGIC %md
 -- MAGIC # Smoke test
 -- MAGIC Run the cells one at a time and write down what each shows. See `docs/smoke/README.md`.
--- MAGIC If your catalog is not called `main`, change the paths in check 2 first.
+-- MAGIC If your catalog is not called `main`, change the paths in checks 2 and 3 first.
 
 -- COMMAND ----------
 
--- check 1: where am I
+-- check 1: a schema of its own, so no table of yours is replaced
+CREATE SCHEMA IF NOT EXISTS smoke_test;
+USE smoke_test;
 SELECT current_catalog() AS catalog_name, current_schema() AS schema_name;
 
 -- COMMAND ----------
 
 -- check 2: the Volume files become tables
-CREATE OR REPLACE TABLE Match AS SELECT * FROM read_files('/Volumes/main/default/soccer/Match.parquet');
+CREATE OR REPLACE TABLE Match AS SELECT * FROM parquet.`/Volumes/main/default/soccer/Match.parquet`;
 
 -- COMMAND ----------
 
 -- check 3
-CREATE OR REPLACE TABLE Team AS SELECT * FROM read_files('/Volumes/main/default/soccer/Team.parquet');
+CREATE OR REPLACE TABLE Team AS SELECT * FROM parquet.`/Volumes/main/default/soccer/Team.parquet`;
 
 -- COMMAND ----------
 
--- check 4: full database 25979 and 1694
-SELECT count(*) AS matches, count(DISTINCT date) AS match_dates FROM Match;
+-- check 4: full database 25979, 1694 and 33
+SELECT count(*) AS matches, count(DISTINCT date) AS match_dates,
+       (SELECT count(*) FROM information_schema.columns
+        WHERE table_schema = current_schema() AND lower(table_name) = 'match') AS match_columns
+FROM Match;
 
 -- COMMAND ----------
 

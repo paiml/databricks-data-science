@@ -10,6 +10,7 @@
 - Course 3: one cell for each demo lesson. New: a constant-guess baseline (2.1.4), a yes/no model with its S curve (2.3.2), goals by venue (1.3.3), counted blanks (3.1.3), and a dated change log and plan. Run guide in `docs/course3/`.
 - Course 2: one cell for each demo lesson. New: a worked mean and median (1.1.3), variance by hand (1.1.4), a histogram at three widths (1.2.2), a units check (1.2.5) and box plots by league (1.3.4). Run guide in `docs/course2/`.
 - Fix: the recursive Elo SQL runs on Spark. Spark refuses window functions over a recursive table and stops at 100 steps; each step now joins the ratings to themselves and the query sets `MAX RECURSION LEVEL`. The ratings are unchanged.
+- Fix: `elo_state` ends in `LIMIT ALL`, because several parameter pairs pass Spark's limit of 1,000,000 rows for a recursion; the views cast to `STRING`, as Spark refuses `VARCHAR` without a length.
 - Chart cells (matplotlib, deterministic SVG, `dbx_ds.charts`) for c2 2.1.2, 2.2.4, 2.3.2 and c3 1.3.4, 2.3.4.
 - Not yet verified on Databricks SQL / Free Edition (DuckDB only).
 - Courses 4 and 5: all-league current Elo table in Python (`course4.current_top`) and SQL (`demo_elo.sql` 3.1.1), full-data test pinning SL Benfica 1868.8 at #1 in both, and report parity (MVP and shortlist) between the two languages.

@@ -114,7 +114,9 @@ table and stops a recursion at 100 steps; the query avoids the first and raises 
 2. In Databricks: Catalog, your schema, Create, Volume (for example `main.default.soccer`).
 3. Upload `data/parquet/*.parquet` (or `data/fixture/*.parquet` **and `data/fixture/NOTICE.txt`**: the ODbL notice travels with every copy) to the Volume.
 4. Add this repo as a Git folder, open a notebook from `notebooks/`, set `DBX_DS_DATA=/Volumes/main/default/soccer`.
-5. For Course 5, run the first cell, which makes temp views over the Volume files; the Elo and MVP SQL then run as is.
+5. For Course 5, run the first cell, which makes temp views over the Volume files; save the Elo and MVP views as tables before you query
+   them, because each query on a plain view replays every match. Done that way, the SQL ran on Apache Spark 4.2.1 with the small
+   sample; not yet on Databricks.
 
 ## Project structure
 
@@ -168,7 +170,7 @@ synthetic database (`tests/synth.py`). Numbers from the full database are in `te
 - **Standings check** orders by points, goal difference, goals for, team id; Spearman is `1 - 6 sum(d^2) / (n (n^2 - 1))` on those ranks.
 - **Python against SQL.** `src/dbx_ds/course4.py` writes `py_elo` and `py_mvp`; `sql/demo_parity.sql` counts differing rows (0).
   The views are plain `TEMP VIEW`s: on the full database make them tables first, as each query re-runs the recursion.
-- **Not run on Databricks.** Everything is verified on DuckDB only (fixture, a seeded multi-league database, and the full database
+- **Not run on Databricks.** The SQL is verified on DuckDB (fixture, a seeded multi-league database, and the full database
   on `intel`). `MAX RECURSION LEVEL` in the Elo query must cover the number of replay steps (`max(day)` of `elo_sides`).
 - Full-database numbers: `tests/test_full_data_c45.py`. The c3 baseline log loss check is `course3.baseline_log_losses`.
 
