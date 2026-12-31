@@ -38,11 +38,11 @@ Forecast 0.64. Home win +7.2, draw -2.8, home loss -12.8.
 25,979 matches. The first is BSC Young Boys 1-2 FC Basel on 2008-07-18. Shuffled, the ratings stay the same.
 
 ### 1.2.5 Test it
-Terminal, not the notebook. In the repo folder: `python -m pytest tests/test_elo.py -v`. Eleven tests pass.
+Terminal, not the notebook. In the repo folder, after `make install`: `python -m pytest tests/test_elo.py -v`. Eleven tests pass.
 Names: `expected/course4_1.2.5.txt`.
 
 ### 1.3.2 Run all leagues
-1,481 ratings, 299 teams. SL Benfica 1868.8 is first.
+1,481 ratings, 299 teams. SL Benfica 1868.8 is first. No team plays in two leagues, so ratings compare best inside a league.
 
 ### 1.3.3 Home advantage
 Home 45.9 percent. Error by home bonus: 0.1651, 0.1577, 0.1591, 0.1677.
@@ -66,7 +66,7 @@ Nine names. Gaps from -11 (Arjen Robben) to 145 (Sami Khedira).
 Rating, starts, win share and club for the same nine names.
 
 ### 3.1.3 Test the numbers
-Terminal. `python -m pytest tests/test_parity.py -v`, then on the full database
+Terminal. `python -m pytest tests/test_parity.py -v`, then, after `make data`, on the full database
 `dbx-ds parity --data-dir data/parquet`: 1,481 and 22,248 rows, 0 different. The second takes about 15 seconds.
 Expected: `expected/course4_3.1.3.txt` and `expected/course4_parity_full.txt`.
 

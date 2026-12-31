@@ -141,14 +141,14 @@ Code: Apache-2.0 (see [LICENSE](LICENSE)). Data: ODbL 1.0, contents (c) original
 ## Demo code for courses 1 to 5
 
 Run guides: `docs/course1/` to `docs/course5/`. Expected output of each lesson: `expected/`. Course 1 is a native notebook.
-For courses 2 to 5 each lesson demo lives in the package; the notebooks only call it.
+For courses 2 to 4 each lesson demo lives in the package and the notebook calls it. Course 5 is SQL in the notebook.
 
 | Course | Notebook | Code | SQL twin (course 5) |
 |---|---|---|---|
 | 1 Databricks from zero | `notebooks/course1_databricks_from_zero.py` | the notebook itself, run locally by `nbcells` | `sql/demo_course1.sql` |
 | 2 Statistics from zero | `notebooks/course2_statistics_from_zero.py` | `course2`, `stats`, `load`, `changelog` | `sql/demo_stats.sql` |
 | 3 Data science from zero | `notebooks/course3_data_science_from_zero.py` | `course3`, `features`, `models` | `sql/demo_features.sql` |
-| 4 Sports analytics (Python) | `notebooks/course4_sports_analytics_python.py` | `course4`, `eloplus`, `mvpplus` | `sql/demo_elo.sql`, `sql/demo_mvp.sql` |
+| 4 Sports analytics (Python) | `notebooks/course4_sports_analytics_python.py` | `course4`, `allleague`, `eloplus`, `mvp`, `queries` | `sql/elo_dbx.sql`, `sql/mvp.sql` |
 | 5 Sports analytics (SQL) | `notebooks/course5_sports_analytics_sql.sql` | `sql/elo_dbx.sql`, `sql/mvp.sql` | going further, one league at a time: `sql/c5_views.sql`, the two demo files, `sql/demo_parity.sql` |
 
 Seeds are fixed (`course2.SIMULATION_SEED`, `course2.RESAMPLE_SEED`). Tests check Python against SQL on a seeded

@@ -188,7 +188,7 @@ SELECT count_if(home_team_goal > away_team_goal) AS home_wins,
        round(100.0 * count_if(home_team_goal = away_team_goal) / count(*), 1) AS draw_percent,
        round(100.0 * count_if(home_team_goal < away_team_goal) / count(*), 1) AS away_percent,
        round(avg(home_team_goal), 3) AS home_goals, round(avg(away_team_goal), 3) AS away_goals
-FROM Match;
+FROM Match WHERE home_team_goal IS NOT NULL AND away_team_goal IS NOT NULL;
 
 -- COMMAND ----------
 
@@ -375,7 +375,8 @@ FROM player_table WHERE season = '2015/2016' AND is_adjacent ORDER BY gap DESC, 
 
 -- COMMAND ----------
 
--- 2.3.4 shortlist the under-rated: one flag, in score order
+-- 2.3.4 shortlist the under-rated: one flag, in score order. Flagged: score rank at most 20, not the MVP, and either
+-- 10 or more places better on score than on rating, or at most 15 starts
 SELECT player_name, round(score, 2) AS score, overall_rating, appearances AS starts, round(win_share, 1) AS win_share, rating_rank
 FROM player_table WHERE season = '2015/2016' AND is_adjacent ORDER BY score_rank;
 
@@ -417,7 +418,7 @@ FROM py_elo p FULL JOIN elo_table s ON s.season = p.season AND s.team_api_id = p
 UNION ALL
 SELECT 'Players', count(*),
        count_if(p.score IS NULL OR s.score IS NULL OR abs(p.score - s.score) > 0.000000001
-                OR p.overall_rating <> s.overall_rating OR p.appearances <> s.appearances OR abs(p.win_share - s.win_share) > 0.000000001
+                OR p.player_name <> s.player_name OR p.overall_rating <> s.overall_rating OR p.appearances <> s.appearances OR abs(p.win_share - s.win_share) > 0.000000001
                 OR p.score_rank <> s.score_rank OR p.rating_rank <> s.rating_rank
                 OR p.is_mvp <> s.is_mvp OR p.is_adjacent <> s.is_adjacent),
        max(abs(p.score - s.score))

@@ -68,7 +68,7 @@ Two cells: the MVP of each season, then the top ten.
 Nine names, from Sami Khedira 145 to Arjen Robben -11.
 
 ### 2.3.4 Shortlist the under-rated
-The same nine in score order. Matuidi and Marchisio are equal in every input.
+The same nine in score order. A player is flagged for a gap of 10 or more places, or for at most 15 starts (Arjen Robben). Matuidi and Marchisio are equal in every input.
 
 ### 3.1.3 Check against Python
 Install `duckdb`, run the Python cell, then the SQL cell. 1,481 and 22,248 rows, 0 differing.

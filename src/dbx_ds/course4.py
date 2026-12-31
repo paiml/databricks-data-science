@@ -27,6 +27,7 @@ class Analysis:
     scores: list[mvpplus.PlusScore]
     player_ratings: dict[tuple[str, int], float]
     field: list[mvp.PlayerScore]  # every player of all leagues ranked together
+    leagues: dict[int, str]
 
 
 def league_id(con: duckdb.DuckDBPyConnection, name: str = PREMIER_LEAGUE) -> int:
@@ -49,7 +50,8 @@ def analyse(con: duckdb.DuckDBPyConnection) -> Analysis:
     names = dict(con.execute("SELECT player_api_id, player_name FROM Player").fetchall())
     teams = dict(con.execute("SELECT team_api_id, team_long_name FROM Team").fetchall())
     scores = mvpplus.score_leagues(games, player_ratings, names)
-    return Analysis(games, ratings, names, teams, scores, player_ratings, queries.python_mvp(con))
+    leagues = dict(con.execute("SELECT id, name FROM League").fetchall())
+    return Analysis(games, ratings, names, teams, scores, player_ratings, queries.python_mvp(con), leagues)
 
 
 def elo_lines(a: Analysis, league: int, season: str, top: int = 5) -> list[str]:

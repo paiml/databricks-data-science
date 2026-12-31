@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -125,7 +126,8 @@ def test_the_parity_cell_sees_a_planted_difference(con: duckdb.DuckDBPyConnectio
     con.execute("UPDATE py_elo SET rating = rating + 1 WHERE rowid = 0")
     con.execute("DELETE FROM py_players WHERE rowid = 0")
     con.execute("UPDATE py_players SET is_mvp = NOT is_mvp WHERE rowid = 1")
-    assert [row[2] for row in con.execute(check).fetchall()] == [1, 2]
+    con.execute("UPDATE py_players SET player_name = 'Someone Else' WHERE rowid = 2")
+    assert [row[2] for row in con.execute(check).fetchall()] == [1, 3]
     con.execute("ROLLBACK")
 
 
@@ -164,3 +166,16 @@ def test_the_second_cell_says_whether_the_ratings_are_made_up() -> None:
     )
     con.execute("UPDATE ratings SET overall_rating = overall_rating + 1 WHERE id = (SELECT min(id) FROM ratings)")
     assert con.execute(query).fetchall() == [("Player ratings: from the database.",)]
+
+
+def test_an_unplayed_match_is_not_counted() -> None:
+    (cell,) = [c.source for c in nbcells.parse(NOTEBOOK.read_text()) if c.lesson == "1.3.3"]
+    con = duckdb.connect()
+    con.execute("CREATE TABLE Match AS SELECT * FROM (VALUES (1, 0), (NULL, NULL)) t(home_team_goal, away_team_goal)")
+    assert con.execute(cell).fetchone() == (1, 0, 0, 100.0, 0.0, 0.0, 1.0, 0.0)
+
+
+def test_a_score_halfway_between_two_cents_rounds_up() -> None:
+    player = next(p for p in queries.python_mvp(data.connect(FIXTURE)))
+    assert allleague.shown_score(replace(player, score=86.225)) == 86.23
+    assert allleague.shown_score(replace(player, score=86.2249)) == 86.22

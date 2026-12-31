@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import astuple
 from pathlib import Path
@@ -36,8 +37,9 @@ def sql_elo(con: duckdb.DuckDBPyConnection) -> list[tuple[str, int, float]]:
 
 
 def compare(name: str, ours: Sequence[tuple[Any, ...]], theirs: Sequence[tuple[Any, ...]]) -> tuple[str, int, int, int]:
-    """3.1.3: (name, Python rows, SQL rows, rows that are only on one side)."""
-    return name, len(ours), len(theirs), max(len(set(ours) - set(theirs)), len(set(theirs) - set(ours)))
+    """3.1.3: (name, Python rows, SQL rows, rows that are only on one side; a repeated row counts each time)."""
+    python, sql = Counter(ours), Counter(theirs)
+    return name, len(ours), len(theirs), max((python - sql).total(), (sql - python).total())
 
 
 def parity(con: duckdb.DuckDBPyConnection) -> list[tuple[str, int, int, int]]:
