@@ -59,6 +59,79 @@ One cell must fail, so run these cells one at a time and not with Run all.
 **Check:** the good row goes in, the negative price is refused with an error that names the rule, and the table still has two rows.
 **Reset:** run the first cell of this lesson; it makes the table again, without rules.
 
+### 3.4.1 Task types and the DAG
+Page demo. The job made here is used by 3.4.4, 3.4.5, 4.6.1 and 4.6.2, so keep it until the end.
+1. Make a small notebook called `step` with one Python cell: `print("ok")`.
+2. Jobs, Create job. Name it `exam-demo`. Task `ingest`: type Notebook, notebook `step`.
+3. Add task `clean`: Notebook, `step`, Depends on `ingest`. Add task `report`: Notebook, `step`, Depends on `clean`.
+4. Open the task type list and point at SQL, Dashboard and Pipeline. Do not save a new type.
+5. Run now, then open the run in Graph view.
+
+**Check:** three boxes, two arrows, no loop; all three succeed.
+**Reset:** none yet. The last take of 4.6.2 deletes the job.
+
+### 3.4.4 Scheduled and file arrival triggers
+Page demo with one cell. **Try this one early:** we have not checked it on Free Edition.
+1. Run the setup cell for the job lessons.
+2. In the job, Add trigger, Scheduled. Show the choices and cancel.
+3. Add trigger, File arrival. Location: `/Volumes/workspace/de_exam_demo/raw/incoming/`. Save.
+4. Run the 3.4.4 cell. Wait on the Runs tab: the trigger looks about once a minute.
+
+**Check:** a new run starts without a click, and its trigger column says file arrival. Cut the wait in the edit.
+**Reset:** delete the trigger.
+
+### 3.4.5 Table update triggers
+Page demo with one cell. **Try this one early:** we have not checked it on Free Edition.
+1. In the job, Add trigger, Table update. Table: `workspace.de_exam_demo.watched`. Save.
+2. Run the 3.4.5 cell, then wait on the Runs tab.
+
+**Check:** a new run starts without a click, and its trigger column says table update.
+**Reset:** delete the trigger.
+
+### 3.5.1 Git folders and pull requests
+Page demo. Use a public practice repository with nothing private in it. Connect it before recording: the sign-in and the Git
+credential are never on screen.
+1. Open the Git folder, then the Git dialog. Create Branch, name `demo-change`, base `main`, Create.
+2. Edit one line of a file. Open the Git dialog: the changed line is shown.
+3. Write a commit message, then Commit & Push.
+4. Switch back to `main` in the branch list. The pull request is opened on the Git provider's site, not here.
+
+**Check:** the branch list shows `demo-change`, and the commit is on the Git provider's site. No account name is on screen.
+**Reset:** delete the branch `demo-change` on the Git provider's site and in the Git dialog.
+
+### 4.6.1 Job run history and baselines
+Page demo. Before recording, run the job from 3.4.1 at least five times. For one longer bar, change `step` to
+`import time; time.sleep(60)`, run once, and change it back.
+1. Open the job, Runs tab, matrix view. Each column is a run, each bar a task.
+2. Point at the longer bar. Switch to the list view and read its duration.
+
+**Check:** one bar is clearly longer than the others, and the list shows start time, duration and status.
+**Reset:** none.
+
+### 4.6.2 Monitoring pipeline health in the Jobs UI
+Page demo. Before recording, make a second notebook `broken` with the cell `raise ValueError("planted")`, set it on task `clean`,
+run the job once, and set `clean` back to `step`.
+1. Runs tab: count the failed runs and all runs.
+2. Open the failed run, Graph view. Follow the arrows back from `report` to `clean`.
+3. Click `clean` and read the error. Then open the Timeline view.
+
+**Check:** `ingest` succeeded, `clean` failed with "planted", `report` did not run.
+**Reset:** delete the job and both notebooks after the last take.
+
+### 4.7.2 GRANT, REVOKE and DENY
+`account users` is meant to be the group of everyone in the account. We have not checked that name on Free Edition; use another
+group if it is refused. DENY has no cell: in Unity Catalog the statement does not apply, so the lesson explains it.
+SELECT alone does not let the group read: it also needs USE CATALOG and USE SCHEMA.
+
+**Check:** the group holds SELECT in the first list and is not in the second. The list can show an email address: hide it.
+**Reset:** run the first cell of this lesson, then the REVOKE cell.
+
+### 4.7.3 Column masking and row-level security
+Run the first cell of 4.7.2 first. The rules name a group, `demo_admins`, that must not contain you. **Try this one early:** we
+have not checked it on Free Edition.
+**Check:** before, two rows and two addresses. After, only the north row, and `***` in place of the address.
+**Reset:** run the last cell of this lesson.
+
 ## Check it on a local Spark
 
 Needs Java 17 and `pip install pyspark==4.2.1`. The test is skipped when they are missing, so CI does not run it:
