@@ -3,12 +3,13 @@
 -- MAGIC # Smoke test
 -- MAGIC Run the cells one at a time and write down what each shows. See `docs/smoke/README.md`.
 -- MAGIC If your catalog is not called `main`, change the paths in checks 2 and 3 first.
+-- MAGIC If the session restarts, run check 1 again before you go on: it picks the schema.
 
 -- COMMAND ----------
 
 -- check 1: a schema of its own, so no table of yours is replaced
-CREATE SCHEMA IF NOT EXISTS smoke_test;
-USE smoke_test;
+CREATE SCHEMA IF NOT EXISTS dbx_ds_smoke;
+USE dbx_ds_smoke;
 SELECT current_catalog() AS catalog_name, current_schema() AS schema_name;
 
 -- COMMAND ----------
