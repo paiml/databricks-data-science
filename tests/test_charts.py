@@ -45,6 +45,13 @@ def test_every_builder_has_a_title_and_labelled_axes() -> None:
         charts.svg(fig)
 
 
+def test_box_chart_draws_a_dot_for_every_value_past_a_whisker() -> None:
+    boxes = [("one", 1, 2, 3, 4, 5), ("two", 2, 3, 4, 5, 6)]
+    ax = charts.box_chart("t", "rating", boxes, [[0, 9], [8]]).axes[0]
+    dots = [line for line in ax.lines if line.get_marker() == "."]
+    assert [list(zip(d.get_xdata(), d.get_ydata(), strict=True)) for d in dots] == [[(0, 0), (9, 0), (8, 1)]]
+
+
 def test_svg_is_byte_identical_for_equal_data() -> None:
     a = charts.svg(charts.scatter_chart("t", "a", "b", [(1, 2), (3, 4)]))
     b = charts.svg(charts.scatter_chart("t", "a", "b", [(1, 2), (3, 4)]))
