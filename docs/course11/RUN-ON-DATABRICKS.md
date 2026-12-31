@@ -98,14 +98,15 @@ Run the cell "Setup for 2.3 and 4.6.1" first. One cell: three built-in judges an
 **Reset:** none; each run adds an MLflow run.
 
 ### 4.6.4 Monitoring a live endpoint
-Run 3.4.3 first, then the cell "Setup for 4.6.4", and wait until its page under Serving says Ready. One cell sends the same question five times. The first
-answer took about a minute, because the endpoint had stopped while nobody used it. Then in the pages:
+Run 3.4.3 first, then the cell "Setup for 4.6.4", and wait until its page under Serving says Ready; ours
+took under two minutes. One cell sends the same question five times. If nobody used the endpoint for a while, it has stopped, and
+the first answer can take about a minute. Then in the pages:
 1. Open Serving, then the endpoint. Overview shows Availability, Requests, Latency and Errors; the tab Metrics has the charts.
    **This page shows the workspace address: hide it in a recording.**
 2. Open Experiments, choose All, then `genai_exam_demo`. Overview counts the traces and errors of the agent in the notebook.
 
 **Check:** the answer says 30 days; Requests has grown by 5 and Errors is 0.0%.
 **Say so:** inference tables, which keep every question and answer, do not work here: Free Edition refused one for our endpoint.
-**How we checked it:** on an endpoint with another name. Free Edition has room for about two small copies of a model in all, so
-delete the endpoint of the Machine Learning course first.
-**Reset:** run the last cell, which deletes the endpoint. We have not run that cell yet.
+**How we checked it:** the cells on this endpoint, the pages on one with another name. Free Edition has room
+for about two small copies of a model in all, so delete the endpoint of the Machine Learning course first.
+**Reset:** run the last cell, which deletes the endpoint.
