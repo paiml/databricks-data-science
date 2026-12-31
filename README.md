@@ -102,11 +102,11 @@ score = 0.7 * rating + 0.3 * win_share
 the Python output (ratings to 1e-9, ranks and flags exactly); `tests/test_c5_sql.py` and `tests/test_same_day.py` do the
 same for `sql/elo_dbx.sql` and the Course 5 views, including a team playing twice on one date.
 
-**Not yet run on Databricks SQL itself.** The SQL is verified on DuckDB only. A
-SQLite parity run is not possible: SQLite refuses window functions in the recursive step that `sql/elo_dbx.sql` and the
-`elo_state` view need, and has no MAP for `sql/elo.sql`. Before the first Databricks run, raise its recursion-depth limit
-to cover the number of replay steps (`max(day)` of `elo_sides`), then run `sql/demo_parity.sql` against Python tables written to the
-warehouse. See `CHANGELOG.md`.
+**Not yet run on Databricks SQL itself.** The SQL is checked on DuckDB. The recursive Elo (`sql/elo_dbx.sql`) was also run by
+hand on Apache Spark 4.2.1 with the fixture, with the same ratings. Spark refuses window functions and aggregates over a recursive
+table and stops a recursion at 100 steps; the query avoids the first and raises the second with `MAX RECURSION LEVEL 2000`
+(the full database needs 1,694 steps: `SELECT max(day) FROM elo_sides`). DuckDB has no such clause, so local runs drop it
+(`sqldemo.for_duckdb`). A SQLite parity run is not possible: `sql/elo.sql` needs a MAP. See `CHANGELOG.md`.
 
 ## Databricks Free Edition: upload path
 
@@ -169,6 +169,6 @@ synthetic database (`tests/synth.py`). Numbers from the full database are in `te
 - **Python against SQL.** `src/dbx_ds/course4.py` writes `py_elo` and `py_mvp`; `sql/demo_parity.sql` counts differing rows (0).
   The views are plain `TEMP VIEW`s: on the full database make them tables first, as each query re-runs the recursion.
 - **Not run on Databricks.** Everything is verified on DuckDB only (fixture, a seeded multi-league database, and the full database
-  on `intel`). The recursion-depth limit of Databricks SQL must cover the number of replay steps (`max(day)` of `elo_sides`) before the Elo is run on the full data.
+  on `intel`). `MAX RECURSION LEVEL` in the Elo query must cover the number of replay steps (`max(day)` of `elo_sides`).
 - Full-database numbers: `tests/test_full_data_c45.py`. The c3 baseline log loss check is `course3.baseline_log_losses`.
 

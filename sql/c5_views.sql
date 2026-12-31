@@ -2,8 +2,8 @@
 -- Same rules as src/dbx_ds/{elo,eloplus,mvp,mvpplus}.py; tests/test_c5_sql.py checks them against Python.
 -- Every view reads only Match, Player and Player_Attributes, so the cells run on a Databricks SQL warehouse once
 -- those three tables (or temp views over the Parquet files) exist. Verified on DuckDB; NOT yet run on Databricks.
--- elo_state is a WITH RECURSIVE query: Databricks limits recursion depth, so raise that limit to cover the number
--- of replay steps (distinct match dates, about 1,700 on the full database before the same-day fix; size it with SELECT max(day) FROM elo_sides) before running it there.
+-- elo_state is a WITH RECURSIVE query of one step per match date (1,694 on the full database). MAX RECURSION LEVEL lets it run
+-- that far; if SELECT max(day) FROM elo_sides is ever larger, raise it. DuckDB runs drop the clause (sqldemo.for_duckdb).
 
 -- 3.1.2 view elo_params: one row per (K, home bonus) pair; the tuning cell swaps in a grid of pairs
 CREATE OR REPLACE TEMP VIEW elo_params AS
@@ -33,35 +33,36 @@ played AS (
   FROM raw
   LEFT JOIN repeat_dates r ON r.date = raw.date
 )
-SELECT match_api_id, league_id, season, day, home AS team, 1 AS is_home, actual_home AS actual FROM played
+SELECT match_api_id, league_id, season, day, home AS team, away AS opponent, 1 AS is_home, actual_home AS actual FROM played
 UNION ALL
-SELECT match_api_id, league_id, season, day, away AS team, 0 AS is_home, actual_home AS actual FROM played;
+SELECT match_api_id, league_id, season, day, away AS team, home AS opponent, 0 AS is_home, actual_home AS actual FROM played;
+
+-- 3.1.2 view elo_schedule: one row per team per replay step; a team that does not play meets itself and wins nothing
+CREATE OR REPLACE TEMP VIEW elo_schedule AS
+SELECT d.day, t.team, coalesce(sd.opponent, t.team) AS opponent,
+       coalesce(sd.is_home, 1) AS is_home, coalesce(sd.actual, 0.0) AS actual,
+       CASE WHEN sd.team IS NULL THEN 0.0 ELSE 1.0 END AS plays
+FROM (SELECT DISTINCT day FROM elo_sides) d
+CROSS JOIN (SELECT DISTINCT team FROM elo_sides) t
+LEFT JOIN elo_sides sd ON sd.day = d.day AND sd.team = t.team;
 
 -- 3.1.2 view elo_state: every team's rating after every replay day, for every parameter pair
 CREATE OR REPLACE TEMP VIEW elo_state AS
 WITH RECURSIVE
-last_day AS (SELECT max(day) AS n FROM elo_sides),
-state(day, pid, team, rating) AS (
+state(day, pid, team, rating) MAX RECURSION LEVEL 2000 AS (
   SELECT 0, p.pid, t.team, p.initial_rating
   FROM (SELECT DISTINCT team FROM elo_sides) t CROSS JOIN elo_params p
   UNION ALL
   SELECT
-    x.day, x.pid, x.team,
-    CASE WHEN x.match_api_id IS NULL THEN x.rating
-         ELSE x.rating + (CASE WHEN x.is_home = 1 THEN 1.0 ELSE -1.0 END) * x.k_factor
-              * (x.actual - 1.0 / (1.0 + power(10.0, (x.away_rating - (x.home_rating + x.home_advantage)) / x.scale)))
+    c.day, s.pid, s.team,
+    s.rating + c.plays * p.k_factor * CASE
+      WHEN c.is_home = 1 THEN c.actual - 1.0 / (1.0 + power(10.0, (o.rating - (s.rating + p.home_advantage)) / p.scale))
+      ELSE 1.0 / (1.0 + power(10.0, (s.rating - (o.rating + p.home_advantage)) / p.scale)) - c.actual
     END
-  FROM (
-    SELECT
-      s.day + 1 AS day, s.pid, s.team, s.rating, sd.match_api_id, sd.is_home, sd.actual,
-      p.k_factor, p.home_advantage, p.scale,
-      max(CASE WHEN sd.is_home = 1 THEN s.rating END) OVER (PARTITION BY s.pid, sd.match_api_id) AS home_rating,
-      max(CASE WHEN sd.is_home = 0 THEN s.rating END) OVER (PARTITION BY s.pid, sd.match_api_id) AS away_rating
-    FROM state s
-    JOIN elo_params p ON p.pid = s.pid
-    LEFT JOIN elo_sides sd ON sd.team = s.team AND sd.day = s.day + 1
-    WHERE s.day < (SELECT n FROM last_day)
-  ) x
+  FROM state s
+  JOIN elo_schedule c ON c.day = s.day + 1 AND c.team = s.team
+  JOIN state o ON o.day = s.day AND o.pid = s.pid AND o.team = c.opponent
+  JOIN elo_params p ON p.pid = s.pid
 )
 SELECT day, pid, team, rating FROM state;
 

@@ -21,7 +21,7 @@ def world(request: pytest.FixtureRequest) -> tuple[duckdb.DuckDBPyConnection, co
 
 def test_view_script_creates_every_view() -> None:
     con = data.connect(FIXTURE)
-    assert course4.create_views(con) == 7
+    assert course4.create_views(con) == 8
 
 
 def test_python_and_sql_tables_agree(world: tuple[duckdb.DuckDBPyConnection, course4.Analysis]) -> None:
@@ -41,7 +41,7 @@ def test_the_parity_query_sees_a_difference(world: tuple[duckdb.DuckDBPyConnecti
 
 def test_standalone_elo_equals_python(world: tuple[duckdb.DuckDBPyConnection, course4.Analysis]) -> None:
     con, analysis = world
-    sql = (REPO / "sql" / "elo_dbx.sql").read_text()
+    sql = sqldemo.for_duckdb((REPO / "sql" / "elo_dbx.sql").read_text())
     rows = con.execute(sql).fetchall()
     expected = {(s, t): r for (s, _, t, r) in course4.python_elo_rows(analysis)}
     assert len(rows) == len(expected)
