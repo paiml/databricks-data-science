@@ -95,8 +95,9 @@ print(
 home_goals, away_goals = course2.mean_goals(matches)
 report.pairs([("goals per match at home", home_goals), ("goals per match away", away_goals)])
 venue = features.venue_goals(matches)
-print("\n".join(report.table_lines(["match", "home goals scored", "away goals conceded"], venue[-8:])))
-print("matches with no history at the venue:", sum(None in row for row in venue))
+print("\n".join(report.table_lines(["match", "home side scores at home", "away side concedes away"], venue[-8:])))
+print("averages of up to five earlier matches there")
+print("matches with no history at the venue:", features.no_venue_history(venue))
 
 # COMMAND ----------
 
@@ -180,17 +181,17 @@ report.pairs([("log loss, three results", result.log_loss), ("log loss, plain ra
 # COMMAND ----------
 
 # 2.3.4 calibration
-print("\n".join(report.table_lines(["bin from", "mean predicted", "observed", "matches"], result.calibration)))
-charts.show(charts.calibration_chart("Calibration on the test seasons", result.calibration))
+print("\n".join(report.table_lines(["home win from", "mean predicted", "observed", "matches"], result.calibration)))
+charts.show(charts.calibration_chart("Chance of a home win: calibration on the test seasons", result.calibration))
 
 # COMMAND ----------
 
 # 2.3.5 compare with the baseline, on the test seasons
 rows = [
-    ("home wins every time", result.baseline_accuracy, result.baseline_log_loss),
+    ("baseline: picks home, plain rates", result.baseline_accuracy, result.baseline_log_loss),
     ("model", result.accuracy, result.log_loss),
 ]
-print("\n".join(report.table_lines(["", "accuracy", "log loss"], rows)))
+print("\n".join(report.table_lines(["home, draw or away", "accuracy", "log loss"], rows)))
 report.pairs(course3.verdict(result))
 
 # COMMAND ----------
@@ -200,8 +201,8 @@ print(
     course3.plan_markdown(
         "Can we predict the home win before kickoff better than the baseline?",
         "accuracy and log loss",
-        "the home team wins every time",
-        "train on the first six seasons, test on the last two",
+        "the training shares of home, draw and away; it picks home every time",
+        f"train up to {features.split_cutoff(feats)}, test on the seasons after it",
         bar="beat the baseline by two points",
         day=date.today().isoformat(),
     )
@@ -212,7 +213,7 @@ print(
 # 3.1.3 build features, then count the blanks
 feats = features.build_features(matches)
 report.pairs([("matches", len(feats)), *features.blank_counts(feats)])
-print("matches dropped: 0. A blank counts as no advantage for either side.")
+print("matches dropped: 0. A blank counts as 0 points for that side.")
 
 # COMMAND ----------
 

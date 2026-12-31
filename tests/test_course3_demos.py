@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import math
 import os
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
+import duckdb
 import pytest
 
 from dbx_ds import course2, course3, features, load, nbcells
@@ -57,7 +59,7 @@ def test_full_output_carries_the_numbers_of_the_lessons() -> None:
         "2.1.5": ["goal_diff"],
         "2.3.3": ["1.071"],
         "2.3.5": ["6651", "1.071", "0.6131"],
-        "3.1.2": ["two points", "first six seasons"],
+        "3.1.2": ["two points", "2013/2014"],
         "3.1.3": ["home form", "home split"],
     }.items():
         for number in numbers:
@@ -132,7 +134,32 @@ def test_no_expected_output_holds_rounding_noise() -> None:
 def test_blank_counts_match_the_rows(feats: list[features.Features]) -> None:
     blanks = dict(features.blank_counts(feats))
     assert blanks["home form"] == sum(f.home_form is None for f in feats) > 0
-    assert blanks["matches with any blank"] >= max(v for k, v in blanks.items() if k != "matches with any blank")
+    assert blanks["matches with any blank"] == sum(
+        None in (f.home_form, f.away_form, f.home_split, f.away_split) for f in feats
+    )
+    one_side_each = [replace(feats[-1], home_form=None), replace(feats[-1], away_form=None)]
+    assert features.blank_counts(one_side_each)[-1] == ("matches with any blank", 2)
+
+
+def test_venue_blanks_count_a_match_with_either_side_new() -> None:
+    assert features.no_venue_history([(1, None, 2.0), (2, 1.0, None), (3, None, None), (4, 1.0, 1.0)]) == 3
+
+
+def test_a_planted_duplicate_is_counted() -> None:
+    con = duckdb.connect()
+    con.execute("CREATE TABLE Match AS SELECT * FROM (VALUES (1), (2), (2), (2), (3), (3)) t(id)")
+    assert course3.duplicate_check(con) == (3, 2)
+
+
+def test_the_screen_says_how_a_blank_and_the_baseline_count(feats: list[features.Features]) -> None:
+    """A blank is 0 points for that side only. The log loss of the baseline is that of the plain rates."""
+    assert features.model_row(replace(feats[-1], home_form=3.0, away_form=None))[1] == 3.0
+    sections = nbcells.sections((REPO / "expected" / "course3_full.txt").read_text())
+    assert "A blank counts as 0 points for that side." in sections["3.1.3"]
+    assert "baseline: picks home, plain rates" in sections["2.3.5"]
+    assert "train up to 2013/2014, test on the seasons after it" in sections["3.1.2"]
+    small = nbcells.sections((REPO / "expected" / "course3_fixture.txt").read_text())
+    assert "train up to 2014/2015, test on the seasons after it" in small["3.1.2"]
 
 
 def test_guide_covers_every_demo_and_says_it_was_not_run() -> None:
