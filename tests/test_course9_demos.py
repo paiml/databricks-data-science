@@ -48,8 +48,9 @@ def test_copy_into_runs_the_same_statement_three_times() -> None:
 
 
 def test_only_the_demo_schema_is_dropped() -> None:
-    drops = re.findall(r"DROP (?:SCHEMA|TABLE|VIEW|VOLUME|FUNCTION|CATALOG) (?:IF EXISTS )?(\S+)", NOTEBOOK.read_text())
-    assert drops == ["workspace.de_exam_demo"]
+    drops = r"DROP (?!ROW FILTER\b|MASK\b)(?:MATERIALIZED )?\w+ (?:IF EXISTS )?(\S+)"
+    assert re.findall(drops, NOTEBOOK.read_text()) == ["workspace.de_exam_demo"]
+    assert re.findall(drops, "DROP DATABASE IF EXISTS a.b CASCADE; DROP MATERIALIZED VIEW c.d") == ["a.b", "c.d"]
 
 
 def test_setup_names_the_catalog_and_the_guide_names_the_right_cells() -> None:
@@ -97,7 +98,8 @@ def test_every_grant_rule_and_mask_is_taken_back() -> None:
     assert grant == revoke and len(grant) == 1
     rules = source("4.7.3")
     for put, take in (("SET ROW FILTER", "DROP ROW FILTER"), ("SET MASK", "DROP MASK")):
-        assert rules.count(put) == rules.count(take) == 1
+        on, off = (re.findall(rf"ALTER TABLE (.*?) ?{rule}", rules) for rule in (put, take))
+        assert on == off and len(on) == 1
         assert rules.index(put) < rules.index(take)
 
 
