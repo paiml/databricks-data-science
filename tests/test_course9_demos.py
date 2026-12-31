@@ -1,8 +1,10 @@
 """Data Engineer demos: every lesson has its cells, a check and a reset, and the numbers it promises."""
 
 import ast
+import os
 import re
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -161,3 +163,28 @@ def test_output_on_real_spark_is_the_committed_output(tmp_path: Path) -> None:
     )  # snappy needs a temp folder it can run from
     spark = build.config("spark.sql.warehouse.dir", str(tmp_path / "warehouse")).getOrCreate()
     assert spark_nb.run(NOTEBOOK, spark, tmp_path / "raw") == EXPECTED.read_text()
+
+
+def test_the_git_commands_make_a_branch_and_the_reset_removes_it(tmp_path: Path) -> None:
+    body = GUIDE.read_text().partition("### 3.5.1")[2].partition("### 4.6.1")[0]
+    cell = body.split("```")[1].replace("%sh", "").strip()
+    reset = "\n".join(re.findall(r"`(git [^`]+)`", body.partition("**Reset:**")[2]))
+    assert "push" not in cell + reset  # the demo needs no Git account
+    repo = tmp_path / "databricks-data-science"
+    repo.mkdir()
+    readme = repo / "README.md"
+    readme.write_text("title\n")
+
+    def sh(script: str) -> str:
+        env = {"PATH": os.environ["PATH"], "HOME": str(tmp_path), "GIT_CONFIG_NOSYSTEM": "1"}
+        run = subprocess.run(["sh", "-ec", script], cwd=tmp_path, env=env, capture_output=True, text=True, check=True)
+        return run.stdout
+
+    inside = "cd databricks-data-science\n"
+    who = "-c user.name=demo -c user.email=demo@example.com"
+    sh(f"{inside}git init -q -b main\ngit add .\ngit {who} commit -qm start")
+    sh(cell)
+    readme.write_text("title (my change)\n")
+    assert sh(f"{inside}git status --short --branch").splitlines() == ["## demo-change", " M README.md"]
+    sh(inside + reset)
+    assert sh(f"{inside}git status --short --branch\ngit branch").splitlines() == ["## main", "* main"]
