@@ -95,6 +95,16 @@ def sql(body: str, data_dir: Path = FIXTURE) -> str:
     return nbcells.run(nbcells.parse(f"# MAGIC %sql\n# MAGIC -- 1.1.1\n# MAGIC {body}"), data_dir).text()
 
 
+@pytest.mark.parametrize("magic", ["%sql", "%sql\t", "%sql  "])
+def test_blanks_after_the_magic_word_change_nothing(magic: str) -> None:
+    cells = nbcells.parse(f"# MAGIC {magic}\n# MAGIC -- 1.1.1\n# MAGIC SELECT 7")
+    assert cells == [nbcells.Cell("sql", "1.1.1", "-- 1.1.1\nSELECT 7")]
+
+
+def test_the_lesson_number_may_stand_on_the_magic_line() -> None:
+    assert nbcells.parse("# MAGIC %sql  -- 1.1.1\n# MAGIC SELECT 7")[0].lesson == "1.1.1"
+
+
 def test_sql_on_the_magic_line_is_run_too() -> None:
     cells = nbcells.parse("# MAGIC %sql SELECT * FROM no_such_table\n# MAGIC -- 1.1.1\n")
     with pytest.raises(RuntimeError, match="no_such_table"):
@@ -112,6 +122,7 @@ def test_the_last_statement_decides_what_is_shown() -> None:
 
 def test_round_takes_one_argument_too() -> None:
     assert sql("SELECT round(2.5) AS r").splitlines()[-1] == "3"
+    assert sql("SELECT round(2.4999999999) AS r").splitlines()[-1] == "2"
 
 
 def test_a_folder_name_may_hold_a_quote_or_a_backslash(tmp_path: Path) -> None:

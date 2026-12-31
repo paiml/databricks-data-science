@@ -25,7 +25,7 @@ _LESSON = re.compile(r"^(?:#|--)\s*(\d+\.\d+\.\d+)\b")
 _VOLUME = re.compile(r"parquet\.`/Volumes/[^`]*/(\w+\.parquet)`")
 # Databricks rounds halves up (2.425 to 2.43); DuckDB's own round works on the binary value and gives 2.42.
 _ROUND = (
-    "CREATE MACRO round(x) AS sign(x) * floor(abs(x) + 0.5 + 1e-9), "
+    "CREATE MACRO round(x) AS sign(x) * floor(abs(x) + 0.5), "
     "(x, n) AS sign(x) * floor(abs(x) * power(10, n) + 0.5 + 1e-9) / power(10, n)"
 )
 _NO_ROWS = "(no rows to show)\n"
@@ -90,8 +90,8 @@ def parse(text: str) -> list[Cell]:
         lines = chunk.strip().splitlines()
         kind = "python"
         if lines and lines[0].startswith("# MAGIC %"):
-            kind, _, rest = lines[0].removeprefix("# MAGIC %").partition(" ")
-            lines = [rest] * bool(rest.strip()) + [line.removeprefix("# MAGIC").removeprefix(" ") for line in lines[1:]]
+            kind, *rest = lines[0].removeprefix("# MAGIC %").split(maxsplit=1)
+            lines = rest + [line.removeprefix("# MAGIC").removeprefix(" ") for line in lines[1:]]
         match = _LESSON.match(lines[0]) if lines else None
         cells.append(Cell(kind, match.group(1) if match else "", "\n".join(lines)))
     return cells
