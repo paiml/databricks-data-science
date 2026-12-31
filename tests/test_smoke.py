@@ -39,7 +39,7 @@ def test_every_check_runs_and_only_the_last_one_fails() -> None:
     *good, bad = cells.values()
     shown = {number: con.execute(_local(sql, FIXTURE)).fetchall() for number, sql in zip(cells, good, strict=False)}
     assert (
-        shown["1"][0][1] == "smoke_test"
+        shown["1"][0][1] == "dbx_ds_smoke"
     )  # a schema of its own: the reader's tables called Match or Team stay as they are
     assert shown["4"] == [(760, con.execute("SELECT count(DISTINCT date) FROM Match").fetchone()[0], 33)]  # type: ignore[index]
     with pytest.raises(duckdb.Error, match="negative goals"):

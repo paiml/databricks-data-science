@@ -114,9 +114,9 @@ table and stops a recursion at 100 steps; the query avoids the first and raises 
 2. In Databricks: Catalog, your schema, Create, Volume (for example `main.default.soccer`).
 3. Upload `data/parquet/*.parquet` (or `data/fixture/*.parquet` **and `data/fixture/NOTICE.txt`**: the ODbL notice travels with every copy) to the Volume.
 4. Add this repo as a Git folder, open a notebook from `notebooks/`, set `DBX_DS_DATA=/Volumes/main/default/soccer`.
-5. For Course 5, run the first cell, which makes temp views over the Volume files; save the Elo and MVP views as tables before you query
-   them, because each query on a plain view replays every match. Done that way, the SQL ran on Apache Spark 4.2.1 with the small
-   sample; not yet on Databricks.
+5. For Course 5, run the first cell, which makes temp views over the Volume files; save the Elo and MVP views as tables with new names before you query
+   them, because each query on a plain view replays every match. The tuning cells (1.3.4) need the plain views: a saved table does not
+   follow new parameter pairs. Saved that way, the MVP SQL ran on Apache Spark 4.2.1 with the small sample; not yet on Databricks.
 
 ## Project structure
 
