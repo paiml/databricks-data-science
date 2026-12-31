@@ -116,7 +116,7 @@ table and stops a recursion at 100 steps; the query avoids the first and raises 
 4. Add this repo as a Git folder, open a notebook from `notebooks/`, set `DBX_DS_DATA=/Volumes/main/default/soccer`.
 5. Course 5 is SQL and reads the Volume itself: follow `docs/course5/RUN-ON-DATABRICKS.md`. Its first cell makes tables called
    `Match`, `Player`, `Player_Attributes`, `Team` and `League`, and replaces any you have, so use a schema of its own. The views in
-   `sql/c5_views.sql` replay every match on each query: save them as tables first, except for the tuning grid (1.3.4), which needs the views.
+   `sql/c5_views.sql` replay every match on each query: save them as tables with new names and query those, except for the tuning grid (1.3.4), which needs the views.
    The notebook ran on Apache Spark 4.2.1 with the small sample; not yet on Databricks.
 
 ## Project structure
