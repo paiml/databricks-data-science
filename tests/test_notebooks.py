@@ -16,7 +16,7 @@ NOTEBOOKS = sorted((REPO / "notebooks").glob("course[2-4]_*.py"))
 
 def test_there_is_one_notebook_per_course() -> None:
     names = sorted(p.name.split("_")[0] for p in (REPO / "notebooks").iterdir())
-    assert names == sorted(f"course{i}" for i in (1, 2, 3, 4, 5, 9, 10))
+    assert names == sorted(f"course{i}" for i in (1, 2, 3, 4, 5, 9, 10, 11))
 
 
 @pytest.mark.parametrize("path", NOTEBOOKS, ids=lambda p: p.stem)
