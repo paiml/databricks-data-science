@@ -39,3 +39,24 @@ line 0.82
 
 == 3.3.1
 workspace.ml_exam_demo.churn version 1 READY
+
+== 3.4.2
+300 rows
+400 rows
+
+== 3.4.3
+['spend', 'months', 'churned'] 300
+
+== 3.4.4
+['id', 'spend'] -> ['id', 'spend', 'months', 'prediction']
+100 scored, 20 expected to leave
+
+== 4.2.1
+ml-exam-demo NOT_READY
+READY NOT_UPDATING
+
+== 4.3.1
+[1, 0]
+IN_PROGRESS
+champion 90
+challenger 10

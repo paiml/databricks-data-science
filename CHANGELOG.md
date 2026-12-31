@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Machine Learning Associate: demos for summary statistics, a Spark ML pipeline, tuning with Optuna, MLflow runs and the model registry, in `notebooks/course10_ml_associate.py`, with the output from Databricks Free Edition.
+- Machine Learning Associate: demos for summary statistics, a Spark ML pipeline, tuning with Optuna, MLflow runs, the model registry, the feature store and model serving, in `notebooks/course10_ml_associate.py`, with the output from Databricks Free Edition.
 - Scaffold, ODbL fixture, Elo and MVP in Python and SQL with a parity test, five course notebooks, CI gate.
 - Fix: `sql/elo_dbx.sql` and the Course 5 `elo_sides` view replay a date on which a team plays twice one match per step in `match_api_id` order, as `elo.py` does (`tests/test_same_day.py`).
 - Course 1 uses the new lesson numbers and is a native Databricks notebook (`%sql` cells and `spark.table`, nothing to install). `dbx-ds notebook` runs it on local data; expected output is in `expected/`, the run guide in `docs/course1/`.

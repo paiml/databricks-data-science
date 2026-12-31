@@ -57,3 +57,33 @@ Run 3.2.2 first. No cell: this demo is in the MLflow pages.
 One cell: log a tree, make the name in Unity Catalog, make version 1 from the logged model.
 **Check:** `workspace.ml_exam_demo.churn version 1 READY`.
 **Reset:** run Setup 2. A second run without it stops, because the name exists.
+
+### 3.4.2 Write data to a feature store table
+Run the cell "Setup for 3.4" first: it makes the feature table with 300 customers. Then one cell writes all 400.
+**Check:** 300 rows, then 400 rows. Known ids are updated, not added twice.
+**Reset:** run "Setup for 3.4".
+
+### 3.4.3 Train a model with features from a feature store table
+Run "Setup for 3.4" and 3.4.2 first. Two cells: build the training set, then train and log the model with its lookups.
+**Check:** the columns are `spend`, `months`, `churned`, with 300 rows. `months` came from the feature table.
+**Reset:** none; each run adds a version of `churn_lookup`. Lesson 3.4.4 reads version 1.
+
+### 3.4.4 Score a model using features from a feature store table
+Run "Setup for 3.4", 3.4.2 and 3.4.3 first. One cell.
+**Check:** the input has `id` and `spend`; the result also has `months` and `prediction`. 100 scored, 20 expected to leave.
+**Reset:** none; nothing is saved.
+
+### 4.2.1 Deploy a custom model to a model endpoint
+Run 3.3.1 first. The first cell asks for the endpoint, the second shows its state. **Do this before the recording:** ours took about
+five minutes.
+**Check:** `NOT_READY` at first, later `READY NOT_UPDATING`.
+**If it says `UPDATE_FAILED`:** Free Edition has little room for endpoints. We had two small copies of a model running, and a second
+endpoint failed with "Quota Exceeded". Keep one demo endpoint at a time.
+**Reset:** run the last cell, which deletes the endpoint. We have not run that cell yet.
+
+### 4.3.1 Deploy and query a model for realtime inference
+Wait for 4.2.1 to say `READY`. Three cells: a live request, a 90/10 split between two copies of version 1, and the split in use.
+After the second cell, wait for `READY NOT_UPDATING` again.
+**Check:** `[1, 0]`: the new customer is expected to leave, the old one to stay. Then `champion 90` and `challenger 10`.
+**How we checked it:** on an endpoint with another name, because of the limit above. The cells and the model were these.
+**Reset:** run the last cell, which deletes the endpoint.

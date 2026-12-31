@@ -14,6 +14,7 @@ REPO = Path(__file__).parent.parent
 NOTEBOOK = REPO / "notebooks" / "course10_ml_associate.py"
 GUIDE = REPO / "docs" / "course10" / "RUN-ON-DATABRICKS.md"
 DEMOS = ["1.1.1", "2.2.2", "2.5.2", "3.2.2", "3.2.3", "3.2.4", "3.3.1"]
+DEMOS += ["3.4.2", "3.4.3", "3.4.4", "4.2.1", "4.3.1"]
 PAGE_ONLY = {"3.2.4"}  # clicks in the MLflow pages, no cell
 IN_CELLS = [lesson for lesson in DEMOS if lesson not in PAGE_ONLY]
 CELLS = nbcells.parse(NOTEBOOK.read_text())
@@ -58,7 +59,7 @@ def test_python_cells_parse() -> None:
 def test_only_the_demo_schema_is_used_and_dropped() -> None:
     text = "\n".join(cell.source for cell in CELLS)
     assert set(re.findall(r"\bworkspace\.(\w+)", text)) == {"ml_exam_demo"}
-    assert re.findall(r"DROP \w+ (?:IF EXISTS )?(\S+)", text) == ["{SCHEMA}"]
+    assert re.findall(r"DROP \w+ (?:IF EXISTS )?([^\s\"]+)", text) == ["{SCHEMA}", "{FEATURES}"]
 
 
 def test_no_cell_shows_who_runs_it() -> None:
@@ -94,6 +95,10 @@ def test_the_study_tells_optuna_every_trial() -> None:
         ("2.5.2", "accuracy 0.857", "'max_depth': 3, 'criterion': 'entropy'} 0.857"),
         ("3.2.2", "14 settings, `max_depth` 3", "14 settings, max_depth = 3"),
         ("3.2.3", "tree 0.88, line 0.82", "tree 0.88\nline 0.82"),
+        ("3.4.2", "300 rows, then 400 rows", "300 rows\n400 rows"),
+        ("3.4.4", "100 scored, 20 expected to leave", "100 scored, 20 expected to leave"),
+        ("4.2.1", "READY NOT_UPDATING", "NOT_READY\nREADY NOT_UPDATING"),
+        ("4.3.1", "`champion 90` and `challenger 10`", "[1, 0]\nIN_PROGRESS\nchampion 90\nchallenger 10"),
         ("3.3.1", "workspace.ml_exam_demo.churn version 1 READY", "workspace.ml_exam_demo.churn version 1 READY"),
     ],
 )
@@ -112,3 +117,24 @@ def test_models_learn_on_300_customers_and_are_judged_on_the_other_100() -> None
     text = source("3.2.2")
     assert "model.fit(X[:300], y[:300])" in text and "model.score(X[300:], y[300:])" in text
     assert "tree.fit" not in source("3.3.1") and ".fit(X[:300], y[:300])" in source("3.3.1")
+
+
+def test_the_model_never_sees_the_customers_it_scores() -> None:
+    assert 'people.where("id < 300")' in source(
+        "3.4.3"
+    ) and 'people.where("id >= 300").select("id", "spend")' in source("3.4.4")
+
+
+def test_the_endpoint_is_made_once_and_deleted_at_the_end() -> None:
+    assert sum("create_endpoint(" in cell.source for cell in CELLS) == 1
+    last = CELLS[-1].source
+    assert last.startswith("# Reset for 4.2.1 and 4.3.1") and "delete_endpoint(ENDPOINT)" in last
+
+
+def test_an_answer_that_names_its_maker_is_not_left_on_the_last_line() -> None:
+    """A notebook shows the value of a last line. The endpoint's answer holds the email address of its maker."""
+    asks = [cell.source for cell in CELLS if re.search(r"serving\.(create|update|get)_endpoint", cell.source)]
+    assert len(asks) == 4
+    for text in asks:
+        last = ast.parse(text).body[-1]
+        assert not isinstance(last, ast.Expr) or ast.unparse(last).startswith("print("), text

@@ -165,3 +165,112 @@ registry = mlflow.MlflowClient(registry_uri="databricks-uc")
 registry.create_registered_model(MODEL)
 version = registry.create_model_version(MODEL, source=logged.model_uri, run_id=run.info.run_id)
 print(version.name, "version", version.version, version.status)
+
+# COMMAND ----------
+
+# Setup for 3.4: a feature table with 300 of the 400 customers
+from databricks.feature_engineering import FeatureEngineeringClient, FeatureLookup
+
+store = FeatureEngineeringClient()
+spark.sql(f"DROP TABLE IF EXISTS {FEATURES}")
+store.create_table(
+    name=FEATURES, primary_keys=["id"], df=people.where("id < 300").select("id", "months"), description="made-up"
+)
+print(spark.table(FEATURES).count(), "rows")
+
+# COMMAND ----------
+
+# 3.4.2 write: rows with a known id are updated, new ids are added
+store.write_table(name=FEATURES, df=people.select("id", "months"), mode="merge")
+print(spark.table(FEATURES).count(), "rows")
+
+# COMMAND ----------
+
+# 3.4.3 the training set: `months` comes from the feature table, looked up by id
+training = store.create_training_set(
+    df=people.where("id < 300").select("id", "spend", "churned"),
+    feature_lookups=[FeatureLookup(table_name=FEATURES, lookup_key="id")],
+    label="churned",
+    exclude_columns=["id"],
+)
+rows = training.load_df().toPandas()
+print(list(rows.columns), len(rows))
+
+# COMMAND ----------
+
+# 3.4.3 train, then log the model together with its lookups
+from sklearn.tree import DecisionTreeClassifier as Tree
+
+tree = Tree(max_depth=3, random_state=0).fit(rows[["spend", "months"]], rows["churned"])
+with mlflow.start_run(run_name="with lookup"):
+    store.log_model(
+        model=tree,
+        artifact_path="model",
+        flavor=mlflow.sklearn,
+        training_set=training,
+        registered_model_name=f"{SCHEMA}.churn_lookup",
+    )
+
+# COMMAND ----------
+
+# 3.4.4 score: the input has no `months`, the model fetches it
+new = people.where("id >= 300").select("id", "spend")
+scored = store.score_batch(model_uri=f"models:/{SCHEMA}.churn_lookup/1", df=new)
+print(new.columns, "->", scored.columns)
+print(scored.count(), "scored,", int(scored.agg({"prediction": "sum"}).first()[0]), "expected to leave")
+
+# COMMAND ----------
+
+# 4.2.1 an endpoint for version 1. It takes some minutes to start
+from mlflow.deployments import get_deploy_client
+
+serving = get_deploy_client("databricks")
+
+
+def served(name):
+    """One copy of the model, stopped when nobody calls it."""
+    size = {"workload_size": "Small", "scale_to_zero_enabled": True}
+    return {"name": name, "entity_name": MODEL, "entity_version": "1", **size}
+
+
+made = serving.create_endpoint(config={"name": ENDPOINT, "config": {"served_entities": [served("champion")]}})
+print(made["name"], made["state"]["ready"])
+
+# COMMAND ----------
+
+# 4.2.1 is it ready? Run this again until it says READY
+from mlflow.deployments import get_deploy_client
+
+serving = get_deploy_client("databricks")
+state = serving.get_endpoint(ENDPOINT)["state"]
+print(state["ready"], state["config_update"])
+
+# COMMAND ----------
+
+# 4.3.1 a live request: two customers, two answers
+question = {"dataframe_records": [{"months": 5.0, "spend": 80.0}, {"months": 50.0, "spend": 80.0}]}
+print(serving.predict(endpoint=ENDPOINT, inputs=question)["predictions"])
+
+# COMMAND ----------
+
+# 4.3.1 split the traffic: nine requests in ten to one copy, the rest to the other
+routes = [("champion", 90), ("challenger", 10)]
+changed = serving.update_endpoint_config(
+    endpoint=ENDPOINT,
+    config={
+        "served_entities": [served(name) for name, _ in routes],
+        "traffic_config": {"routes": [{"served_model_name": n, "traffic_percentage": p} for n, p in routes]},
+    },
+)
+print(changed["state"]["config_update"])
+
+# COMMAND ----------
+
+# 4.3.1 the split in use. Wait until 4.2.1 says READY NOT_UPDATING
+for route in serving.get_endpoint(ENDPOINT)["config"]["traffic_config"]["routes"]:
+    print(route["served_model_name"], route["traffic_percentage"])
+
+# COMMAND ----------
+
+# Reset for 4.2.1 and 4.3.1: delete the endpoint
+serving.delete_endpoint(ENDPOINT)
