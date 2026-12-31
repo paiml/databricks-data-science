@@ -17,6 +17,7 @@ dbutils.library.restartPython()
 # COMMAND ----------
 
 # Setup 1: names and texts, run in every new session
+import re
 
 import mlflow
 
@@ -146,3 +147,171 @@ print(shop_agent("Are returns free?"))
 trace = mlflow.get_trace(mlflow.get_last_active_trace_id())
 for span in trace.data.spans:
     print(span.span_type, span.name)
+
+# COMMAND ----------
+
+
+# 3.4.3 package the application: its texts and the model call
+class ShopChain(mlflow.pyfunc.PythonModel):
+    def __init__(self, texts, llm):
+        self.texts, self.llm = texts, llm
+
+    def predict(self, context, model_input: list[str]) -> list[str]:
+        from databricks_openai import DatabricksOpenAI
+
+        client, answers = DatabricksOpenAI(), []
+        for question in model_input:
+            rule = "Answer in one short sentence. Use only these facts: " + " ".join(self.texts)
+            messages = [{"role": "system", "content": rule}, {"role": "user", "content": question}]
+            reply = client.chat.completions.create(model=self.llm, messages=messages, temperature=0, max_tokens=60)
+            answers.append(reply.choices[0].message.content)
+        return answers
+
+
+# COMMAND ----------
+
+# 3.4.3 log it, register it in Unity Catalog, load it back and ask
+from mlflow.models.resources import DatabricksServingEndpoint
+
+with mlflow.start_run(run_name="shop chain"):
+    logged = mlflow.pyfunc.log_model(
+        name="chain",
+        python_model=ShopChain(TEXTS, LLM),
+        registered_model_name=CHAIN,
+        resources=[DatabricksServingEndpoint(endpoint_name=LLM)],
+        pip_requirements=["mlflow", "databricks-openai"],
+    )
+print(CHAIN, "version", logged.registered_model_version)
+print(mlflow.pyfunc.load_model(f"models:/{CHAIN}/{logged.registered_model_version}").predict(["Are returns free?"]))
+
+# COMMAND ----------
+
+# Setup for 3.4.4, 3.4.7 and 3.4.8: the search endpoint and the index. Starting takes 10 to 20 minutes
+from databricks.ai_search.client import VectorSearchClient
+
+search = VectorSearchClient(disable_notice=True)
+if SEARCH_ENDPOINT not in [e["name"] for e in search.list_endpoints().get("endpoints", [])]:
+    search.create_endpoint(name=SEARCH_ENDPOINT, endpoint_type="STANDARD")
+
+# COMMAND ----------
+
+# 3.4.4 create the index: Databricks reads the table and turns each text into a vector
+index = search.create_delta_sync_index(
+    endpoint_name=SEARCH_ENDPOINT,
+    index_name=INDEX,
+    source_table_name=CHUNKS,
+    primary_key="id",
+    embedding_source_column="text",
+    embedding_model_endpoint_name="databricks-qwen3-embedding-0-6b",
+    pipeline_type="TRIGGERED",
+)
+
+# COMMAND ----------
+
+# 3.4.4 is it ready? Run this again until it says True
+from databricks.ai_search.client import VectorSearchClient
+
+index = VectorSearchClient(disable_notice=True).get_index(SEARCH_ENDPOINT, INDEX)
+status = index.describe()["status"]
+print(status["ready"], status.get("indexed_row_count"), "rows")
+
+# COMMAND ----------
+
+# 3.4.4 search by meaning: the question shares no word with the text it should find
+hits = index.similarity_search(query_text="Can I send a product back?", columns=["id", "text"], num_results=2)
+for number, text, similarity in hits["result"]["data_array"]:
+    print(int(number), text, round(similarity, 3))
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC -- 3.4.6 a batch: one model call for each row of a table
+# MAGIC SELECT id, text,
+# MAGIC   ai_query('databricks-llama-4-maverick', 'Name the topic of this text in one word: ' || text) AS topic
+# MAGIC FROM workspace.genai_exam_demo.chunks ORDER BY id;
+
+# COMMAND ----------
+
+# 3.4.6 one live call to the same model
+from databricks_openai import DatabricksOpenAI
+
+messages = [{"role": "user", "content": "Answer with one word: what is the capital of France?"}]
+reply = DatabricksOpenAI().chat.completions.create(model=LLM, messages=messages, temperature=0, max_tokens=10)
+print(reply.choices[0].message.content)
+
+# COMMAND ----------
+
+# 3.4.7 memory: a table that outlives the session
+spark.sql(f"CREATE TABLE IF NOT EXISTS {MEMORY} (customer STRING, said STRING, at TIMESTAMP)")
+
+
+def remember(customer, said):
+    query = f"INSERT INTO {MEMORY} VALUES (:customer, :said, current_timestamp())"
+    spark.sql(query, args={"customer": customer, "said": said})
+
+
+def recall(customer):
+    query = f"SELECT said FROM {MEMORY} WHERE customer = :customer ORDER BY at"
+    return [row.said for row in spark.sql(query, args={"customer": customer}).collect()]
+
+
+remember("ada", "My order is a blue lamp.")
+remember("ben", "I bought a gift card.")
+print(recall("ada"))
+
+# COMMAND ----------
+
+# 3.4.7 a tool from a server: Databricks offers every search index of a schema over MCP
+import json
+from concurrent.futures import ThreadPoolExecutor
+
+from databricks.sdk import WorkspaceClient
+from databricks_mcp import DatabricksMCPClient
+
+workspace = WorkspaceClient()
+address = f"{workspace.config.host}/api/2.0/mcp/vector-search/{SCHEMA.replace('.', '/')}"
+tools = DatabricksMCPClient(server_url=address, workspace_client=workspace)
+with ThreadPoolExecutor() as side:  # the client needs a thread of its own inside a notebook
+    (tool,) = side.submit(tools.list_tools).result()
+    found = side.submit(tools.call_tool, tool.name, {"query": "Can I send a product back?"}).result()
+print(tool.name)
+best = json.loads(found.content[0].text)[0]
+print(int(best["id"]), best["text"])
+
+# COMMAND ----------
+
+# 3.4.8 test one part of the agent by itself, before anything is promoted
+
+
+def fill(template, fact):
+    """The prompt with the fact in place of its mark."""
+    return re.sub(r"\{\{\s*fact\s*\}\}", lambda _: fact, template)
+
+
+assert fill("Use only: {{fact}}", "A") == "Use only: A"
+assert "{{" not in fill("Use only: {{ fact }}", "A")
+print("2 checks passed")
+
+# COMMAND ----------
+
+# 3.4.8 a new prompt version, promoted only when it keeps the mark for the fact
+made = mlflow.genai.register_prompt(name=PROMPT, template="Answer in one sentence. Use only: {{fact}}")
+assert "{{fact}}" in made.template
+mlflow.genai.set_prompt_alias(name=PROMPT, alias="production", version=made.version)
+live = mlflow.genai.load_prompt(f"prompts:/{PROMPT}@production")
+print("production is version", live.version, "|", live.template)
+
+# COMMAND ----------
+
+# 3.4.8 a new text in the table, then the index follows
+import time
+
+from databricks.ai_search.client import VectorSearchClient
+
+index = VectorSearchClient(disable_notice=True).get_index(SEARCH_ENDPOINT, INDEX)
+print(index.describe()["status"]["indexed_row_count"], "rows before")
+spark.sql(f"INSERT INTO {CHUNKS} VALUES (6, 'news', 'The shop is closed on Sundays.')")
+index.sync()
+while index.describe()["status"]["indexed_row_count"] < 6:
+    time.sleep(5)
+print(index.describe()["status"]["indexed_row_count"], "rows after")

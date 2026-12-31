@@ -14,14 +14,22 @@ from tests.test_course10_demos import _names
 REPO = Path(__file__).parent.parent
 NOTEBOOK = REPO / "notebooks" / "course11_genai_associate.py"
 GUIDE = REPO / "docs" / "course11" / "RUN-ON-DATABRICKS.md"
-DEMOS = ["1.2.1", "1.2.4", "2.3.9", "2.3.10"]
+DEMOS = ["1.2.1", "1.2.4", "2.3.9", "2.3.10", "3.4.3", "3.4.4", "3.4.6", "3.4.7", "3.4.8"]
 CELLS = nbcells.parse(NOTEBOOK.read_text())
 SHOWN = nbcells.sections((REPO / "expected" / "course11_databricks.txt").read_text())
-NEEDS = {"1.2.4": ["1.2.1"], "2.3.9": ["Setup for 2.3"], "2.3.10": ["Setup for 2.3"]}  # as the guide says
+NEEDS = {  # lesson: what must run before it, as the guide says
+    "1.2.4": ["1.2.1"],
+    "2.3.9": ["Setup for 2.3"],
+    "2.3.10": ["Setup for 2.3"],
+    "3.4.4": ["1.2.1", "1.2.4", "Setup for 3.4.4"],
+    "3.4.6": ["1.2.1", "1.2.4"],
+    "3.4.7": ["3.4.4"],
+    "3.4.8": ["3.4.4"],
+}
 
 
 def source(lesson: str) -> str:
-    return "\n".join(cell.source for cell in CELLS if cell.lesson == lesson)
+    return "\n".join(cell.source for cell in CELLS if cell.lesson == lesson and cell.kind == "python")
 
 
 def starting(text: str) -> str:
@@ -61,10 +69,7 @@ def test_every_name_comes_from_setup_1_the_lesson_or_what_the_guide_says_to_run_
     for lesson in DEMOS:
         made = known | _names(source(lesson), ast.Store)
         for first in NEEDS.get(lesson, []):
-            assert f"Run {first} first" in guide()[lesson] or f'Run the cell "{first}' in guide()[lesson], (
-                lesson,
-                first,
-            )
+            assert first in guide()[lesson].partition("**Check:**")[0], (lesson, first)
             made |= _names(source(first) or starting(first), ast.Store)
         assert _names(source(lesson), ast.Load) <= made, (lesson, _names(source(lesson), ast.Load) - made)
     for cell in CELLS:
@@ -74,7 +79,7 @@ def test_every_name_comes_from_setup_1_the_lesson_or_what_the_guide_says_to_run_
 
 def test_only_the_demo_schema_is_used_and_dropped() -> None:
     text = "\n".join(cell.source for cell in CELLS)
-    assert set(re.findall(r"\bworkspace[./](\w+)", text)) == {"genai_exam_demo"}
+    assert set(re.findall(r"(?<!\{)\bworkspace[./](\w+)", text)) == {"genai_exam_demo"}
     assert re.findall(r"DROP \w+ (?:IF EXISTS )?([^\s\"]+)", text) == ["{SCHEMA}"]
 
 
@@ -103,3 +108,30 @@ def test_the_guide_names_the_model_scores_that_were_shown() -> None:
     assert "'words/mean': 4.67" in llama and "'words/mean': 5.33" in gemma
     assert "Llama used 4.67 words on average and Gemma 5.33" in guide()["2.3.9"]
     assert "30 days" in SHOWN["2.3.10"] and "says 30 days" in guide()["2.3.10"]
+
+
+def test_the_index_follows_the_table_and_the_search_finds_the_right_text(shop: dict[str, Any]) -> None:
+    first, second = SHOWN["3.4.4"].splitlines()[2:]
+    assert first.startswith(f"1 {shop['TEXTS'][0]}") and float(first.split()[-1]) > float(second.split()[-1])
+    question = {"can", "i", "send", "a", "product", "back"}
+    assert not question & set(shop["TEXTS"][0].lower().strip(".").split())  # found by meaning, not by a shared word
+    assert SHOWN["3.4.8"].endswith("5 rows before\n6 rows after")
+    assert 'option("delta.enableChangeDataFeed", "true")' in source("1.2.4")  # the index needs it
+
+
+def test_memory_returns_only_what_that_customer_said() -> None:
+    text = source("3.4.7")
+    assert "WHERE customer = :customer" in text and "VALUES (:customer, :said" in text  # never pasted into the SQL
+    assert SHOWN["3.4.7"].splitlines()[0] == "['My order is a blue lamp.']"
+
+
+def test_the_prompt_checks_pass_and_come_before_the_promotion() -> None:
+    cells = [cell.source for cell in CELLS if cell.lesson == "3.4.8"]
+    exec(cells[0], {"re": re})  # noqa: S102
+    assert "def fill" in cells[0]
+    assert cells[1].index("assert ") < cells[1].index("set_prompt_alias(")
+
+
+def test_every_cell_asks_the_same_model() -> None:
+    names = set(re.findall(r"databricks-llama[\w-]+", NOTEBOOK.read_text()))
+    assert names == {"databricks-llama-4-maverick"}

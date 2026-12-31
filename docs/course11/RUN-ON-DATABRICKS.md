@@ -17,6 +17,7 @@ still in the list but no longer answered. If a call says "deprecated", put a cur
 3. In a new session, run the install, the restart and Setup 1 again.
 
 Before any recording: the browser shows no email address, workspace address or token. MLflow pages and links show them.
+The cells that log a model or a prompt (3.4.3 and 3.4.8) print links with the workspace address.
 
 ## Demos
 
@@ -43,3 +44,37 @@ Run the cell "Setup for 2.3 and 4.6.1" first. One cell asks two models the same 
 Run the cell "Setup for 2.3 and 4.6.1" first. One cell: a question, the answer, and the trace.
 **Check:** the answer says 30 days. The trace has three steps: the agent, its tool, and the model call.
 **Reset:** none; each run adds a trace.
+
+### 3.4.3 Register to Unity Catalog with MLflow
+Two cells: the application as one class, then log it, register it, load it back and ask it a question.
+**Check:** `shop_chain version 1`, and an answer that says 30 days.
+**Say so:** this small application sends all five texts with every question. It does not search; lesson 3.4.4 does.
+**Reset:** none; each run adds a version. Setup 2 starts at 1 again.
+
+### 3.4.4 Create and query a Vector Search index
+Run 1.2.1 and 1.2.4 first, then the cell "Setup for 3.4.4, 3.4.7 and 3.4.8". Three cells: create the index, wait, search.
+**Do this before the recording:** our first index on a new search endpoint took between 10 and 20 minutes. Free Edition allows one
+search endpoint.
+**Check:** `True 5 rows`. The question "Can I send a product back?" finds the text about returns first, 0.473 against 0.43 for the
+next one. The two scores are close: with five texts, look at the order, not at the numbers. After 3.4.8 the second
+hit is the new text.
+**Reset:** run Setup 2, then 1.2.1 and 1.2.4. We have not tried making the index again after that.
+
+### 3.4.6 Serve an LLM app on Foundation Model APIs
+Run 1.2.1 and 1.2.4 first. Two cells: `ai_query` calls the model once for each row, then one live call.
+**Check:** five topics, one word each, then `Paris`. The words can differ next time.
+**Not shown:** a Databricks App in front of the model. We did not make one.
+**Reset:** none; nothing is saved.
+
+### 3.4.7 Persistent datastore for agent memory
+The second cell needs the index from 3.4.4. Two cells: a table that remembers what each customer said, then a search tool that
+Databricks offers over MCP.
+**Check:** only Ada's sentence comes back. The tool is `workspace__genai_exam_demo__chunks_index`, and its first hit is the text
+about returns.
+**Say so:** Databricks also has Lakebase, a Postgres database, for this. A table is enough here, and slower for each call.
+**Reset:** run Setup 2. Without it, a second run remembers each sentence twice.
+
+### 3.4.8 CI/CD for indexes, prompts and agents
+The last cell needs the index from 3.4.4. Three cells: test one part, promote a prompt version, add a text and sync the index.
+**Check:** 2 checks passed; `production is version 1`; 5 rows before and 6 after. The sync took about 40 seconds.
+**Reset:** run Setup 2, then make the index again. Each run of the second cell adds a prompt version.
