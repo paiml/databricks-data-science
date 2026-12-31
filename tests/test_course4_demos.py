@@ -65,6 +65,24 @@ def test_parity_command_on_the_fixture(capsys: pytest.CaptureFixture[str]) -> No
     assert capsys.readouterr().out == (REPO / "expected" / "course4_parity_fixture.txt").read_text()
 
 
+def test_parity_sees_a_duplicate_and_a_row_missing_on_either_side() -> None:
+    assert queries.compare("x", [(1,), (2,)], [(1,), (1,), (2,)]) == ("x", 2, 3, 1)
+    assert queries.compare("x", [(1,), (2,)], [(1,)]) == ("x", 2, 1, 1)
+    assert queries.compare("x", [(1,)], [(1,), (2,)]) == ("x", 1, 2, 1)
+
+
+def test_parity_reads_the_sql_files_and_fails_loudly(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A wrong SQL side must show up as different rows and as a non-zero exit."""
+    monkeypatch.setattr(queries, "sql_mvp", lambda con: queries.python_mvp(con)[1:])
+    monkeypatch.setattr(queries, "python_elo", lambda con: [])
+    with pytest.raises(SystemExit) as stop:
+        cli.main(["parity", "--data-dir", str(FIXTURE)])
+    assert stop.value.code == 1
+    assert [line.split()[-1] for line in capsys.readouterr().out.splitlines()[-2:]] == ["40", "1"]
+
+
 def test_parity_counts_a_planted_difference(con: duckdb.DuckDBPyConnection) -> None:
     rows = queries.python_elo(con)
     season, team, rating = rows[0]
@@ -104,17 +122,18 @@ def test_shuffled_matches_give_the_same_ratings(analysis: course4.Analysis) -> N
     assert same and shuffled != results and sorted(shuffled, key=repr) == sorted(results, key=repr)
 
 
-def test_club_is_the_team_a_player_started_for_most(analysis: course4.Analysis) -> None:
-    clubs = allleague.clubs(analysis.games, SEASON)
-    player = next(iter(clubs))
-    starts = [
-        team
-        for g in analysis.games
-        if g.result.season == SEASON
-        for team, eleven in ((g.result.home, g.home_xi), (g.result.away, g.away_xi))
-        if player in eleven
-    ]
-    assert starts.count(clubs[player]) == max(starts.count(t) for t in starts)
+def test_club_is_the_team_a_player_started_for_most(con: duckdb.DuckDBPyConnection, analysis: course4.Analysis) -> None:
+    slots = " UNION ALL ".join(
+        f"SELECT {side}_player_{i} AS player, {side}_team_api_id AS team FROM Match WHERE season = '{SEASON}'"
+        for side in ("home", "away")
+        for i in range(1, 12)
+    )
+    rows = con.execute(
+        f"SELECT player, arg_min(team, (-n, team)), count(*) FROM (SELECT player, team, count(*) AS n FROM ({slots}) "
+        "WHERE player IS NOT NULL GROUP BY player, team) GROUP BY player"
+    ).fetchall()
+    assert allleague.clubs(analysis.games, SEASON) == {player: team for player, team, _ in rows}
+    assert sum(clubs > 1 for *_, clubs in rows) == 5  # five players started for two clubs
 
 
 def test_elo_places_rank_every_team_of_the_season(analysis: course4.Analysis) -> None:
@@ -135,7 +154,12 @@ def test_report_has_a_table_a_name_a_list_and_the_limits(
 ) -> None:
     text = "\n".join(allleague.report_lines(analysis, course4.league_id(con), SEASON))
     winner = next(p for p in analysis.field if p.season == SEASON and p.is_mvp)
-    for part in ("Elo table", f"MVP: {winner.player_name}", "MVP-adjacent", "Limits"):
+    for part in (
+        "Elo table, England Premier League, 2015/2016",
+        f"MVP: {winner.player_name}",
+        "MVP-adjacent",
+        "Limits",
+    ):
         assert part in text
     assert isinstance(winner, mvp.PlayerScore)
 

@@ -160,7 +160,7 @@ def report_lines(a: Analysis, league: int, season: str, n: int = 5) -> list[str]
     table = eloplus.elo_table(a.games, a.ratings, league, season)[:n]
     names = sorted(adjacent(a.field, season), key=lambda p: (-gap(p), p.score_rank))[:n]
     return [
-        f"Elo table, {season}",
+        f"Elo table, {a.leagues[league]}, {season}",
         *(f"{i}. {a.teams[team]}  {rating:.1f}" for i, (_, _, team, rating) in enumerate(table, start=1)),
         "",
         f"MVP: {winner.player_name}, {season}, score {winner.score:.2f}",

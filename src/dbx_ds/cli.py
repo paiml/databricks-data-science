@@ -110,6 +110,8 @@ def _cmd_parity(args: argparse.Namespace) -> None:
     con.execute("SET enable_progress_bar = false")  # it would print into the table
     rows = queries.parity(con)
     print("\n".join(report.table_lines(["table", "Python rows", "SQL rows", "different"], rows)))
+    if any(different for *_, different in rows):
+        raise SystemExit(1)
 
 
 def _cmd_notebook(args: argparse.Namespace) -> None:
