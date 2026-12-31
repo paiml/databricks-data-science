@@ -29,7 +29,7 @@ _LESSON = re.compile(r"^(?:#|--)\s*(\d+\.\d+\.\d+)\b")
 _VOLUME = re.compile(r"parquet\.`/Volumes/[^`]*/(\w+\.parquet)`")
 # Databricks rounds halves up (2.425 to 2.43); DuckDB's own round works on the binary value and gives 2.42.
 _ROUND = (
-    "CREATE MACRO round(x) AS sign(x) * floor(abs(x) + 0.5), "
+    "CREATE MACRO round(x) AS system.main.round(x), "
     "(x, n) AS sign(x) * floor(abs(x) * power(10, n) + 0.5 + 1e-9) / power(10, n)"
 )
 _NO_ROWS = "(no rows to show)\n"
