@@ -26,6 +26,8 @@ return other rows when a query has `LIMIT` but no `ORDER BY` (lesson 2.2.2).
 
 ## Order
 
+Import the notebook first: Workspace, your folder, Import, then the file above.
+
 Run the lessons in the order below. 2.1.5 makes the tables, so everything after it needs 2.1.5. If your catalog is not
 called `main` (it may be `workspace`), replace `main` in the `/Volumes/main/...` paths first.
 
@@ -64,7 +66,7 @@ Two cells. The SQL cell answers 2, the Python cell prints `hello`.
 3. Run the two 2.1.5 cells.
 4. Refresh the catalog.
 
-**Reset:** drop the six tables and delete the `soccer` volume.
+**Reset:** only to record this lesson again: drop the six tables and delete the `soccer` volume. Later lessons need them.
 **Check:** six files in the volume and six tables in the schema.
 
 ### 2.2.2 SELECT and LIMIT

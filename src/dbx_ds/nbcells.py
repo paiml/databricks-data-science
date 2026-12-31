@@ -1,6 +1,6 @@
 """Run a Databricks notebook file on DuckDB: the same cells, the output each lesson should show.
 
-`%sql` cells run as SQL, Python cells run with a small stand-in for `spark`, and `read_files('/Volumes/...')`
+`%sql` cells run as SQL, Python cells run with a small stand-in for `spark`, and ``parquet.`/Volumes/...` ``
 reads the Parquet file of that name from a local folder. A run starts with no tables, like a new workspace.
 This checks the cells, not Databricks.
 """
@@ -27,10 +27,17 @@ MAX_COLUMNS = 8
 ROOT = Path(__file__).resolve().parents[2]
 _CHART = re.compile(r"^(chart .*) sha256:[0-9a-f]{12}$", re.M)  # the hash moves with the matplotlib version
 _LESSON = re.compile(r"^(?:#|--)\s*(\d+\.\d+\.\d+)\b")
-_VOLUME = re.compile(r"read_files\('/Volumes/[^']*/(\w+\.parquet)'\)")
+_VOLUME = re.compile(r"parquet\.`/Volumes/[^`]*/(\w+\.parquet)`")
 # Databricks rounds halves up (2.425 to 2.43); DuckDB's own round works on the binary value and gives 2.42.
-_ROUND = "CREATE MACRO round(x, n) AS sign(x) * floor(abs(x) * power(10, n) + 0.5 + 1e-9) / power(10, n)"
-_QUERY = re.compile(r"\s*(?:SELECT|WITH)\b", re.I)
+_ROUND = (
+    "CREATE MACRO round(x) AS sign(x) * floor(abs(x) + 0.5), "
+    "(x, n) AS sign(x) * floor(abs(x) * power(10, n) + 0.5 + 1e-9) / power(10, n)"
+)
+_NO_ROWS = "(no rows to show)\n"
+_COMMENT = re.compile(r"\s*(?:--[^\n]*(?:\n|$)\s*)*")
+_CHANGE = re.compile(
+    r"(?:ALTER|CREATE|DELETE|DROP|INSERT|SET|UPDATE|USE)\b", re.I
+)  # a statement with no result to show
 
 
 @dataclass(frozen=True)
@@ -88,8 +95,8 @@ def parse(text: str) -> list[Cell]:
         lines = chunk.strip().splitlines()
         kind = "python"
         if lines and lines[0].startswith("# MAGIC %"):
-            kind = lines[0].removeprefix("# MAGIC %").split()[0]
-            lines = [line.removeprefix("# MAGIC").removeprefix(" ") for line in lines[1:]]
+            kind, *rest = lines[0].removeprefix("# MAGIC %").split(maxsplit=1)
+            lines = rest + [line.removeprefix("# MAGIC").removeprefix(" ") for line in lines[1:]]
         match = _LESSON.match(lines[0]) if lines else None
         cells.append(Cell(kind, match.group(1) if match else "", "\n".join(lines)))
     return cells
@@ -97,10 +104,12 @@ def parse(text: str) -> list[Cell]:
 
 def _sql_output(con: duckdb.DuckDBPyConnection, source: str, data_dir: Path) -> str:
     """Run every statement; like Databricks, show the result of the last one."""
-    shown = "(no rows to show)\n"
-    for stmt in dbxapi.split_statements(_VOLUME.sub(rf"read_parquet('{data_dir}/\1')", source)):
+    folder = str(data_dir).replace("'", "''")
+    shown = _NO_ROWS
+    for stmt in dbxapi.split_statements(_VOLUME.sub(lambda m: f"read_parquet('{folder}/{m[1]}')", source)):
         result = con.execute(stmt)
-        shown = _table([d[0] for d in result.description], result.fetchall()) if _QUERY.match(stmt) else shown
+        change = _CHANGE.match(_COMMENT.sub("", stmt, count=1))
+        shown = _NO_ROWS if change else _table([d[0] for d in result.description], result.fetchall())
     return shown
 
 
