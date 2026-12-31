@@ -191,6 +191,14 @@ def write_notice(out_dir: Path) -> Path:
     return path
 
 
+def ratings_note(con: duckdb.DuckDBPyConnection) -> str:
+    """One line for the top of a notebook: are the player ratings real, or the made-up ones of the small sample?"""
+    (real,) = con.execute(
+        f"SELECT count(*) FROM Player_Attributes WHERE overall_rating IS DISTINCT FROM {SYNTHETIC_RATING}"
+    ).fetchone()  # type: ignore[misc]
+    return "Player ratings: from the database." if real else "Small sample: every player rating here is made up."
+
+
 def connect(data_dir: Path) -> duckdb.DuckDBPyConnection:
     """In-memory DuckDB with one view per Parquet file in data_dir, named after the table."""
     con = duckdb.connect()

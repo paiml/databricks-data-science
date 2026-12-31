@@ -82,6 +82,9 @@ def test_body_units_are_possible(con: duckdb.DuckDBPyConnection) -> None:
 
 
 def test_box_is_five_numbers_and_the_points_past_the_whiskers() -> None:
+    assert course2.box("x", [0.0, 1.0, 2.0, 3.0, 4.0, 8.0]).outliers == [
+        8.0
+    ]  # 2.5 box heights out: 1.5 cuts it, 3 does not
     box = course2.box("x", [1.0, 2.0, 3.0, 4.0, 5.0, 100.0])
     assert (box.low, box.q1, box.median, box.q3, box.high, box.outliers) == (1.0, 2.25, 3.5, 4.75, 5.0, [100.0])
     assert (
@@ -98,7 +101,10 @@ def test_a_league_box_holds_only_the_players_who_started_there() -> None:
     con.execute("CREATE TABLE League AS SELECT * FROM (VALUES (1, 'A'), (2, 'B')) t(id, name)")
     slots = [f"{side}_player_{i}" for side in ("home", "away") for i in range(1, 12)]
     con.execute(f"CREATE TABLE Match (league_id BIGINT, {', '.join(f'{s} BIGINT' for s in slots)})")
-    con.execute("INSERT INTO Match (league_id, home_player_1, away_player_11) VALUES (1, 10, 11), (2, 12, NULL)")
+    con.execute(
+        "INSERT INTO Match (league_id, home_player_1, away_player_11) VALUES "
+        "(1, 10, 11), (1, 10, NULL), (1, NULL, 10), (2, 12, NULL)"
+    )
     con.execute(
         "CREATE TABLE Player_Attributes AS SELECT * FROM (VALUES (10, 60), (11, 70), (12, 90), (13, 40)) "
         "t(player_api_id, overall_rating)"
