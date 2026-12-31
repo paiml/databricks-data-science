@@ -83,13 +83,15 @@ def test_every_name_comes_from_setup_1_the_lesson_or_what_the_guide_says_to_run_
 def test_only_the_demo_schema_is_used_and_dropped() -> None:
     text = "\n".join(cell.source for cell in CELLS)
     assert set(re.findall(r"(?<!\{)\bworkspace[./](\w+)", text)) == {"genai_exam_demo"}
+    assert '\nSCHEMA = "workspace.genai_exam_demo"\n' in text
     assert re.findall(r"DROP \w+ (?:IF EXISTS )?([^\s\"]+)", text) == ["{SCHEMA}"]
 
 
 def test_no_cell_shows_who_runs_it() -> None:
     text = NOTEBOOK.read_text()
     assert not re.search(r"current_user|/Users/", text)
-    assert set(re.findall(r"@([\w.]+\.com)", text)) <= {"example.com"}
+    assert set(re.findall(r"\w@([\w-]+(?:\.[\w-]+)+)", text)) <= {"example.com"}
+    assert not re.search(r"cloud\.databricks|https?://", text)
 
 
 def test_the_extracted_texts_are_the_five_the_setup_wrote(shop: dict[str, Any]) -> None:
@@ -143,12 +145,21 @@ def test_every_cell_asks_the_same_model() -> None:
 def test_the_mask_prints_what_the_expected_file_shows(capsys: pytest.CaptureFixture[str]) -> None:
     exec(source("3.5.1"), {"re": re})  # noqa: S102
     assert capsys.readouterr().out.strip() == SHOWN["3.5.1"]
+    assert (SHOWN["3.5.1"].count("ok    "), SHOWN["3.5.1"].count("MISSED")) == (5, 1)
+    assert "Five of six" in guide()["3.5.1"]
 
 
 def test_four_judges_give_four_scores() -> None:
-    names = [line.split()[0] for line in SHOWN["4.6.1"].splitlines()]
-    assert names == ["correctness/mean", "relevance_to_query/mean", "safety/mean", "short_answer/mean"]
+    names = ["correctness/mean", "relevance_to_query/mean", "safety/mean", "short_answer/mean"]
+    assert SHOWN["4.6.1"].splitlines() == [f"{name} 1.0" for name in names] and "all 1.0" in guide()["4.6.1"]
+    assert "len(outputs.split()) < 25" in source("4.6.1")
     assert "scorers=[RelevanceToQuery(), Safety(), Correctness(), short_answer]" in source("4.6.1")
+
+
+def test_the_endpoint_serves_the_newest_version() -> None:
+    setup = starting("Setup for 4.6.4")
+    assert '"name": ENDPOINT' in setup and '"entity_version": str(newest)' in setup and "newest = max(int(" in setup
+    assert "30 days" in SHOWN["4.6.4"] and "30 days" in guide()["4.6.4"]
 
 
 def test_the_endpoint_is_made_once_and_the_last_cell_deletes_it() -> None:
@@ -156,3 +167,10 @@ def test_the_endpoint_is_made_once_and_the_last_cell_deletes_it() -> None:
     last = CELLS[-1].source
     assert last.startswith("# Reset for 4.6.4") and "delete_endpoint(ENDPOINT)" in last
     assert "hide it in a recording" in guide()["4.6.4"] and "for _ in range(5)" in source("4.6.4")
+
+
+def test_two_models_are_compared_and_every_step_of_the_agent_is_traced() -> None:
+    assert "for name in (LLM, OTHER_LLM):" in source("2.3.9") and "run_name=name" in source("2.3.9")
+    agent = starting("Setup for 2.3")
+    assert '@mlflow.trace(span_type="TOOL")\ndef find_text' in agent
+    assert '@mlflow.trace(span_type="AGENT")\ndef shop_agent' in agent and "mlflow.openai.autolog()" in agent

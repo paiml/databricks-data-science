@@ -6,7 +6,8 @@
 Notebook: `notebooks/course11_genai_associate.py`. The shop and its five help texts are made up and written by the notebook.
 
 **A language model can answer differently next time**, and Databricks retires models: `databricks-meta-llama-3-1-8b-instruct` was
-still in the list but no longer answered. If a call says "deprecated", put a current model name in `LLM` in Setup 1.
+still in the list but no longer answered. If a call says "deprecated", put a current model name in `LLM` or
+`OTHER_LLM` in Setup 1. The SQL cell of 3.4.6 has the name of `LLM` too.
 
 ## Set up once
 
@@ -34,7 +35,7 @@ Run 1.2.1 first. One cell: each line becomes a chunk with an id and its source, 
 ### 2.3.9 Best model from experiment metrics
 Run the cell "Setup for 2.3 and 4.6.1" first. One cell asks two models the same three questions. Then in the pages:
 1. Open Experiments, choose All, then `genai_exam_demo`.
-2. Open Evaluation runs. Each model is one row, with its scores in columns.
+2. Open Evaluation runs. Each run of a model is one row, with its scores in columns.
 
 **Check:** both models are right on all three. Llama used 4.67 words on average and Gemma 5.33, so the shorter one wins a tie.
 **Say so:** three questions are too few to choose a model for real work.
@@ -43,6 +44,7 @@ Run the cell "Setup for 2.3 and 4.6.1" first. One cell asks two models the same 
 ### 2.3.10 MLflow and Agent Framework for agents
 Run the cell "Setup for 2.3 and 4.6.1" first. One cell: a question, the answer, and the trace.
 **Check:** the answer says 30 days. The trace has three steps: the agent, its tool, and the model call.
+**Say so:** this agent is a plain Python function traced with MLflow. It does not use Agent Framework classes.
 **Reset:** none; each run adds a trace.
 
 ### 3.4.3 Register to Unity Catalog with MLflow
@@ -80,9 +82,11 @@ The last cell needs the index from 3.4.4. Three cells: test one part, promote a 
 **Reset:** run Setup 2, then make the index again. Each run of the second cell adds a prompt version.
 
 ### 3.5.1 Masking as guardrails
-Two cells, plain Python: mask an address and a phone number, then count how often the mask is right.
-**Check:** `[EMAIL]` and `[PHONE]` replace the private parts and the order number stays. Caught 2 of 2, wrongly changed 0 of 2.
-**Say so:** four short texts prove little. A real test needs many more.
+Two cells, plain Python: mask an address and a phone number, then try the mask on six texts
+and compare with the result we want.
+**Check:** `[EMAIL]` and `[PHONE]` replace the private parts and the order number stays. Five of six texts are right. The date is
+not taken for a phone number, but `555-0100` is missed: the rule wants ten digits.
+**Say so:** every rule misses something. A real test needs many more texts.
 **Reset:** none; nothing is saved.
 
 ### 4.6.1 Evaluating agents with MLflow
@@ -91,7 +95,7 @@ Run the cell "Setup for 2.3 and 4.6.1" first. One cell: three built-in judges an
 **Reset:** none; each run adds an MLflow run.
 
 ### 4.6.4 Monitoring a live endpoint
-Run 3.4.3 first, then the cell "Setup for 4.6.4", and wait until its page under Serving says Ready. One cell sends five questions. The first
+Run 3.4.3 first, then the cell "Setup for 4.6.4", and wait until its page under Serving says Ready. One cell sends the same question five times. The first
 answer took about a minute, because the endpoint had stopped while nobody used it. Then in the pages:
 1. Open Serving, then the endpoint. Overview shows Availability, Requests, Latency and Errors; the tab Metrics has the charts.
    **This page shows the workspace address: hide it in a recording.**
