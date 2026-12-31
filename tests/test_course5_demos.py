@@ -143,3 +143,10 @@ def test_guide_covers_every_demo_and_says_it_was_not_run() -> None:
     assert "Not run on Databricks yet" in text
     for lesson in DEMOS:
         assert f"### {lesson} " in text, lesson
+
+
+def test_every_cell_reads_the_same_volume_without_an_extra_column() -> None:
+    """`read_files` adds `_rescued_data` to every table on Databricks; a direct Parquet read does not."""
+    text = NOTEBOOK.read_text()
+    assert "read_files" not in text
+    assert set(re.findall(r"parquet\.`(.*?)/\w+\.parquet`", text)) == {"/Volumes/main/default/soccer"}

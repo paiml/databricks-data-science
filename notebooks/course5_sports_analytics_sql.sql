@@ -7,11 +7,11 @@
 
 -- COMMAND ----------
 
-CREATE OR REPLACE TABLE Match AS SELECT * FROM read_files('/Volumes/main/default/soccer/Match.parquet');
-CREATE OR REPLACE TABLE Player AS SELECT * FROM read_files('/Volumes/main/default/soccer/Player.parquet');
-CREATE OR REPLACE TABLE Player_Attributes AS SELECT * FROM read_files('/Volumes/main/default/soccer/Player_Attributes.parquet');
-CREATE OR REPLACE TABLE Team AS SELECT * FROM read_files('/Volumes/main/default/soccer/Team.parquet');
-CREATE OR REPLACE TABLE League AS SELECT * FROM read_files('/Volumes/main/default/soccer/League.parquet');
+CREATE OR REPLACE TABLE Match AS SELECT * FROM parquet.`/Volumes/main/default/soccer/Match.parquet`;
+CREATE OR REPLACE TABLE Player AS SELECT * FROM parquet.`/Volumes/main/default/soccer/Player.parquet`;
+CREATE OR REPLACE TABLE Player_Attributes AS SELECT * FROM parquet.`/Volumes/main/default/soccer/Player_Attributes.parquet`;
+CREATE OR REPLACE TABLE Team AS SELECT * FROM parquet.`/Volumes/main/default/soccer/Team.parquet`;
+CREATE OR REPLACE TABLE League AS SELECT * FROM parquet.`/Volumes/main/default/soccer/League.parquet`;
 
 -- COMMAND ----------
 
