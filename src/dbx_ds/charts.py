@@ -64,8 +64,13 @@ def bar_chart(title: str, xlabel: str, ylabel: str, labels: Sequence[str], value
     return fig
 
 
-def box_chart(title: str, xlabel: str, boxes: Sequence[tuple[str, float, float, float, float, float]]) -> Figure:
-    """1.3.4: one lying box per row, first row on top, from (name, low, q1, median, q3, high)."""
+def box_chart(
+    title: str,
+    xlabel: str,
+    boxes: Sequence[tuple[str, float, float, float, float, float]],
+    outliers: Sequence[Sequence[float]] = (),
+) -> Figure:
+    """1.3.4: one lying box per row, first row on top, from (name, low, q1, median, q3, high), and a dot per outlier."""
     fig, ax = _figure(title, xlabel, "")
     names, lows, q1s, medians, q3s, highs = zip(*boxes, strict=True)
     rows = range(len(boxes))
@@ -74,6 +79,8 @@ def box_chart(title: str, xlabel: str, boxes: Sequence[tuple[str, float, float, 
         rows, [b - a for a, b in zip(q1s, q3s, strict=True)], left=q1s, height=0.6, color="white", edgecolor="black"
     )
     ax.plot(medians, rows, linestyle="", marker="|", markersize=12, markeredgewidth=2, color="C1")
+    dots = [(value, row) for row, values in enumerate(outliers) for value in values]
+    ax.plot([d[0] for d in dots], [d[1] for d in dots], linestyle="", marker=".", markersize=4, color="black")
     ax.set_yticks(rows, names)
     ax.invert_yaxis()
     fig.tight_layout()

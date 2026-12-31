@@ -29,17 +29,17 @@ print("hello")
 
 # MAGIC %sql
 # MAGIC -- 2.1.5 one table from one file
-# MAGIC CREATE OR REPLACE TABLE Match AS SELECT * FROM read_files('/Volumes/main/default/soccer/Match.parquet');
+# MAGIC CREATE OR REPLACE TABLE Match AS SELECT * FROM parquet.`/Volumes/main/default/soccer/Match.parquet`;
 
 # COMMAND ----------
 
 # MAGIC %sql
 # MAGIC -- 2.1.5 the other five
-# MAGIC CREATE OR REPLACE TABLE Country AS SELECT * FROM read_files('/Volumes/main/default/soccer/Country.parquet');
-# MAGIC CREATE OR REPLACE TABLE League AS SELECT * FROM read_files('/Volumes/main/default/soccer/League.parquet');
-# MAGIC CREATE OR REPLACE TABLE Player AS SELECT * FROM read_files('/Volumes/main/default/soccer/Player.parquet');
-# MAGIC CREATE OR REPLACE TABLE Player_Attributes AS SELECT * FROM read_files('/Volumes/main/default/soccer/Player_Attributes.parquet');
-# MAGIC CREATE OR REPLACE TABLE Team AS SELECT * FROM read_files('/Volumes/main/default/soccer/Team.parquet');
+# MAGIC CREATE OR REPLACE TABLE Country AS SELECT * FROM parquet.`/Volumes/main/default/soccer/Country.parquet`;
+# MAGIC CREATE OR REPLACE TABLE League AS SELECT * FROM parquet.`/Volumes/main/default/soccer/League.parquet`;
+# MAGIC CREATE OR REPLACE TABLE Player AS SELECT * FROM parquet.`/Volumes/main/default/soccer/Player.parquet`;
+# MAGIC CREATE OR REPLACE TABLE Player_Attributes AS SELECT * FROM parquet.`/Volumes/main/default/soccer/Player_Attributes.parquet`;
+# MAGIC CREATE OR REPLACE TABLE Team AS SELECT * FROM parquet.`/Volumes/main/default/soccer/Team.parquet`;
 
 # COMMAND ----------
 
@@ -131,12 +131,12 @@ print(last_season.count())
 
 # MAGIC %sql
 # MAGIC -- 3.1.3 build the six tables
-# MAGIC CREATE OR REPLACE TABLE Country AS SELECT * FROM read_files('/Volumes/main/default/soccer/Country.parquet');
-# MAGIC CREATE OR REPLACE TABLE League AS SELECT * FROM read_files('/Volumes/main/default/soccer/League.parquet');
-# MAGIC CREATE OR REPLACE TABLE Match AS SELECT * FROM read_files('/Volumes/main/default/soccer/Match.parquet');
-# MAGIC CREATE OR REPLACE TABLE Player AS SELECT * FROM read_files('/Volumes/main/default/soccer/Player.parquet');
-# MAGIC CREATE OR REPLACE TABLE Player_Attributes AS SELECT * FROM read_files('/Volumes/main/default/soccer/Player_Attributes.parquet');
-# MAGIC CREATE OR REPLACE TABLE Team AS SELECT * FROM read_files('/Volumes/main/default/soccer/Team.parquet');
+# MAGIC CREATE OR REPLACE TABLE Country AS SELECT * FROM parquet.`/Volumes/main/default/soccer/Country.parquet`;
+# MAGIC CREATE OR REPLACE TABLE League AS SELECT * FROM parquet.`/Volumes/main/default/soccer/League.parquet`;
+# MAGIC CREATE OR REPLACE TABLE Match AS SELECT * FROM parquet.`/Volumes/main/default/soccer/Match.parquet`;
+# MAGIC CREATE OR REPLACE TABLE Player AS SELECT * FROM parquet.`/Volumes/main/default/soccer/Player.parquet`;
+# MAGIC CREATE OR REPLACE TABLE Player_Attributes AS SELECT * FROM parquet.`/Volumes/main/default/soccer/Player_Attributes.parquet`;
+# MAGIC CREATE OR REPLACE TABLE Team AS SELECT * FROM parquet.`/Volumes/main/default/soccer/Team.parquet`;
 
 # COMMAND ----------
 

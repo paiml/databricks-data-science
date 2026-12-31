@@ -7,7 +7,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from dbx_ds import data, dbxapi, elo, nbcells, queries, report, simdata
+from dbx_ds import allleague, data, dbxapi, elo, nbcells, queries, report, simdata
 
 DEFAULT_RAW = Path("data/raw/database.sqlite")
 DEFAULT_PARQUET = Path("data/parquet")
@@ -106,7 +106,7 @@ def _cmd_mvp(args: argparse.Namespace) -> None:
             continue
         shown[row.season] = shown.get(row.season, 0) + 1
         label = "MVP" if row.is_mvp else "adj"
-        print(f"{row.season}  {label}  {row.player_name}  score {row.score:.2f}")
+        print(f"{row.season}  {label}  {row.player_name}  score {allleague.shown_score(row):.2f}")
 
 
 def _cmd_parity(args: argparse.Namespace) -> None:
@@ -114,6 +114,8 @@ def _cmd_parity(args: argparse.Namespace) -> None:
     con.execute("SET enable_progress_bar = false")  # it would print into the table
     rows = queries.parity(con)
     print("\n".join(report.table_lines(["table", "Python rows", "SQL rows", "different"], rows)))
+    if any(different for *_, different in rows):
+        raise SystemExit(1)
 
 
 def _cmd_notebook(args: argparse.Namespace) -> None:

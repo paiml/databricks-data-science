@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -125,7 +126,8 @@ def test_the_parity_cell_sees_a_planted_difference(con: duckdb.DuckDBPyConnectio
     con.execute("UPDATE py_elo SET rating = rating + 1 WHERE rowid = 0")
     con.execute("DELETE FROM py_players WHERE rowid = 0")
     con.execute("UPDATE py_players SET is_mvp = NOT is_mvp WHERE rowid = 1")
-    assert [row[2] for row in con.execute(check).fetchall()] == [1, 2]
+    con.execute("UPDATE py_players SET player_name = 'Someone Else' WHERE rowid = 2")
+    assert [row[2] for row in con.execute(check).fetchall()] == [1, 3]
     con.execute("ROLLBACK")
 
 
@@ -143,3 +145,68 @@ def test_guide_covers_every_demo_and_says_it_was_not_run() -> None:
     assert "Not run on Databricks yet" in text
     for lesson in DEMOS:
         assert f"### {lesson} " in text, lesson
+
+
+def test_every_cell_reads_the_same_volume_without_an_extra_column() -> None:
+    """`read_files` adds `_rescued_data` to every table on Databricks; a direct Parquet read does not."""
+    text = NOTEBOOK.read_text()
+    assert "read_files" not in text
+    assert set(re.findall(r"parquet\.`(.*?)/\w+\.parquet`", text)) == {"/Volumes/main/default/soccer"}
+
+
+def test_the_second_cell_says_whether_the_ratings_are_made_up() -> None:
+    cell = [c.source for c in nbcells.parse(NOTEBOOK.read_text()) if c.kind == "sql"][1]
+    con = data.connect(FIXTURE)
+    con.execute("CREATE TABLE ratings AS SELECT * FROM Player_Attributes")
+    query = cell.replace("FROM Player_Attributes", "FROM ratings")
+    assert (
+        con.execute(query).fetchall()
+        == [(data.ratings_note(con),)]
+        == [("Small sample: every player rating here is made up.",)]
+    )
+    con.execute("UPDATE ratings SET overall_rating = overall_rating + 1 WHERE id = (SELECT min(id) FROM ratings)")
+    assert con.execute(query).fetchall() == [("Player ratings: from the database.",)]
+
+
+def test_an_unplayed_match_is_not_counted() -> None:
+    (cell,) = [c.source for c in nbcells.parse(NOTEBOOK.read_text()) if c.lesson == "1.3.3"]
+    con = duckdb.connect()
+    con.execute("CREATE TABLE Match AS SELECT * FROM (VALUES (1, 0), (NULL, NULL)) t(home_team_goal, away_team_goal)")
+    assert con.execute(cell).fetchone() == (1, 0, 0, 100.0, 0.0, 0.0, 1.0, 0.0)
+
+
+def test_a_score_halfway_between_two_cents_rounds_up() -> None:
+    player = next(p for p in queries.python_mvp(data.connect(FIXTURE)))
+    assert allleague.shown_score(replace(player, score=86.225)) == 86.23
+    assert allleague.shown_score(replace(player, score=86.2249)) == 86.22
+
+
+@pytest.mark.parametrize(
+    "change",
+    ["overall_rating = overall_rating + 1", "appearances = appearances + 1", "win_share = win_share + 1"]
+    + ["score = score + 1", "score_rank = score_rank + 1", "rating_rank = rating_rank + 1"]
+    + ["is_mvp = NOT is_mvp", "is_adjacent = NOT is_adjacent", "player_name = 'Someone Else'"],
+)
+def test_the_parity_cell_compares_every_column(con: duckdb.DuckDBPyConnection, change: str) -> None:
+    (check,) = [c.source for c in nbcells.parse(NOTEBOOK.read_text()) if c.lesson == "3.1.3" and c.kind == "sql"]
+    con.execute("BEGIN")
+    con.execute(f"UPDATE py_players SET {change} WHERE rowid = 0")
+    assert [row[2] for row in con.execute(check).fetchall()] == [0, 1]
+    con.execute("ROLLBACK")
+
+
+def test_standings_rank_each_league_on_its_own(con: duckdb.DuckDBPyConnection) -> None:
+    """The sample has one league, so half of its teams move to a second one here."""
+    cell = next(c.source for c in nbcells.parse(NOTEBOOK.read_text()) if c.lesson == "1.3.5")
+    con.execute("BEGIN")
+    con.execute("UPDATE Match SET league_id = 2 WHERE home_team_api_id % 2 = 0")
+    con.execute("DELETE FROM Match WHERE home_team_api_id % 2 <> away_team_api_id % 2")
+    con.execute(cell)
+    ranks = con.execute(
+        "SELECT league_id, list(points_rank ORDER BY 1), list(elo_rank ORDER BY 1) FROM standings GROUP BY 1"
+    )
+    rows = ranks.fetchall()
+    con.execute("ROLLBACK")
+    assert len(rows) == 2
+    for _, points, elo_ranks in rows:
+        assert sorted(points) == sorted(elo_ranks) == list(range(1, len(points) + 1))

@@ -153,16 +153,16 @@ def _load_rows(
 ) -> None:
     """Create table `name` from the rows through a JSON-lines file: one bulk read, not one INSERT per row.
 
-    SQLite keeps 190.5 in an INTEGER column, so whole-number columns are read as DOUBLE and then cast.
+    SQLite keeps 190.5 in an INTEGER column; reading it as BIGINT rounds it and keeps large integers exact.
     """
-    read = ", ".join(f"'{c}': '{'DOUBLE' if t == 'BIGINT' else t}'" for c, t in columns.items())
-    cast = ", ".join(f'CAST("{c}" AS {t}) AS "{c}"' for c, t in columns.items())
+    types = ", ".join(f"'{c}': '{t}'" for c, t in columns.items())
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "rows.jsonl"
         with path.open("w", encoding="utf-8") as handle:
             handle.writelines(json.dumps(dict(zip(columns, row, strict=True))) + "\n" for row in rows)
-        source = f"read_json('{path}', format='newline_delimited', columns={{{read}}})"
-        target.execute(f'CREATE TABLE "{name}" AS SELECT {cast} FROM {source}')
+        # hive_partitioning is off: a folder called "id=7" on the way to the file would overwrite the id column.
+        options = f"format='newline_delimited', hive_partitioning=false, columns={{{types}}}"
+        target.execute(f'CREATE TABLE "{name}" AS SELECT * FROM read_json({_quote(str(path))}, {options})')
 
 
 def export_tables(db_path: Path, out_dir: Path, queries: dict[str, str]) -> list[Path]:
@@ -189,6 +189,14 @@ def write_notice(out_dir: Path) -> Path:
     path = out_dir / "NOTICE.txt"
     path.write_text(NOTICE)
     return path
+
+
+def ratings_note(con: duckdb.DuckDBPyConnection) -> str:
+    """One line for the top of a notebook: are the player ratings real, or the made-up ones of the small sample?"""
+    (real,) = con.execute(
+        f"SELECT count(*) FROM Player_Attributes WHERE overall_rating IS DISTINCT FROM {SYNTHETIC_RATING}"
+    ).fetchone()  # type: ignore[misc]
+    return "Player ratings: from the database." if real else "Small sample: every player rating here is made up."
 
 
 def connect(data_dir: Path) -> duckdb.DuckDBPyConnection:

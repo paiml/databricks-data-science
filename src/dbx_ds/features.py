@@ -141,6 +141,11 @@ def venue_goals(matches: list[MatchRow]) -> list[tuple[int, float | None, float 
     return out
 
 
+def no_venue_history(rows: list[tuple[int, float | None, float | None]]) -> int:
+    """1.3.3: matches in which at least one side has not played at that venue yet this season."""
+    return sum(None in row for row in rows)
+
+
 def blank_counts(feats: list[Features]) -> list[tuple[str, int]]:
     """3.1.3: how many matches have no history yet, per column and in total."""
     columns = [
@@ -154,7 +159,7 @@ def blank_counts(feats: list[Features]) -> list[tuple[str, int]]:
 
 
 def gap(a: float | None, b: float | None) -> float:
-    """a - b with a missing side counted as zero (a team with no history has no form edge)."""
+    """a - b with a missing side counted as zero points, so the other side keeps its whole value."""
     return (a or 0.0) - (b or 0.0)
 
 
