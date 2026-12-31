@@ -1,0 +1,151 @@
+== 1.1.5
+result     home_forecast  home_change  home_rating  away_rating
+---------  -------------  -----------  -----------  -----------
+home win   0.64           7.2          1507.2       1492.8
+draw       0.64           -2.8         1497.2       1502.8
+home loss  0.64           -12.8        1487.2       1512.8
+
+== 1.2.4
+team_long_name     rating
+-----------------  ------
+Chelsea            1640.8
+Manchester City    1606.6
+Arsenal            1603.7
+Manchester United  1578.3
+Tottenham Hotspur  1544.4
+
+== 1.3.2
+team_long_name     rating  team_seasons  teams
+-----------------  ------  ------------  -----
+Leicester City     1626.8  40            23
+Arsenal            1623.7  40            23
+Tottenham Hotspur  1602.7  40            23
+Manchester City    1597    40            23
+Manchester United  1592    40            23
+
+== 1.3.3
+home_wins  draws  away_wins  home_percent  draw_percent  away_percent  home_goals  away_goals
+---------  -----  ---------  ------------  ------------  ------------  ----------  ----------
+329        200    231        43.3          26.3          30.4          1.483       1.15
+
+== 1.3.5
+team_long_name     points  elo     points_rank  elo_rank
+-----------------  ------  ------  -----------  --------
+Leicester City     81      1626.8  1            1
+Arsenal            71      1623.7  2            2
+Tottenham Hotspur  70      1602.7  3            3
+Manchester City    66      1597    4            4
+Manchester United  66      1592    5            5
+
+name                    teams  rank_correlation
+----------------------  -----  ----------------
+England Premier League  20     0.97
+
+== 2.1.3
+player_name     overall_rating  win_share
+--------------  --------------  ---------
+Danny Simpson   88              73.3
+Shinji Okazaki  87              70.2
+Riyad Mahrez    85              71.3
+Danny Rose      86              66.7
+Fraser Forster  83              72.2
+
+== 2.1.5
+player_name     score  score_rank  rating_rank  qualified_players
+--------------  -----  ----------  -----------  -----------------
+Danny Simpson   83.6   1           11           322
+Shinji Okazaki  81.97  2           18           322
+Riyad Mahrez    80.89  3           37           322
+Danny Rose      80.2   4           25           322
+Fraser Forster  79.77  5           49           322
+
+== 2.2.2
+day         season
+----------  ---------
+2015-09-21  2015/2016
+2016-05-25  2015/2016
+
+season     qualified_players
+---------  -----------------
+2014/2015  327
+2015/2016  322
+
+== 2.2.4
+season     player_name    score
+---------  -------------  -----
+2014/2015  David Ospina   86.33
+2015/2016  Danny Simpson  83.6
+
+score_rank  player_name     score
+----------  --------------  -----
+1           Danny Simpson   83.6
+2           Shinji Okazaki  81.97
+3           Riyad Mahrez    80.89
+4           Danny Rose      80.2
+5           Fraser Forster  79.77
+6           Moussa Dembele  78.84
+7           Nacho Monreal   78.81
+8           N'Golo Kante    78.61
+9           Aaron Ramsey    78.48
+10          Dusan Tadic     78.31
+
+== 2.3.3
+player_name        score_rank  rating_rank  gap  starts
+-----------------  ----------  -----------  ---  ------
+N'Golo Kante       8           58           50   33
+Fraser Forster     5           49           44   18
+Moussa Dembele     6           49           43   27
+Riyad Mahrez       3           37           34   36
+David Silva        16          49           33   22
+Francis Coquelin   20          49           29   21
+Michael Carrick    15          37           22   22
+Danny Rose         4           25           21   24
+Fernandinho        17          37           20   31
+Wayne Rooney       18          37           19   27
+Nacho Monreal      7           25           18   36
+Shinji Okazaki     2           18           16   28
+Aaron Ramsey       9           25           16   29
+Christian Eriksen  12          25           13   33
+Shane Long         13          25           12   23
+
+== 2.3.4
+player_name        score  overall_rating  starts  win_share  rating_rank
+-----------------  -----  --------------  ------  ---------  -----------
+Shinji Okazaki     81.97  87              28      70.2       18
+Riyad Mahrez       80.89  85              36      71.3       37
+Danny Rose         80.2   86              24      66.7       25
+Fraser Forster     79.77  83              18      72.2       49
+Moussa Dembele     78.84  83              27      69.1       49
+Nacho Monreal      78.81  86              36      62         25
+N'Golo Kante       78.61  82              33      70.7       58
+Aaron Ramsey       78.48  86              29      60.9       25
+Christian Eriksen  78.08  86              33      59.6       25
+Shane Long         78.03  86              23      59.4       25
+Michael Carrick    77.23  85              22      59.1       37
+David Silva        77.19  83              22      63.6       49
+Fernandinho        76.92  85              31      58.1       37
+Wayne Rooney       76.91  85              27      58         37
+Francis Coquelin   76.2   83              21      60.3       49
+
+== 3.1.3
+Python rows: 40 and 649
+
+result   row_count  differing_rows  largest_difference
+-------  ---------  --------------  ------------------
+Elo      40         0               0
+Players  649        0               0
+
+== 3.1.4
+section       place  name               value   rating  starts  gap
+------------  -----  -----------------  ------  ------  ------  ---
+Elo, England  1      Leicester City     1626.8
+Elo, England  2      Arsenal            1623.7
+Elo, England  3      Tottenham Hotspur  1602.7
+Elo, England  4      Manchester City    1597
+Elo, England  5      Manchester United  1592
+MVP           1      Danny Simpson      83.6    88      30      10
+MVP-adjacent  1      N'Golo Kante       78.61   82      33      50
+MVP-adjacent  2      Fraser Forster     79.77   83      18      44
+MVP-adjacent  3      Moussa Dembele     78.84   83      27      43
+MVP-adjacent  4      Riyad Mahrez       80.89   85      36      34
+MVP-adjacent  5      David Silva        77.19   83      22      33

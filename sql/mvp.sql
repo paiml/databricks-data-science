@@ -14,8 +14,8 @@ attrs AS (
   SELECT
     player_api_id, id, date, overall_rating,
     CASE WHEN CAST(substr(date, 6, 2) AS INTEGER) >= p.season_start_month
-         THEN substr(date, 1, 4) || '/' || CAST(CAST(substr(date, 1, 4) AS INTEGER) + 1 AS VARCHAR)
-         ELSE CAST(CAST(substr(date, 1, 4) AS INTEGER) - 1 AS VARCHAR) || '/' || substr(date, 1, 4)
+         THEN substr(date, 1, 4) || '/' || CAST(CAST(substr(date, 1, 4) AS INTEGER) + 1 AS STRING)
+         ELSE CAST(CAST(substr(date, 1, 4) AS INTEGER) - 1 AS STRING) || '/' || substr(date, 1, 4)
     END AS season
   FROM Player_Attributes
   CROSS JOIN params p

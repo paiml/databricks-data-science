@@ -1,0 +1,77 @@
+# Course 5: run the demos on Databricks
+
+**Not run on Databricks yet.** The cells are checked on DuckDB: on the small sample in this repo, and on the full
+database. This line changes only after someone has followed this page in a real workspace.
+
+Notebook: `notebooks/course5_sports_analytics_sql.sql`. Works with Databricks Free Edition. It needs Databricks Runtime 17.0
+or later for `WITH RECURSIVE`. Attach serverless compute, not a SQL warehouse, because lesson 3.1.3 has a Python cell.
+
+## Before anything else: how long does the Elo take?
+
+**Run `docs/smoke/` first.** The Elo queries take one recursion step per match date: 203 for lesson 1.2.4 and 1,694 for
+lesson 1.3.2. On DuckDB the second takes about 15 seconds. On Databricks nobody has measured it, and on a local Apache Spark
+it was slow. If it does not finish in a few minutes, stop and report it. Lessons 1.3.5, 3.1.3 and 3.1.4 need its table.
+
+**The recursion limit.** Databricks stops a recursion after 100 steps. The queries say `MAX RECURSION LEVEL 2000`. It must be
+at least the number of steps. Databricks also stops a recursion at 1,000,000 rows; this one makes about 507,000.
+
+## Set up once
+
+1. Upload the Parquet files to a Volume (Course 1, lesson 2.1.5). If your catalog is not called `main`, change the paths in
+   the first cell and in lesson 3.1.3.
+2. Add this repo as a Git folder and open the notebook from there. Lesson 3.1.3 imports `src/dbx_ds`.
+3. Run the cells from top to bottom once. Three cells build tables that later cells read: 1.3.2 (`elo_table`),
+   1.3.5 (`standings`) and 2.1.3 (`player_table`).
+
+## Which numbers you will see
+
+| Data | Compare with |
+|---|---|
+| Full database | `expected/course5_full.txt` |
+| Small sample (`data/fixture/`) | `expected/course5_fixture.txt` |
+
+The recordings use the full database. **Ratings in the small sample are made up**: never present them as real players'
+ratings.
+
+Before any recording: the browser shows no email address, workspace address or token.
+
+## Demos
+
+### 1.1.5 A two-team example
+Forecast 0.64. Home win +7.2, draw -2.8, home loss -12.8.
+
+### 1.2.4 Replay a season
+The first season in the data. Manchester United 1656.4, Liverpool 1649.9.
+
+### 1.3.2 Run all leagues
+SL Benfica 1868.8. 1,481 team-seasons, 299 teams.
+
+### 1.3.3 Home advantage
+11,917 home wins, 6,596 draws, 7,466 away wins. 45.9, 25.4 and 28.7 percent.
+
+### 1.3.5 Check against standings
+Two cells. Leicester City is first on points and third on Elo. Rank correlation: England 0.958, Spain 0.923, Italy 0.962.
+
+### 2.1.3 Standardize by position
+The raw rating beside the win share. Nothing is adjusted for position.
+
+### 2.1.5 Rank the field
+Two ranks side by side. Lionel Messi 89.35. 3,003 players.
+
+### 2.2.2 Season windows
+Two cells: two dates in one season, then 2,199 players in the first season and 3,003 in the last.
+
+### 2.2.4 Top ten and a winner
+Two cells: the MVP of each season, then the top ten.
+
+### 2.3.3 Residuals as a signal
+Nine names, from Sami Khedira 145 to Arjen Robben -11.
+
+### 2.3.4 Shortlist the under-rated
+The same nine in score order. Matuidi and Marchisio are equal in every input.
+
+### 3.1.3 Check against Python
+Install `duckdb`, run the Python cell, then the SQL cell. 1,481 and 22,248 rows, 0 differing.
+
+### 3.1.4 Write the report
+England's top five by Elo, Lionel Messi 89.35, and five names with the biggest gap.

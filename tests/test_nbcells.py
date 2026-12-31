@@ -9,6 +9,35 @@ import pytest
 from dbx_ds import cli, nbcells
 from tests.conftest import FIXTURE
 
+SQL_NOTEBOOK = """-- Databricks notebook source
+-- MAGIC %md
+-- MAGIC # Title
+
+-- COMMAND ----------
+
+-- MAGIC %python
+-- MAGIC # 1.1.1 save rows as a table
+-- MAGIC spark.createDataFrame([(1, 2.5)], "n BIGINT, x DOUBLE").write.mode("overwrite").saveAsTable("t")
+
+-- COMMAND ----------
+
+-- 1.1.2 read them, all digits shown
+SELECT n, x * 1000.13 AS y FROM t;
+"""
+
+
+def test_a_sql_notebook_runs_with_a_python_cell(tmp_path: Path) -> None:
+    cells = nbcells.parse(SQL_NOTEBOOK)
+    assert [c.kind for c in cells] == ["md", "python", "sql"]
+    assert nbcells.run(cells, tmp_path).text().splitlines()[-1].split() == ["1", "2500.325"]
+
+
+def test_saving_a_table_any_other_way_is_refused(tmp_path: Path) -> None:
+    cell = nbcells.Cell("python", "1.1.1", "spark.createDataFrame([(1,)], 'n INT').write.mode('append')")
+    with pytest.raises(RuntimeError, match="mode 'append'"):
+        nbcells.run([cell], tmp_path)
+
+
 CREATE = "CREATE OR REPLACE TABLE Match AS SELECT * FROM read_files('/Volumes/main/default/soccer/Match.parquet');"
 
 NOTEBOOK = """# Databricks notebook source

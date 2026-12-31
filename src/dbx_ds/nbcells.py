@@ -20,7 +20,7 @@ from typing import Any
 
 import duckdb
 
-from dbx_ds import dbxapi, report
+from dbx_ds import dbxapi, report, sqldemo
 
 MAX_ROWS = 20
 MAX_COLUMNS = 8
@@ -73,23 +73,48 @@ class Frame:
         return [row(*values) for values in self._relation.fetchall()]
 
 
+class Writer:
+    """`createDataFrame(rows, schema).write.mode("overwrite").saveAsTable(name)`, and nothing more."""
+
+    def __init__(self, con: duckdb.DuckDBPyConnection, rows: list[tuple[Any, ...]], schema: str) -> None:
+        self._con, self._rows, self._schema = con, rows, schema
+
+    @property
+    def write(self) -> Writer:
+        return self
+
+    def mode(self, name: str) -> Writer:
+        if name != "overwrite":
+            raise ValueError(f"mode {name!r}")
+        return self
+
+    def saveAsTable(self, name: str) -> None:  # noqa: N802
+        self._con.execute(f"CREATE OR REPLACE TABLE {name} ({self._schema})")
+        marks = ", ".join("?" for _ in self._rows[0])
+        self._con.executemany(f"INSERT INTO {name} VALUES ({marks})", self._rows)
+
+
 class Spark:
     def __init__(self, con: duckdb.DuckDBPyConnection) -> None:
-        self._con = con
+        self.con = con
 
     def table(self, name: str) -> Frame:
-        return Frame(self._con.table(name))
+        return Frame(self.con.table(name))
+
+    def createDataFrame(self, rows: list[tuple[Any, ...]], schema: str) -> Writer:  # noqa: N802
+        return Writer(self.con, rows, schema)
 
 
 def parse(text: str) -> list[Cell]:
-    """Cells of a `# Databricks notebook source` Python file, with their lesson number."""
+    """Cells of a `Databricks notebook source` file, Python (`#`) or SQL (`--`), with their lesson number."""
+    mark, usual = ("--", "sql") if text.startswith("--") else ("#", "python")
     cells = []
-    for chunk in text.removeprefix("# Databricks notebook source\n").split("# COMMAND ----------"):
+    for chunk in text.removeprefix(f"{mark} Databricks notebook source\n").split(f"{mark} COMMAND ----------"):
         lines = chunk.strip().splitlines()
-        kind = "python"
-        if lines and lines[0].startswith("# MAGIC %"):
-            kind = lines[0].removeprefix("# MAGIC %").split()[0]
-            lines = [line.removeprefix("# MAGIC").removeprefix(" ") for line in lines[1:]]
+        kind = usual
+        if lines and lines[0].startswith(f"{mark} MAGIC %"):
+            kind = lines[0].removeprefix(f"{mark} MAGIC %").split()[0]
+            lines = [line.removeprefix(f"{mark} MAGIC").removeprefix(" ") for line in lines[1:]]
         match = _LESSON.match(lines[0]) if lines else None
         cells.append(Cell(kind, match.group(1) if match else "", "\n".join(lines)))
     return cells
@@ -98,14 +123,15 @@ def parse(text: str) -> list[Cell]:
 def _sql_output(con: duckdb.DuckDBPyConnection, source: str, data_dir: Path) -> str:
     """Run every statement; like Databricks, show the result of the last one."""
     shown = "(no rows to show)\n"
-    for stmt in dbxapi.split_statements(_VOLUME.sub(rf"read_parquet('{data_dir}/\1')", source)):
+    for stmt in dbxapi.split_statements(sqldemo.for_duckdb(_VOLUME.sub(rf"read_parquet('{data_dir}/\1')", source))):
         result = con.execute(stmt)
         shown = _table([d[0] for d in result.description], result.fetchall()) if _QUERY.match(stmt) else shown
     return shown
 
 
 def _table(columns: list[str], rows: list[tuple[Any, ...]]) -> str:
-    lines = report.table_lines(columns[:MAX_COLUMNS], [row[:MAX_COLUMNS] for row in rows[:MAX_ROWS]])
+    shown = [[f"{v:.10g}" if isinstance(v, float) else v for v in row[:MAX_COLUMNS]] for row in rows[:MAX_ROWS]]
+    lines = report.table_lines(columns[:MAX_COLUMNS], shown)
     lines += [f"... {len(columns) - MAX_COLUMNS} more columns"] * (len(columns) > MAX_COLUMNS)
     lines += [f"... {len(rows) - MAX_ROWS} more rows"] * (len(rows) > MAX_ROWS)
     return "\n".join(lines) + "\n"
@@ -134,6 +160,7 @@ def run(cells: list[Cell], data_dir: Path) -> Run:
     """Run the code cells in order, top to bottom, in one session. Setup cells (no lesson number) print nothing."""
     con = duckdb.connect()
     con.execute(_ROUND)
+    con.execute("SET enable_progress_bar = false")  # it would print into the output
     namespace: dict[str, Any] = {"spark": Spark(con)}
     runners: dict[str, Callable[[Cell], str]] = {
         "sql": lambda cell: _sql_output(con, cell.source, data_dir),

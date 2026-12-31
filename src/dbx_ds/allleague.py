@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import random
 from collections import Counter
 from collections.abc import Sequence
@@ -78,6 +79,11 @@ def with_club(a: Analysis, players: Field, season: str) -> list[tuple[mvp.Player
 Table = list[tuple[object, ...]]
 
 
+def shown_score(player: mvp.PlayerScore) -> float:
+    """The score with two decimals, halves up as Databricks SQL rounds: 86.225 is 86.23."""
+    return math.floor(player.score * 100 + 0.5 + 1e-9) / 100
+
+
 def example_table() -> Table:
     """1.1.5 as the cell shows it."""
     return [
@@ -123,7 +129,7 @@ def input_table(players: Field) -> Table:
 
 def rank_table(players: Field) -> Table:
     """2.1.5: the score and both ranks of each player."""
-    return [(p.player_name, round(p.score, 2), p.score_rank, p.rating_rank) for p in players]
+    return [(p.player_name, shown_score(p), p.score_rank, p.rating_rank) for p in players]
 
 
 def qualified_table(field: Field) -> Table:
@@ -138,7 +144,7 @@ def club_table(a: Analysis, players: Field, season: str) -> Table:
 
 def winners_table(field: Field) -> Table:
     """2.2.4: the MVP of every season."""
-    return [(p.season, p.player_name, round(p.score, 2)) for p in field if p.is_mvp]
+    return [(p.season, p.player_name, shown_score(p)) for p in field if p.is_mvp]
 
 
 def gap_table(players: Field) -> Table:
@@ -163,11 +169,11 @@ def report_lines(a: Analysis, league: int, season: str, n: int = 5) -> list[str]
         f"Elo table, {season}",
         *(f"{i}. {a.teams[team]}  {rating:.1f}" for i, (_, _, team, rating) in enumerate(table, start=1)),
         "",
-        f"MVP: {winner.player_name}, {season}, score {winner.score:.2f}",
+        f"MVP: {winner.player_name}, {season}, score {shown_score(winner):.2f}",
         f"rating {winner.overall_rating:.0f}, {winner.appearances} starts, win share {winner.win_share:.2f}",
         "",
         "MVP-adjacent, biggest gap first",
-        *(f"{p.player_name}: score {p.score:.2f}, rating {p.overall_rating:.0f}, gap {gap(p)}" for p in names),
+        *(f"{p.player_name}: score {shown_score(p):.2f}, rating {p.overall_rating:.0f}, gap {gap(p)}" for p in names),
         "",
         LIMITS,
     ]

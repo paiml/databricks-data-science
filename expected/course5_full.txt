@@ -1,0 +1,161 @@
+== 1.1.5
+result     home_forecast  home_change  home_rating  away_rating
+---------  -------------  -----------  -----------  -----------
+home win   0.64           7.2          1507.2       1492.8
+draw       0.64           -2.8         1497.2       1502.8
+home loss  0.64           -12.8        1487.2       1512.8
+
+== 1.2.4
+team_long_name     rating
+-----------------  ------
+Manchester United  1656.4
+Liverpool          1649.9
+Rangers            1645.7
+AZ                 1641.2
+FC Porto           1640.2
+
+== 1.3.2
+team_long_name       rating  team_seasons  teams
+-------------------  ------  ------------  -----
+SL Benfica           1868.8  1481          299
+FC Bayern Munich     1846.2  1481          299
+Juventus             1826.1  1481          299
+Real Madrid CF       1825.4  1481          299
+Paris Saint-Germain  1825.1  1481          299
+
+== 1.3.3
+home_wins  draws  away_wins  home_percent  draw_percent  away_percent  home_goals  away_goals
+---------  -----  ---------  ------------  ------------  ------------  ----------  ----------
+11917      6596   7466       45.9          25.4          28.7          1.545       1.161
+
+== 1.3.5
+team_long_name     points  elo     points_rank  elo_rank
+-----------------  ------  ------  -----------  --------
+Leicester City     81      1665.9  1            3
+Arsenal            71      1695.8  2            1
+Tottenham Hotspur  70      1663.8  3            4
+Manchester City    66      1679.5  4            2
+Manchester United  66      1657.6  5            5
+
+name                      teams  rank_correlation
+------------------------  -----  ----------------
+Belgium Jupiler League    16     0.888
+England Premier League    20     0.958
+France Ligue 1            20     0.913
+Germany 1. Bundesliga     18     0.903
+Italy Serie A             20     0.962
+Netherlands Eredivisie    18     0.913
+Poland Ekstraklasa        16     0.891
+Portugal Liga ZON Sagres  18     0.971
+Scotland Premier League   12     0.979
+Spain LIGA BBVA           20     0.923
+Switzerland Super League  10     0.891
+
+== 2.1.3
+player_name         overall_rating  win_share
+------------------  --------------  ---------
+Lionel Messi        94              78.5
+Manuel Neuer        90              86.3
+Zlatan Ibrahimovic  89              88.5
+Cristiano Ronaldo   93              77.8
+Thomas Mueller      86              91
+
+== 2.1.5
+player_name         score  score_rank  rating_rank  qualified_players
+------------------  -----  ----------  -----------  -----------------
+Lionel Messi        89.35  1           1            3003
+Manuel Neuer        88.88  2           3            3003
+Zlatan Ibrahimovic  88.85  3           6            3003
+Cristiano Ronaldo   88.43  4           2            3003
+Thomas Mueller      87.51  5           22           3003
+
+== 2.2.2
+day         season
+----------  ---------
+2015-09-21  2015/2016
+2016-05-25  2015/2016
+
+season     qualified_players
+---------  -----------------
+2008/2009  2199
+2009/2010  2726
+2010/2011  2786
+2011/2012  2868
+2012/2013  2909
+2013/2014  2719
+2014/2015  3038
+2015/2016  3003
+
+== 2.2.4
+season     player_name        score
+---------  -----------------  -----
+2008/2009  Lionel Messi       88.19
+2009/2010  Lionel Messi       88.67
+2010/2011  Carles Puyol       89.02
+2011/2012  Cristiano Ronaldo  91.43
+2012/2013  Lionel Messi       91.51
+2013/2014  Arjen Robben       90.1
+2014/2015  Lionel Messi       90.51
+2015/2016  Lionel Messi       89.35
+
+score_rank  player_name         score
+----------  ------------------  -----
+1           Lionel Messi        89.35
+2           Manuel Neuer        88.88
+3           Zlatan Ibrahimovic  88.85
+4           Cristiano Ronaldo   88.43
+5           Thomas Mueller      87.51
+6           Thiago Silva        87.46
+7           Robert Lewandowski  87.46
+8           Philipp Lahm        87.3
+9           Luis Suarez         87.29
+10          Mario Goetze        86.98
+
+== 2.3.3
+player_name        score_rank  rating_rank  gap  starts
+-----------------  ----------  -----------  ---  ------
+Sami Khedira       18          163          145  20
+Thiago Alcantara   14          76           62   16
+Douglas Costa      20          76           56   23
+Mario Goetze       10          53           43   11
+Blaise Matuidi     15          53           38   23
+Claudio Marchisio  16          53           37   23
+David Alaba        11          38           27   27
+Thomas Mueller     5           22           17   26
+Arjen Robben       17          6            -11  14
+
+== 2.3.4
+player_name        score  overall_rating  starts  win_share  rating_rank
+-----------------  -----  --------------  ------  ---------  -----------
+Thomas Mueller     87.51  86              26      91         22
+Mario Goetze       86.98  84              11      93.9       53
+David Alaba        86.91  85              27      91.4       38
+Thiago Alcantara   86.23  83              16      93.8       76
+Blaise Matuidi     86.19  84              23      91.3       53
+Claudio Marchisio  86.19  84              23      91.3       53
+Arjen Robben       85.87  89              14      78.6       6
+Sami Khedira       85.7   81              20      96.7       163
+Douglas Costa      85.49  83              23      91.3       76
+
+== 3.1.3
+Python rows: 1481 and 22248
+
+result   row_count  differing_rows  largest_difference
+-------  ---------  --------------  ------------------
+Elo      1481       0               0
+Players  22248      0               0
+
+== 3.1.4
+section       place  name               value   rating  starts  gap
+------------  -----  -----------------  ------  ------  ------  ---
+Elo, England  1      Arsenal            1695.8
+Elo, England  2      Manchester City    1679.5
+Elo, England  3      Leicester City     1665.9
+Elo, England  4      Tottenham Hotspur  1663.8
+Elo, England  5      Manchester United  1657.6
+MVP           1      Lionel Messi       89.35   94      31      0
+MVP-adjacent  1      Sami Khedira       85.7    81      20      145
+MVP-adjacent  2      Thiago Alcantara   86.23   83      16      62
+MVP-adjacent  3      Douglas Costa      85.49   83      23      56
+MVP-adjacent  4      Mario Goetze       86.98   84      11      43
+MVP-adjacent  5      Blaise Matuidi     86.19   84      23      38
