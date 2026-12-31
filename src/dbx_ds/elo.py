@@ -9,7 +9,7 @@ Ratings carry over from one season to the next.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
 INITIAL_RATING = 1500.0
@@ -46,18 +46,24 @@ def actual_home(home_goals: int, away_goals: int) -> float:
     return 0.0
 
 
-def season_ratings(results: Iterable[Result]) -> dict[tuple[str, int], float]:
-    """End-of-season rating for every (season, team) that played."""
+def replay(results: Iterable[Result]) -> Iterator[tuple[Result, float, float]]:
+    """Every match in order, with the home and away rating after it."""
     ratings: dict[int, float] = {}
-    out: dict[tuple[str, int], float] = {}
     for r in sorted(results, key=lambda m: (m.date, m.match_api_id)):
         home = ratings.get(r.home, INITIAL_RATING)
         away = ratings.get(r.away, INITIAL_RATING)
         delta = K_FACTOR * (actual_home(r.home_goals, r.away_goals) - expected_home(home, away))
         ratings[r.home] = home + delta
         ratings[r.away] = away - delta
-        out[(r.season, r.home)] = ratings[r.home]
-        out[(r.season, r.away)] = ratings[r.away]
+        yield r, ratings[r.home], ratings[r.away]
+
+
+def season_ratings(results: Iterable[Result]) -> dict[tuple[str, int], float]:
+    """End-of-season rating for every (season, team) that played."""
+    out: dict[tuple[str, int], float] = {}
+    for r, home, away in replay(results):
+        out[(r.season, r.home)] = home
+        out[(r.season, r.away)] = away
     return out
 
 
