@@ -75,6 +75,8 @@ def test_every_name_comes_from_setup_1_the_lesson_or_what_the_guide_says_to_run_
         orders = [text for text in said if text.strip().startswith("Run ") or " needs " in text]
         for first in NEEDS.get(lesson, []):
             assert any(first in text for text in orders), (lesson, first)
+            old, body = lesson in ("1.2.4", "2.3.9", "2.3.10"), guide()[lesson]
+            assert not old or f"Run {first} first" in body or f'Run the cell "{first}' in body, (lesson, first)
             made |= _names(source(first) or starting(first), ast.Store)
         assert _names(source(lesson), ast.Load) <= made, (lesson, _names(source(lesson), ast.Load) - made)
     for cell in CELLS:
@@ -124,6 +126,7 @@ def test_the_index_follows_the_table_and_the_search_finds_the_right_text(shop: d
     assert not question & set(shop["TEXTS"][0].lower().strip(".").split())  # found by meaning, not by a shared word
     assert 'query_text="Can I send a product back?"' in source("3.4.4")
     assert SHOWN["3.4.8"].endswith("5 rows before, 6 rows in the index now")
+    assert "VALUES ({before + 1}, " in source("3.4.8")  # a second run needs a new id
     assert 'option("delta.enableChangeDataFeed", "true")' in source("1.2.4")  # the index needs it
 
 
