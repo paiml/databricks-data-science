@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Course 5: DuckDB runs the two recursive Elo queries (1.2.4 and 1.3.2) inside the notebook and saves the ratings as Databricks tables. Databricks itself had not finished one season after 8 minutes 40 seconds.
 - Fix: the install line of lesson 3.1.3 in the Course 5 notebook sits in a Python cell; Databricks read it as SQL and stopped. The run guides of courses 1 to 5 now carry the results from Databricks Free Edition.
 - Scaffold, ODbL fixture, Elo and MVP in Python and SQL with a parity test, five course notebooks, CI gate.
 - Fix: `sql/elo_dbx.sql` and the Course 5 `elo_sides` view replay a date on which a team plays twice one match per step in `match_api_id` order, as `elo.py` does (`tests/test_same_day.py`).

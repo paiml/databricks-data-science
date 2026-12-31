@@ -72,20 +72,34 @@ def test_full_output_carries_the_numbers_of_the_lessons() -> None:
             assert number in sections[lesson], (lesson, number)
 
 
+def bare(text: str) -> str:
+    """One line of SQL, without comments, the closing semicolon, or the clause DuckDB does not have."""
+    lines = "\n".join(map(sqldemo.strip_comments, text.splitlines()))
+    return sqldemo.for_duckdb(sqldemo.normalise(lines)).rstrip(";").strip()
+
+
+def elo_query(name: str) -> str:
+    """The text a notebook cell gives to DuckDB."""
+    (cell,) = [c.source for c in nbcells.parse(NOTEBOOK.read_text()) if f'{name} = """' in c.source]
+    assert f"duck.execute({name})" in cell
+    return bare(cell.split('"""')[1])
+
+
 def test_notebook_carries_the_two_queries_of_the_repo() -> None:
-    flat = sqldemo.normalise("\n".join(map(sqldemo.strip_comments, NOTEBOOK.read_text().splitlines())))
-    for name in ("elo_dbx.sql", "mvp.sql"):
-        text = "\n".join(map(sqldemo.strip_comments, (REPO / "sql" / name).read_text().splitlines()))
-        assert sqldemo.normalise(text).rstrip(";") in flat, name
+    assert elo_query("every_season") == bare((REPO / "sql" / "elo_dbx.sql").read_text())
+    assert bare((REPO / "sql" / "mvp.sql").read_text()) in bare(NOTEBOOK.read_text())
+
+
+def test_databricks_itself_runs_no_recursion() -> None:
+    """One season took more than 8 minutes there."""
+    assert not [c.lesson for c in nbcells.parse(NOTEBOOK.read_text()) if c.kind == "sql" and "RECURSIVE" in c.source]
 
 
 def test_first_season_replay_is_the_repo_query_with_one_filter() -> None:
-    text = "\n".join(map(sqldemo.strip_comments, NOTEBOOK.read_text().splitlines()))
-    first = sqldemo.normalise(text.split("CREATE OR REPLACE TABLE first_season AS", 1)[1].split(";", 1)[0])
-    elo_sql = "\n".join(map(sqldemo.strip_comments, (REPO / "sql" / "elo_dbx.sql").read_text().splitlines()))
+    first = elo_query("one_season")
     only = " AND season = (SELECT min(season) FROM Match)"
     assert first.count(only) == 1
-    assert first.replace(only, "") == sqldemo.normalise(elo_sql).rstrip(";").strip()
+    assert first.replace(only, "") == elo_query("every_season")
 
 
 def test_tables_equal_python(con: duckdb.DuckDBPyConnection) -> None:

@@ -13,7 +13,7 @@ import pytest
 from dbx_ds import sqldemo
 from tests.conftest import REPO
 
-SOURCES = ["sql/elo_dbx.sql", "sql/c5_views.sql", "notebooks/course5_sports_analytics_sql.sql"]
+SOURCES = ["sql/elo_dbx.sql", "sql/c5_views.sql"]  # the Course 5 notebook gives its recursion to DuckDB
 FULL_REPLAY_STEPS = 1694  # max(day) of elo_sides on the full database
 
 
@@ -46,11 +46,8 @@ def test_for_duckdb_removes_the_recursion_clause_and_nothing_else() -> None:
 def test_only_the_view_of_many_parameter_pairs_passes_the_row_limit() -> None:
     """One pair is about 507,000 rows on the full database. Two pass Spark's limit of 1,000,000 for a recursion."""
     assert "SELECT day, pid, team, rating FROM state LIMIT ALL;" in (REPO / "sql/c5_views.sql").read_text()
-    for name in ("sql/elo_dbx.sql", "notebooks/course5_sports_analytics_sql.sql"):
-        text = (REPO / name).read_text()
-        pairs = re.findall(r"params\(pid, .*?\) AS \(\n  VALUES \((.*)\)\n\)", text)
-        assert len(pairs) == text.count("WITH RECURSIVE\n")
-        assert all(pair.count("(") == pair.count("CAST(") for pair in pairs)
+    (pair,) = re.findall(r"params\(pid, .*?\) AS \(\n  VALUES \((.*)\)\n\)", (REPO / "sql/elo_dbx.sql").read_text())
+    assert pair.count("(") == pair.count("CAST(")
 
 
 @pytest.mark.parametrize("name", ["sql/elo_dbx.sql", "sql/c5_views.sql", "notebooks/course5_sports_analytics_sql.sql"])
