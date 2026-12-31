@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
 import duckdb
@@ -56,7 +57,7 @@ def test_full_output_carries_the_numbers_of_the_lessons() -> None:
         "2.3.4": ["7.041", "2.187", "-0.6533", "1.77", "-1.3"],
     }.items():
         for number in numbers:
-            assert number in sections[lesson], (lesson, number)
+            assert re.search(rf"(?<![\d.-]){re.escape(number)}(?![\d.-])", sections[lesson]), (lesson, number)
 
 
 def test_mean_moves_and_median_does_not() -> None:
@@ -83,6 +84,26 @@ def test_body_units_are_possible(con: duckdb.DuckDBPyConnection) -> None:
 def test_box_is_five_numbers_and_the_points_past_the_whiskers() -> None:
     box = course2.box("x", [1.0, 2.0, 3.0, 4.0, 5.0, 100.0])
     assert (box.low, box.q1, box.median, box.q3, box.high, box.outliers) == (1.0, 2.25, 3.5, 4.75, 5.0, [100.0])
+    assert (
+        course2.box("x", [-90.0, 2.0, 3.0, 4.0, 5.0]).low,
+        course2.box("x", [-90.0, 2.0, 3.0, 4.0, 5.0]).outliers,
+    ) == (
+        2.0,
+        [-90.0],
+    )
+
+
+def test_a_league_box_holds_only_the_players_who_started_there() -> None:
+    con = duckdb.connect()
+    con.execute("CREATE TABLE League AS SELECT * FROM (VALUES (1, 'A'), (2, 'B')) t(id, name)")
+    slots = [f"{side}_player_{i}" for side in ("home", "away") for i in range(1, 12)]
+    con.execute(f"CREATE TABLE Match (league_id BIGINT, {', '.join(f'{s} BIGINT' for s in slots)})")
+    con.execute("INSERT INTO Match (league_id, home_player_1, away_player_11) VALUES (1, 10, 11), (2, 12, NULL)")
+    con.execute(
+        "CREATE TABLE Player_Attributes AS SELECT * FROM (VALUES (10, 60), (11, 70), (12, 90), (13, 40)) "
+        "t(player_api_id, overall_rating)"
+    )
+    assert [(b.name, b.median) for b in course2.rating_boxes(con)] == [("all ratings", 65.0), ("A", 65.0), ("B", 90.0)]
 
 
 def test_boxes_start_with_all_ratings_then_one_per_league(con: duckdb.DuckDBPyConnection) -> None:

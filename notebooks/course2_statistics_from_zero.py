@@ -109,7 +109,7 @@ boxes = course2.rating_boxes(con)
 rows = [(b.name, b.low, b.q1, b.median, b.q3, b.high) for b in boxes]
 print("\n".join(report.table_lines(["ratings of", "low", "25th", "median", "75th", "high"], rows)))
 print("ratings past the whiskers:", *(int(v) for v in boxes[0].outliers))
-charts.show(charts.box_chart("Player ratings by league", "rating", rows))
+charts.show(charts.box_chart("Player ratings by league", "rating", rows, [b.outliers for b in boxes]))
 
 # COMMAND ----------
 
