@@ -90,7 +90,7 @@ def residual_spread(players: list[PlayerRow], fit: RatingFit) -> dict[str, float
     """2.2.4: spread of actual - predicted rating."""
     resid = models.residuals(fit.coefs, [p.inputs for p in players], [p.rating for p in players])
     return {
-        "mean": stats.mean(resid),
+        "mean": round(stats.mean(resid), 9) + 0.0,
         "sd": stats.stdev(resid),
         "min": min(resid),
         "max": max(resid),

@@ -123,6 +123,12 @@ def test_verdict_states_the_gain_and_the_typical_error(feats: list[features.Feat
     assert verdict["typical error, points"] == pytest.approx(50 / math.sqrt(result.n_test))
 
 
+def test_no_expected_output_holds_rounding_noise() -> None:
+    """A number like 8.73e-16 is noise and differs from one machine to the next."""
+    for path in sorted((REPO / "expected").glob("*.txt")):
+        assert "e-1" not in path.read_text(), path.name
+
+
 def test_blank_counts_match_the_rows(feats: list[features.Features]) -> None:
     blanks = dict(features.blank_counts(feats))
     assert blanks["home form"] == sum(f.home_form is None for f in feats) > 0
