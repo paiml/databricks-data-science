@@ -18,6 +18,13 @@ DEMOS = ["1.1.1", "2.2.2", "2.5.2", "3.2.2", "3.2.3", "3.2.4", "3.3.1"]
 DEMOS += ["3.4.2", "3.4.3", "3.4.4", "4.2.1", "4.3.1"]
 PAGE_ONLY = {"3.2.4"}  # clicks in the MLflow pages, no cell
 IN_CELLS = [lesson for lesson in DEMOS if lesson not in PAGE_ONLY]
+FIRST = {  # lesson: what must run before it, as the guide says
+    "3.4.2": ["Setup for 3.4"],
+    "3.4.3": ["Setup for 3.4", "3.4.2"],
+    "3.4.4": ["Setup for 3.4", "3.4.2", "3.4.3"],
+    "4.2.1": ["3.3.1"],
+    "4.3.1": ["4.2.1"],
+}
 CELLS = nbcells.parse(NOTEBOOK.read_text())
 SHOWN = nbcells.sections((REPO / "expected" / "course10_databricks.txt").read_text())
 
@@ -106,12 +113,15 @@ def test_the_pipeline_learns_on_300_customers_and_is_judged_on_the_other_100() -
     assert 'fitted.transform(people.where("id >= 300")).where("prediction = churned")' in text
 
 
-def test_every_name_comes_from_setup_1_or_the_lesson_itself() -> None:
+def test_every_name_comes_from_setup_1_the_lesson_or_what_runs_before_it() -> None:
     """No test runs these cells, so a misspelt name must be found here."""
     (setup,) = [cell.source for cell in CELLS if cell.source.startswith("# Setup 1")]
     known = {"spark", "display", "dbutils", *dir(builtins)} | _names(setup, ast.Store)
     for lesson in dict.fromkeys(cell.lesson for cell in CELLS if cell.lesson):
         made = known | _names(source(lesson), ast.Store)
+        for first in FIRST.get(lesson, []):
+            assert first in guide()[lesson].partition("**Check:**")[0], lesson
+            made |= _names("\n".join(c.source for c in CELLS if first in (c.lesson, c.source[2:15])), ast.Store)
         assert _names(source(lesson), ast.Load) <= made, (lesson, _names(source(lesson), ast.Load) - made)
 
 
