@@ -52,8 +52,8 @@ match    home side scores at home  away side concedes away
 1987605  1                         0.8
 1987606  0.8                       1.6
 1987600  1.2                       1.4
-averages of up to five earlier matches there
-matches with no history at the venue: 40
+averages of up to five earlier matches there this season
+matches where a side is new to the venue this season: 40
 
 == 1.3.4
 home rest days  matches  home win rate
