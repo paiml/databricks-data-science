@@ -61,7 +61,7 @@ Two cells. The SQL cell answers 2, the Python cell prints `hello`.
 
 ### 2.1.5 Upload files and create tables
 
-1. Catalog, `main`, `default`, Create, Volume. Name it `soccer`.
+1. Catalog, `workspace` (or `main`), `default`, Create, Volume. Name it `soccer`.
 2. Upload the six files: Country, League, Match, Player, Player_Attributes, Team (`.parquet`).
 3. Run the two 2.1.5 cells.
 4. Refresh the catalog.

@@ -1,8 +1,9 @@
 # Course 5: run the demos on Databricks
 
 **Run on Databricks Free Edition on 31 December 2026**, by the author, with the full database. The catalog there is called
-`workspace`, not `main`. Every lesson gave the numbers in the expected file, **except that the two recursive Elo cells, 1.2.4 and
-1.3.2, are too slow there as written**: see below. Their tables were built another way for that run.
+`workspace`, not `main`. The lessons gave the numbers in the expected file, **but not with the two recursive Elo cells, 1.2.4 and
+1.3.2, which are too slow there**: see below. For that run a different Databricks SQL query, not in this repo yet, built their
+tables. So the 0 differing Elo rows of 3.1.3 compare Python with that query.
 
 Notebook: `notebooks/course5_sports_analytics_sql.sql`. Works with Databricks Free Edition. It needs Databricks Runtime 17.0
 or later for `WITH RECURSIVE`. Attach serverless compute, not a SQL warehouse, because lesson 3.1.3 has a Python cell.
@@ -10,9 +11,11 @@ or later for `WITH RECURSIVE`. Attach serverless compute, not a SQL warehouse, b
 ## Before anything else: how long does the Elo take?
 
 **Too long on Databricks.** The Elo queries take one recursion step per match date: 203 for lesson 1.2.4 and 1,694 for
-lesson 1.3.2. On Free Edition the first had not finished after 8 minutes and 40 seconds and was stopped; the second was not tried.
+lesson 1.3.2. On Free Edition the first, run as check 7 of `docs/smoke/`, had not finished after 8 minutes and 40 seconds and was stopped.
+The second has more than eight times the steps and was not tried.
 The same two queries on DuckDB, inside a Python cell of a Databricks notebook, took 0.2 and 7.1 seconds with the same ratings.
-Which way the lesson shows is not decided yet. Lessons 1.3.5, 3.1.3 and 3.1.4 need the table of 1.3.2.
+Which way the lesson shows is not decided yet. **Until then, skip 1.2.4 and 1.3.2 on Databricks, and also 1.3.5, 3.1.3 and
+3.1.4, which need the table of 1.3.2.**
 
 **The recursion limit.** Databricks stops a recursion after 100 steps. The queries say `MAX RECURSION LEVEL 2000`. It must be
 at least the number of steps. Databricks also stops a recursion at 1,000,000 rows; this one makes about 507,000.
@@ -24,9 +27,10 @@ at least the number of steps. Databricks also stops a recursion at 1,000,000 row
 2. Add this repo as a Git folder and open the notebook from there. Lesson 3.1.3 imports `src/dbx_ds`.
 3. Add a new cell at the top with a schema of your own: `CREATE SCHEMA IF NOT EXISTS soccer_course5; USE soccer_course5;`. The
    cell after it replaces any table called `Match`, `Player`, `Player_Attributes`, `Team` or `League` in the current schema.
-   **`USE` lasts for one session.** Run that cell again each time you come back.
+   **`USE` lasts for one session.** Run that cell again each time you come back. The
+   install in lesson 3.1.3 kept it when we tried.
    `SELECT current_schema()` shows where you are.
-4. Run the cells from top to bottom once. Three cells build tables that later cells read: 1.3.2 (`elo_table`),
+4. Run the cells from top to bottom once, without the ones named above. Three cells build tables that later cells read: 1.3.2 (`elo_table`),
    1.3.5 (`standings`) and 2.1.3 (`player_table`).
 
 ## Which numbers you will see

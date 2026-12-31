@@ -5,7 +5,8 @@
 -- on which some team does is replayed one match per step in match_api_id order (tests/test_same_day.py checks it).
 -- Spark refuses window functions and aggregates over the recursive table, so each step joins the table to itself for the
 -- opponent's rating. MAX RECURSION LEVEL is Databricks and Spark syntax (the default stops at 100 steps); DuckDB has no
--- such clause, so the local runs drop it (sqldemo.for_duckdb). Same result on DuckDB and Apache Spark; NOT yet run on Databricks.
+-- such clause, so the local runs drop it (sqldemo.for_duckdb). Same result on DuckDB and Apache Spark; on Databricks one
+-- season had not finished after 8 minutes 40 seconds (docs/course5/).
 -- Keep params at one (k_factor, home_advantage) pair here: on the full database one pair is about 507,000 rows, and Spark stops a
 -- recursion at 1,000,000. The view elo_state in sql/c5_views.sql takes many pairs, because it ends in LIMIT ALL.
 WITH RECURSIVE

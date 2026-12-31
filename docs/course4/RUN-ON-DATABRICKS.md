@@ -1,7 +1,7 @@
 # Course 4: run the demos on Databricks
 
-**Run on Databricks Free Edition on 31 December 2026**, by the author, with the full database: every cell ran, and every lesson
-gave the numbers in the expected file. The catalog there is called `workspace`, not `main`. The tests check the cells on DuckDB.
+**Run on Databricks Free Edition on 31 December 2026**, by the author, with the full database: every cell ran, and every notebook
+lesson gave the numbers in the expected file. Lessons 1.2.5 and 3.1.3 are terminal commands and were not run there. The catalog there is called `workspace`, not `main`. The tests check the cells on DuckDB.
 
 Notebook: `notebooks/course4_sports_analytics_python.py`. Works with Databricks Free Edition. The first cell installs `duckdb`,
 so the notebook needs internet access to the Python package index.

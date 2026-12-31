@@ -217,4 +217,5 @@ def test_the_install_line_of_a_sql_notebook_sits_in_a_python_cell() -> None:
     text = NOTEBOOK.read_text()
     assert "\n-- MAGIC %python\n-- MAGIC %pip install duckdb\n" in text
     assert text.count("%pip") == 1
-    assert [c.kind for c in nbcells.parse(text) if "%pip" in c.source] == ["pip"]
+    # the local runner skips this cell, so it must hold nothing else
+    assert [(c.kind, c.source) for c in nbcells.parse(text) if "%pip" in c.source] == [("pip", "%pip install duckdb")]
