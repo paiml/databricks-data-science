@@ -9,7 +9,7 @@ import pytest
 from dbx_ds import cli, nbcells
 from tests.conftest import FIXTURE
 
-CREATE = "CREATE OR REPLACE TABLE Match AS SELECT * FROM read_files('/Volumes/main/default/soccer/Match.parquet');"
+CREATE = "CREATE OR REPLACE TABLE Match AS SELECT * FROM parquet.`/Volumes/main/default/soccer/Match.parquet`;"
 
 NOTEBOOK = """# Databricks notebook source
 # MAGIC %md
@@ -19,7 +19,7 @@ NOTEBOOK = """# Databricks notebook source
 
 # MAGIC %sql
 # MAGIC -- 1.1.1 two statements, the last one shows
-# MAGIC CREATE OR REPLACE TABLE Match AS SELECT * FROM read_files('/Volumes/main/default/soccer/Match.parquet');
+# MAGIC CREATE OR REPLACE TABLE Match AS SELECT * FROM parquet.`/Volumes/main/default/soccer/Match.parquet`;
 # MAGIC SELECT 2 AS b;
 
 # COMMAND ----------
@@ -32,7 +32,7 @@ print(n)
 
 # MAGIC %sql
 # MAGIC -- 1.1.2 a table from a Volume file
-# MAGIC CREATE OR REPLACE TABLE League AS SELECT * FROM read_files('/Volumes/main/default/soccer/League.parquet');
+# MAGIC CREATE OR REPLACE TABLE League AS SELECT * FROM parquet.`/Volumes/main/default/soccer/League.parquet`;
 
 # COMMAND ----------
 
@@ -89,3 +89,33 @@ def test_cli_prints_the_run(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
     path.write_text(NOTEBOOK)
     assert cli.main(["notebook", str(path), "--data-dir", str(FIXTURE)]) == 0
     assert capsys.readouterr().out.startswith("== 1.1.1\n")
+
+
+def sql(body: str, data_dir: Path = FIXTURE) -> str:
+    return nbcells.run(nbcells.parse(f"# MAGIC %sql\n# MAGIC -- 1.1.1\n# MAGIC {body}"), data_dir).text()
+
+
+def test_sql_on_the_magic_line_is_run_too() -> None:
+    cells = nbcells.parse("# MAGIC %sql SELECT * FROM no_such_table\n# MAGIC -- 1.1.1\n")
+    with pytest.raises(RuntimeError, match="no_such_table"):
+        nbcells.run(cells, FIXTURE)
+
+
+@pytest.mark.parametrize("query", ["VALUES (7), (8)", "(SELECT 7) UNION ALL (SELECT 8)", "FROM range(7, 9)"])
+def test_every_kind_of_query_shows_its_rows(query: str) -> None:
+    assert sql(query).splitlines()[-2:] == ["7", "8"]
+
+
+def test_the_last_statement_decides_what_is_shown() -> None:
+    assert sql("SELECT 7; CREATE TABLE t AS SELECT 8") == "== 1.1.1\n(no rows to show)\n"
+
+
+def test_round_takes_one_argument_too() -> None:
+    assert sql("SELECT round(2.5) AS r").splitlines()[-1] == "3"
+
+
+def test_a_folder_name_may_hold_a_quote_or_a_backslash(tmp_path: Path) -> None:
+    folder = tmp_path / "o'brien \\1"
+    folder.symlink_to(FIXTURE.resolve(), target_is_directory=True)
+    query = "SELECT count(*) AS n FROM parquet.`/Volumes/main/default/soccer/League.parquet`"
+    assert sql(query, folder).splitlines()[-1] == "1"
