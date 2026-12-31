@@ -13,7 +13,9 @@ from dbx_ds import nbcells
 REPO = Path(__file__).parent.parent
 NOTEBOOK = REPO / "notebooks" / "course10_ml_associate.py"
 GUIDE = REPO / "docs" / "course10" / "RUN-ON-DATABRICKS.md"
-DEMOS = ["1.1.1", "2.2.2", "2.5.2"]
+DEMOS = ["1.1.1", "2.2.2", "2.5.2", "3.2.2", "3.2.3", "3.2.4", "3.3.1"]
+PAGE_ONLY = {"3.2.4"}  # clicks in the MLflow pages, no cell
+IN_CELLS = [lesson for lesson in DEMOS if lesson not in PAGE_ONLY]
 CELLS = nbcells.parse(NOTEBOOK.read_text())
 SHOWN = nbcells.sections((REPO / "expected" / "course10_databricks.txt").read_text())
 
@@ -39,8 +41,8 @@ def people() -> list[tuple[Any, ...]]:
 
 
 def test_every_lesson_has_cells_output_and_a_guide_entry_in_the_same_order() -> None:
-    assert list(dict.fromkeys(cell.lesson for cell in CELLS if cell.lesson)) == DEMOS
-    assert list(SHOWN) == ["setup", *DEMOS]
+    assert list(dict.fromkeys(cell.lesson for cell in CELLS if cell.lesson)) == IN_CELLS
+    assert list(SHOWN) == ["setup", *IN_CELLS]
     assert list(guide()) == DEMOS
     for lesson, body in guide().items():
         assert "**Check:**" in body and "**Reset:**" in body, lesson
@@ -90,7 +92,23 @@ def test_the_study_tells_optuna_every_trial() -> None:
         ("1.1.1", "mean 28.43 months and 48.14 spend", "mean     28.43   48.14"),
         ("2.2.2", "78 of 100 right", "78 of 100 right"),
         ("2.5.2", "accuracy 0.857", "'max_depth': 3, 'criterion': 'entropy'} 0.857"),
+        ("3.2.2", "14 settings, `max_depth` 3", "14 settings, max_depth = 3"),
+        ("3.2.3", "tree 0.88, line 0.82", "tree 0.88\nline 0.82"),
+        ("3.3.1", "workspace.ml_exam_demo.churn version 1 READY", "workspace.ml_exam_demo.churn version 1 READY"),
     ],
 )
 def test_the_guide_promises_what_was_shown(lesson: str, said: str, shown: str) -> None:
     assert said in guide()[lesson] and shown in SHOWN[lesson]
+
+
+def test_the_page_demo_shows_the_same_two_accuracies() -> None:
+    page = guide()["3.2.4"]
+    for line in SHOWN["3.2.3"].splitlines():
+        name, accuracy = line.split()
+        assert f"{accuracy} for `{name}`" in page
+
+
+def test_models_learn_on_300_customers_and_are_judged_on_the_other_100() -> None:
+    text = source("3.2.2")
+    assert "model.fit(X[:300], y[:300])" in text and "model.score(X[300:], y[300:])" in text
+    assert "tree.fit" not in source("3.3.1") and ".fit(X[:300], y[:300])" in source("3.3.1")
