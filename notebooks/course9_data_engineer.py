@@ -1,17 +1,17 @@
 # Databricks notebook source
 # MAGIC %md
 # MAGIC # Data Engineer Associate: demos
-# MAGIC Small made-up data, written by the notebook itself. The first cell deletes and remakes the schema
+# MAGIC Small made-up data, written by the notebook itself. The first code cell deletes and remakes the schema
 # MAGIC `de_exam_demo`, so running it again is the reset for every lesson. If your catalog is not `workspace`,
-# MAGIC replace that name in the paths.
+# MAGIC replace that name everywhere.
 
 # COMMAND ----------
 
 # Setup, Databricks only: start from an empty schema and volume
-spark.sql("DROP SCHEMA IF EXISTS de_exam_demo CASCADE")
-spark.sql("CREATE SCHEMA de_exam_demo")
-spark.sql("CREATE VOLUME de_exam_demo.raw")
-spark.sql("USE SCHEMA de_exam_demo")
+spark.sql("DROP SCHEMA IF EXISTS workspace.de_exam_demo CASCADE")
+spark.sql("CREATE SCHEMA workspace.de_exam_demo")
+spark.sql("CREATE VOLUME workspace.de_exam_demo.raw")
+spark.sql("USE workspace.de_exam_demo")
 
 # COMMAND ----------
 
@@ -132,8 +132,8 @@ frame.write.mode("overwrite").text(f"{RAW}/nested")
 # MAGIC %sql
 # MAGIC -- 1.2.7 one row for each item
 # MAGIC SELECT order_id, customer.name, item.sku, item.qty
-# MAGIC FROM read_files('/Volumes/workspace/de_exam_demo/raw/nested', format => 'json')
-# MAGIC LATERAL VIEW explode(items) AS item
+# MAGIC FROM read_files('/Volumes/workspace/de_exam_demo/raw/nested', format => 'json'),
+# MAGIC      LATERAL explode(items) AS t(item)
 # MAGIC ORDER BY order_id, item.sku;
 
 # COMMAND ----------

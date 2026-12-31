@@ -46,7 +46,17 @@ def test_copy_into_runs_the_same_statement_three_times() -> None:
 
 def test_only_the_demo_schema_is_dropped() -> None:
     drops = re.findall(r"DROP \w+ (?:IF EXISTS )?(\S+)", NOTEBOOK.read_text())
-    assert drops == ["de_exam_demo"]
+    assert drops == ["workspace.de_exam_demo"]
+
+
+def test_setup_names_the_catalog_and_the_guide_names_the_right_cells() -> None:
+    text = NOTEBOOK.read_text()
+    assert not re.findall(r"(?<!workspace\.)(?<!/workspace/)(?<!`)\bde_exam_demo\b", text)
+    code = [cell for cell in CELLS if cell.kind == "python"]
+    assert "DROP SCHEMA" in code[0].source and "RAW =" in code[1].source and "def write_orders" in code[1].source
+    guide = GUIDE.read_text()
+    assert "Run the first code cell" in guide and "Run the second code cell" in guide
+    assert "first two cells" not in guide
 
 
 def test_expected_output_shows_two_orders_as_three_items() -> None:
