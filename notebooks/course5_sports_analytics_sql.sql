@@ -186,7 +186,7 @@ state(day, pid, team, rating) MAX RECURSION LEVEL 2000 AS (
   JOIN state o ON o.day = s.day AND o.pid = s.pid AND o.team = c.opponent
   JOIN elo_params p ON p.pid = s.pid
 )
-SELECT day, pid, team, rating FROM state;
+SELECT day, pid, team, rating FROM state LIMIT ALL;
 
 -- COMMAND ----------
 
@@ -228,8 +228,8 @@ attrs AS (
   SELECT
     player_api_id, id, date, overall_rating,
     CASE WHEN CAST(substr(date, 6, 2) AS INTEGER) >= 8
-         THEN substr(date, 1, 4) || '/' || CAST(CAST(substr(date, 1, 4) AS INTEGER) + 1 AS VARCHAR)
-         ELSE CAST(CAST(substr(date, 1, 4) AS INTEGER) - 1 AS VARCHAR) || '/' || substr(date, 1, 4)
+         THEN substr(date, 1, 4) || '/' || CAST(CAST(substr(date, 1, 4) AS INTEGER) + 1 AS STRING)
+         ELSE CAST(CAST(substr(date, 1, 4) AS INTEGER) - 1 AS STRING) || '/' || substr(date, 1, 4)
     END AS season
   FROM Player_Attributes
   WHERE overall_rating IS NOT NULL AND date IS NOT NULL

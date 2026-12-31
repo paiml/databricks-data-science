@@ -28,9 +28,7 @@ def _cells() -> dict[str, str]:
 
 
 def _local(sql: str, folder: Path) -> str:
-    return sqldemo.for_duckdb(
-        re.sub(r"read_files\('/Volumes/[^']*/(\w+\.parquet)'\)", rf"read_parquet('{folder}/\1')", sql)
-    )
+    return sqldemo.for_duckdb(re.sub(r"parquet\.`/Volumes/[^`]*/(\w+\.parquet)`", rf"read_parquet('{folder}/\1')", sql))
 
 
 def test_every_check_runs_and_only_the_last_one_fails() -> None:
@@ -39,8 +37,11 @@ def test_every_check_runs_and_only_the_last_one_fails() -> None:
     cells = _cells()
     assert list(cells) == [str(n) for n in range(1, len(cells) + 1)]
     *good, bad = cells.values()
-    for sql in good:
-        con.execute(_local(sql, FIXTURE)).fetchall()
+    shown = {number: con.execute(_local(sql, FIXTURE)).fetchall() for number, sql in zip(cells, good, strict=False)}
+    assert (
+        shown["1"][0][1] == "smoke_test"
+    )  # a schema of its own: the reader's tables called Match or Team stay as they are
+    assert shown["4"] == [(760, con.execute("SELECT count(DISTINCT date) FROM Match").fetchone()[0], 33)]  # type: ignore[index]
     with pytest.raises(duckdb.Error, match="negative goals"):
         con.execute(bad).fetchall()
 
@@ -58,3 +59,13 @@ def test_the_full_replay_check_equals_python() -> None:
     con.execute(_local(sql, FIXTURE))
     rows = con.execute("SELECT season, team_api_id, rating FROM smoke_elo ORDER BY season, team_api_id").fetchall()
     assert rows == queries.python_elo(con)
+
+
+def test_the_one_season_check_equals_python() -> None:
+    """The fixture has no 2008/2009, so the same query runs on the first season it has."""
+    con = data.connect(FIXTURE)
+    first = queries.python_elo(con)[0][0]
+    sql = next(s for s in _cells().values() if "WITH RECURSIVE" in s).replace("2008/2009", first)
+    con.execute(_local(sql, FIXTURE))
+    rows = con.execute("SELECT season, team_api_id, rating FROM smoke_elo_season ORDER BY team_api_id").fetchall()
+    assert rows == [row for row in queries.python_elo(con) if row[0] == first] != []
