@@ -38,8 +38,16 @@ def test_report_show_truncates(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def _stable(row: tuple[object, ...]) -> str:
-    """Row text with floats cut to 9 places: a parallel sum may differ in the last bits between runs."""
-    return repr(tuple(round(v, 9) if isinstance(v, float) else v for v in row))
+    """Row text with floats cut to 9 places: a parallel sum may differ in the last bits between runs.
+    Adding 0.0 turns -0.0 into 0.0: a sum near zero can land on either side."""
+    return repr(tuple(round(v, 9) + 0.0 if isinstance(v, float) else v for v in row))
+
+
+def test_stable_treats_minus_zero_as_zero_and_nothing_else() -> None:
+    assert _stable((-0.0, True)) == _stable((0.0, True))
+    assert _stable((-1e-12,)) == _stable((0.0,))
+    assert _stable((0.1,)) != _stable((-0.1,))
+    assert _stable((0,)) != _stable((0.0,))
 
 
 STANDALONE = ["demo_elo.sql", "demo_mvp.sql", "demo_course1.sql", "demo_stats.sql", "demo_features.sql"]

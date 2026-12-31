@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sqlite3
 from pathlib import Path
 
 import duckdb
@@ -138,3 +139,21 @@ def test_fixture_ratings_are_synthetic_and_deterministic(tiny_sqlite: Path, tmp_
         assert rating <= potential <= rating + 8
         assert 30 <= finishing <= 90 and 30 <= speed <= 90 and 35 <= reactions <= 90
     assert "SYNTHETIC" in data.NOTICE
+
+
+def test_export_keeps_nulls_text_and_the_rounding_of_half_centimetres(tmp_path: Path) -> None:
+    """190.5 cm sits in an INTEGER column of the source: it exports as 190, and text comes through as it is."""
+    db_path = tmp_path / "odd.sqlite"
+    db = sqlite3.connect(db_path)
+    db.execute("CREATE TABLE Player (id INTEGER, name TEXT, height INTEGER, share NUMERIC)")
+    names = ['O"Neil, J', "line\nbreak", "\\N", "", "Gündoğan", None]
+    db.executemany("INSERT INTO Player VALUES (?, ?, ?, ?)", [(i, n, 190.5, 0.1) for i, n in enumerate(names)])
+    db.execute("INSERT INTO Player VALUES (99, 'none', NULL, NULL)")
+    db.commit()
+    db.close()
+    (path,) = data.export_tables(db_path, tmp_path / "out", {"Player": "SELECT * FROM Player"})
+    rows = duckdb.connect().execute(f"SELECT * FROM '{path}' ORDER BY id").fetchall()
+    assert [r[1] for r in rows[:-1]] == names
+    assert {r[2] for r in rows[:-1]} == {190}
+    assert rows[-1] == (99, "none", None, None)
+    assert [p.name for p in (tmp_path / "out").iterdir()] == ["Player.parquet"]
