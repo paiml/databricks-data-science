@@ -94,6 +94,7 @@ def test_only_the_demo_schema_is_used_and_dropped() -> None:
 def test_no_cell_shows_who_runs_it() -> None:
     text = NOTEBOOK.read_text()
     assert not re.search(r"current_user|/Users/", text)
+    assert set(re.findall(r"@([\w.]+\.com)", text)) <= {"example.com"}
     assert set(re.findall(r"\w@([\w-]+(?:\.[\w-]+)+)", text)) <= {"example.com"}
     assert not re.search(r"cloud\.databricks|https?://", text)
 

@@ -88,7 +88,8 @@ a prompt version, add a text and sync the index.
 Two cells, plain Python: mask an address and a phone number, then try the mask on six texts
 and compare with the result we want.
 **Check:** `[EMAIL]` and `[PHONE]` replace the private parts and the order number stays. Five of six texts are right (`True`). The date is
-not taken for a phone number, but `555-0100` is missed: the rule wants ten digits.
+not taken for a phone number, but `555-0100` is missed: the rule wants ten digits with a space,
+dot or hyphen between the groups.
 **Say so:** every rule misses something. A real test needs many more texts.
 **Reset:** none; nothing is saved.
 
