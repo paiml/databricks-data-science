@@ -1,6 +1,7 @@
 """Machine Learning demos: every lesson has its cells, a check and a reset, and the numbers it promises."""
 
 import ast
+import builtins
 import re
 import statistics
 from pathlib import Path
@@ -69,12 +70,16 @@ def test_the_summary_follows_from_the_data(people: list[tuple[Any, ...]]) -> Non
     assert SHOWN["setup"] == f"{len(people)} customers, {sum(row[4] for row in people)} left"
     full, short = SHOWN["1.1.1"].split("\n\n")
     table = {line.split()[0]: line.split()[1:] for line in full.splitlines()}
-    for column, place in ((1, 1), (2, 2), (4, 4)):
+    assert (table["min"][3], table["max"][3]) == ("basic", "plus") == tuple(sorted({row[3] for row in people}))
+    for column in (0, 1, 2, 4):
+        place = column
         values = [row[column] for row in people]
         assert float(table["mean"][place]) == pytest.approx(statistics.fmean(values))
         assert float(table["stddev"][place]) == pytest.approx(statistics.stdev(values))
         assert (float(table["min"][place]), float(table["max"][place])) == (min(values), max(values))
-        assert float(table["50%"][place]) == sorted(values)[199]
+        assert [float(table[part][place]) for part in ("25%", "50%", "75%")] == [
+            sorted(values)[i] for i in (99, 199, 299)
+        ]
     for line in short.splitlines()[2:]:
         name, *numbers = line.split()
         assert numbers == table[name][1:3]
@@ -83,13 +88,52 @@ def test_the_summary_follows_from_the_data(people: list[tuple[Any, ...]]) -> Non
 def test_the_study_tells_optuna_every_trial() -> None:
     text = source("2.5.2")
     assert "for _ in range(3)" in text and "for _ in range(4)" in text
+    assert "study.tell(row.trial, row.accuracy)" in text
     assert SHOWN["2.5.2"].startswith("12 trials")
+
+
+def test_each_trial_gets_a_spark_task_of_its_own() -> None:
+    """`repartition(4)` can put three of four rows in one task; a range on the trial number cannot."""
+    text = source("2.5.2")
+    assert '.repartitionByRange(4, "trial")' in text and ".repartition(" not in text
+    assert SHOWN["2.5.2"].endswith("Spark tasks in each round: [4, 4, 4]")
+
+
+def test_the_pipeline_learns_on_300_customers_and_is_judged_on_the_other_100() -> None:
+    text = source("2.2.2")
+    assert 'pipeline.fit(people.where("id < 300"))' in text
+    assert 'fitted.transform(people.where("id >= 300")).where("prediction = churned")' in text
+
+
+def test_every_name_comes_from_setup_1_or_the_lesson_itself() -> None:
+    """No test runs these cells, so a misspelt name must be found here."""
+    (setup,) = [cell.source for cell in CELLS if cell.source.startswith("# Setup 1")]
+    known = {"spark", "display", "dbutils", *dir(builtins)} | _names(setup, ast.Store)
+    for lesson in dict.fromkeys(cell.lesson for cell in CELLS if cell.lesson):
+        made = known | _names(source(lesson), ast.Store)
+        assert _names(source(lesson), ast.Load) <= made, (lesson, _names(source(lesson), ast.Load) - made)
+
+
+def _names(text: str, kind: type) -> set[str]:
+    nodes = list(ast.walk(ast.parse(text)))
+    found = {n.id for n in nodes if isinstance(n, ast.Name) and isinstance(n.ctx, kind)}
+    if kind is ast.Store:
+        found |= {
+            (a.asname or a.name).split(".")[0]
+            for n in nodes
+            if isinstance(n, ast.Import | ast.ImportFrom)
+            for a in n.names
+        }
+        found |= {n.name for n in nodes if isinstance(n, ast.FunctionDef | ast.ClassDef)}
+        found |= {n.arg for n in nodes if isinstance(n, ast.arg)}
+    return found
 
 
 @pytest.mark.parametrize(
     ("lesson", "said", "shown"),
     [
         ("1.1.1", "mean 28.43 months and 48.14 spend", "mean     28.43   48.14"),
+        ("setup", "124 of 400 left (mean 0.31)", "400 customers, 124 left"),
         ("2.2.2", "78 of 100 right", "78 of 100 right"),
         ("2.5.2", "accuracy 0.857", "'max_depth': 3, 'criterion': 'entropy'} 0.857"),
         ("3.2.2", "14 settings, `max_depth` 3", "14 settings, max_depth = 3"),
@@ -98,7 +142,7 @@ def test_the_study_tells_optuna_every_trial() -> None:
     ],
 )
 def test_the_guide_promises_what_was_shown(lesson: str, said: str, shown: str) -> None:
-    assert said in guide()[lesson] and shown in SHOWN[lesson]
+    assert said in guide()["1.1.1" if lesson == "setup" else lesson] and shown in SHOWN[lesson]
 
 
 def test_the_page_demo_shows_the_same_two_accuracies() -> None:

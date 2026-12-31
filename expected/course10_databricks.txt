@@ -29,6 +29,7 @@ LogisticRegressionModel
 
 == 2.5.2
 12 trials, best {'max_depth': 3, 'criterion': 'entropy'} 0.857
+Spark tasks in each round: [4, 4, 4]
 
 == 3.2.2
 14 settings, max_depth = 3
