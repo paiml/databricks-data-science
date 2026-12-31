@@ -162,8 +162,8 @@ def test_the_screen_says_how_a_blank_and_the_baseline_count(feats: list[features
     assert "train up to 2014/2015, test on the seasons after it" in small["3.1.2"]
 
 
-def test_guide_covers_every_demo_and_says_it_was_not_run() -> None:
+def test_guide_covers_every_demo_and_says_where_it_ran() -> None:
     text = GUIDE.read_text()
-    assert "Not run on Databricks yet" in text
+    assert "Run on Databricks Free Edition on 31 December 2026" in text
     for lesson in DEMOS:
         assert f"### {lesson} " in text, lesson

@@ -1,16 +1,18 @@
 # Course 5: run the demos on Databricks
 
-**Not run on Databricks yet.** The cells are checked on DuckDB: on the small sample in this repo, and on the full
-database. This line changes only after someone has followed this page in a real workspace.
+**Run on Databricks Free Edition on 31 December 2026**, by the author, with the full database. The catalog there is called
+`workspace`, not `main`. Every lesson gave the numbers in the expected file, **except that the two recursive Elo cells, 1.2.4 and
+1.3.2, are too slow there as written**: see below. Their tables were built another way for that run.
 
 Notebook: `notebooks/course5_sports_analytics_sql.sql`. Works with Databricks Free Edition. It needs Databricks Runtime 17.0
 or later for `WITH RECURSIVE`. Attach serverless compute, not a SQL warehouse, because lesson 3.1.3 has a Python cell.
 
 ## Before anything else: how long does the Elo take?
 
-**Run `docs/smoke/` first.** The Elo queries take one recursion step per match date: 203 for lesson 1.2.4 and 1,694 for
-lesson 1.3.2. On DuckDB the second takes about 15 seconds. On Databricks nobody has measured it, and on a local Apache Spark
-it was slow. If it does not finish in a few minutes, stop and report it. Lessons 1.3.5, 3.1.3 and 3.1.4 need its table.
+**Too long on Databricks.** The Elo queries take one recursion step per match date: 203 for lesson 1.2.4 and 1,694 for
+lesson 1.3.2. On Free Edition the first had not finished after 8 minutes and 40 seconds and was stopped; the second was not tried.
+The same two queries on DuckDB, inside a Python cell of a Databricks notebook, took 0.2 and 7.1 seconds with the same ratings.
+Which way the lesson shows is not decided yet. Lessons 1.3.5, 3.1.3 and 3.1.4 need the table of 1.3.2.
 
 **The recursion limit.** Databricks stops a recursion after 100 steps. The queries say `MAX RECURSION LEVEL 2000`. It must be
 at least the number of steps. Databricks also stops a recursion at 1,000,000 rows; this one makes about 507,000.
@@ -22,7 +24,7 @@ at least the number of steps. Databricks also stops a recursion at 1,000,000 row
 2. Add this repo as a Git folder and open the notebook from there. Lesson 3.1.3 imports `src/dbx_ds`.
 3. Add a new cell at the top with a schema of your own: `CREATE SCHEMA IF NOT EXISTS soccer_course5; USE soccer_course5;`. The
    cell after it replaces any table called `Match`, `Player`, `Player_Attributes`, `Team` or `League` in the current schema.
-   **`USE` lasts for one session.** Run that cell again each time you come back, and after `%pip install` in lesson 3.1.3.
+   **`USE` lasts for one session.** Run that cell again each time you come back.
    `SELECT current_schema()` shows where you are.
 4. Run the cells from top to bottom once. Three cells build tables that later cells read: 1.3.2 (`elo_table`),
    1.3.5 (`standings`) and 2.1.3 (`player_table`).

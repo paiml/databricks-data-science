@@ -382,6 +382,7 @@ FROM player_table WHERE season = '2015/2016' AND is_adjacent ORDER BY score_rank
 
 -- COMMAND ----------
 
+-- MAGIC %python
 -- MAGIC %pip install duckdb
 
 -- COMMAND ----------

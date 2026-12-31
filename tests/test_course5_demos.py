@@ -140,9 +140,9 @@ def test_python_and_sql_courses_show_the_same_scores() -> None:
         assert score.rstrip("0") in sql, score
 
 
-def test_guide_covers_every_demo_and_says_it_was_not_run() -> None:
+def test_guide_covers_every_demo_and_says_where_it_ran() -> None:
     text = GUIDE.read_text()
-    assert "Not run on Databricks yet" in text
+    assert "Run on Databricks Free Edition on 31 December 2026" in text
     for lesson in DEMOS:
         assert f"### {lesson} " in text, lesson
 
@@ -210,3 +210,11 @@ def test_standings_rank_each_league_on_its_own(con: duckdb.DuckDBPyConnection) -
     assert len(rows) == 2
     for _, points, elo_ranks in rows:
         assert sorted(points) == sorted(elo_ranks) == list(range(1, len(points) + 1))
+
+
+def test_the_install_line_of_a_sql_notebook_sits_in_a_python_cell() -> None:
+    """Databricks reads a bare `%pip` cell of a SQL notebook as SQL and stops with a syntax error."""
+    text = NOTEBOOK.read_text()
+    assert "\n-- MAGIC %python\n-- MAGIC %pip install duckdb\n" in text
+    assert text.count("%pip") == 1
+    assert [c.kind for c in nbcells.parse(text) if "%pip" in c.source] == ["pip"]

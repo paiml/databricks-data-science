@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fix: the install line of lesson 3.1.3 in the Course 5 notebook sits in a Python cell; Databricks read it as SQL and stopped. The run guides of courses 1 to 5 now carry the results from Databricks Free Edition.
 - Scaffold, ODbL fixture, Elo and MVP in Python and SQL with a parity test, five course notebooks, CI gate.
 - Fix: `sql/elo_dbx.sql` and the Course 5 `elo_sides` view replay a date on which a team plays twice one match per step in `match_api_id` order, as `elo.py` does (`tests/test_same_day.py`).
 - Course 1 uses the new lesson numbers and is a native Databricks notebook (`%sql` cells and `spark.table`, nothing to install). `dbx-ds notebook` runs it on local data; expected output is in `expected/`, the run guide in `docs/course1/`.
