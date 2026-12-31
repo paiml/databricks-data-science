@@ -88,7 +88,7 @@ def test_the_summary_follows_from_the_data(people: list[tuple[Any, ...]]) -> Non
 def test_the_study_tells_optuna_every_trial() -> None:
     text = source("2.5.2")
     assert "for _ in range(3)" in text and "for _ in range(4)" in text
-    assert "study.tell(row.trial, row.accuracy)" in text
+    assert "study.tell(row.trial, row.accuracy)" in text and "n_startup_trials=4" in text
     assert SHOWN["2.5.2"].startswith("12 trials")
 
 
@@ -112,6 +112,9 @@ def test_every_name_comes_from_setup_1_or_the_lesson_itself() -> None:
     for lesson in dict.fromkeys(cell.lesson for cell in CELLS if cell.lesson):
         made = known | _names(source(lesson), ast.Store)
         assert _names(source(lesson), ast.Load) <= made, (lesson, _names(source(lesson), ast.Load) - made)
+    for cell in CELLS:
+        if cell.kind == "python" and not cell.lesson:
+            assert _names(cell.source, ast.Load) <= known | _names(cell.source, ast.Store), cell.source
 
 
 def _names(text: str, kind: type) -> set[str]:
