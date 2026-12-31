@@ -1,8 +1,8 @@
 # Databricks notebook source
 # MAGIC %md
 # MAGIC # Machine Learning Associate: demos
-# MAGIC Made-up customers, written by the notebook itself. The setup cell deletes and remakes the schema `ml_exam_demo`,
-# MAGIC with its tables and models, so running it again is the reset. If your catalog is not `workspace`, replace
+# MAGIC Made-up customers, written by the notebook itself. Setup 2 deletes and remakes the schema `ml_exam_demo`
+# MAGIC and everything in it, so running it again is the reset. If your catalog is not `workspace`, replace
 # MAGIC that name everywhere. Every cell needs Databricks.
 
 # COMMAND ----------
@@ -92,6 +92,7 @@ points, labels = X.values.tolist(), y.tolist()
 
 
 def score(frames):
+    from pyspark import TaskContext
     from sklearn.model_selection import cross_val_score
     from sklearn.tree import DecisionTreeClassifier
 
@@ -101,6 +102,7 @@ def score(frames):
             for d, c in zip(frame["max_depth"], frame["criterion"], strict=True)
         ]
         frame["accuracy"] = [cross_val_score(tree, points, labels, cv=3).mean() for tree in trees]
+        frame["task"] = TaskContext.get().partitionId()
         yield frame
 
 
@@ -110,15 +112,19 @@ def score(frames):
 import optuna
 
 optuna.logging.set_verbosity(optuna.logging.WARNING)
-study = optuna.create_study(direction="maximize", sampler=optuna.samplers.TPESampler(seed=0))
+study = optuna.create_study(direction="maximize", sampler=optuna.samplers.TPESampler(n_startup_trials=4, seed=0))
 columns = "trial INT, max_depth INT, criterion STRING"
+tasks = []
 for _ in range(3):
     asked = [study.ask() for _ in range(4)]
     choices = [
         (t.number, t.suggest_int("max_depth", 1, 6), t.suggest_categorical("criterion", ["gini", "entropy"]))
         for t in asked
     ]
-    spread = spark.createDataFrame(choices, columns).repartition(4)
-    for row in sorted(spread.mapInPandas(score, columns + ", accuracy DOUBLE").collect()):
+    spread = spark.createDataFrame(choices, columns).repartitionByRange(4, "trial")
+    done = sorted(spread.mapInPandas(score, columns + ", accuracy DOUBLE, task INT").collect())
+    for row in done:
         study.tell(row.trial, row.accuracy)
+    tasks.append(len({row.task for row in done}))
 print(len(study.trials), "trials, best", study.best_params, round(study.best_value, 3))
+print("Spark tasks in each round:", tasks)
