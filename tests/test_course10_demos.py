@@ -1,0 +1,96 @@
+"""Machine Learning demos: every lesson has its cells, a check and a reset, and the numbers it promises."""
+
+import ast
+import re
+import statistics
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from dbx_ds import nbcells
+
+REPO = Path(__file__).parent.parent
+NOTEBOOK = REPO / "notebooks" / "course10_ml_associate.py"
+GUIDE = REPO / "docs" / "course10" / "RUN-ON-DATABRICKS.md"
+DEMOS = ["1.1.1", "2.2.2", "2.5.2"]
+CELLS = nbcells.parse(NOTEBOOK.read_text())
+SHOWN = nbcells.sections((REPO / "expected" / "course10_databricks.txt").read_text())
+
+
+def source(lesson: str) -> str:
+    return "\n".join(cell.source for cell in CELLS if cell.lesson == lesson)
+
+
+def guide() -> dict[str, str]:
+    parts = re.split(r"^### (\S+) .*$", GUIDE.read_text(), flags=re.M)[1:]
+    return dict(zip(parts[::2], parts[1::2], strict=True))
+
+
+@pytest.fixture(scope="module")
+def people() -> list[tuple[Any, ...]]:
+    """The customers, made by the notebook's own function."""
+    (setup,) = [cell.source for cell in CELLS if "def customers" in cell.source]
+    (function,) = [n for n in ast.parse(setup).body if isinstance(n, ast.FunctionDef)]
+    names: dict[str, Any] = {}
+    exec("import random\n" + ast.unparse(function), names)  # noqa: S102
+    rows: list[tuple[Any, ...]] = names["customers"]()
+    return rows
+
+
+def test_every_lesson_has_cells_output_and_a_guide_entry_in_the_same_order() -> None:
+    assert list(dict.fromkeys(cell.lesson for cell in CELLS if cell.lesson)) == DEMOS
+    assert list(SHOWN) == ["setup", *DEMOS]
+    assert list(guide()) == DEMOS
+    for lesson, body in guide().items():
+        assert "**Check:**" in body and "**Reset:**" in body, lesson
+
+
+def test_python_cells_parse() -> None:
+    code = [cell for cell in CELLS if cell.kind == "python"]
+    assert len(code) > len(DEMOS)
+    for cell in code:
+        ast.parse(cell.source)
+
+
+def test_only_the_demo_schema_is_used_and_dropped() -> None:
+    text = "\n".join(cell.source for cell in CELLS)
+    assert set(re.findall(r"\bworkspace\.(\w+)", text)) == {"ml_exam_demo"}
+    assert re.findall(r"DROP \w+ (?:IF EXISTS )?(\S+)", text) == ["{SCHEMA}"]
+
+
+def test_no_cell_shows_who_runs_it() -> None:
+    assert not re.search(r"current_user|/Users/|@\w+\.\w+", NOTEBOOK.read_text())
+
+
+def test_the_summary_follows_from_the_data(people: list[tuple[Any, ...]]) -> None:
+    assert SHOWN["setup"] == f"{len(people)} customers, {sum(row[4] for row in people)} left"
+    full, short = SHOWN["1.1.1"].split("\n\n")
+    table = {line.split()[0]: line.split()[1:] for line in full.splitlines()}
+    for column, place in ((1, 1), (2, 2), (4, 4)):
+        values = [row[column] for row in people]
+        assert float(table["mean"][place]) == pytest.approx(statistics.fmean(values))
+        assert float(table["stddev"][place]) == pytest.approx(statistics.stdev(values))
+        assert (float(table["min"][place]), float(table["max"][place])) == (min(values), max(values))
+        assert float(table["50%"][place]) == sorted(values)[199]
+    for line in short.splitlines()[2:]:
+        name, *numbers = line.split()
+        assert numbers == table[name][1:3]
+
+
+def test_the_study_tells_optuna_every_trial() -> None:
+    text = source("2.5.2")
+    assert "for _ in range(3)" in text and "for _ in range(4)" in text
+    assert SHOWN["2.5.2"].startswith("12 trials")
+
+
+@pytest.mark.parametrize(
+    ("lesson", "said", "shown"),
+    [
+        ("1.1.1", "mean 28.43 months and 48.14 spend", "mean     28.43   48.14"),
+        ("2.2.2", "78 of 100 right", "78 of 100 right"),
+        ("2.5.2", "accuracy 0.857", "'max_depth': 3, 'criterion': 'entropy'} 0.857"),
+    ],
+)
+def test_the_guide_promises_what_was_shown(lesson: str, said: str, shown: str) -> None:
+    assert said in guide()[lesson] and shown in SHOWN[lesson]
