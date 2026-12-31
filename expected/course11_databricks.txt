@@ -56,3 +56,17 @@ workspace__genai_exam_demo__chunks_index
 production is version 1 | Answer in one sentence. Use only: {{fact}}
 5 rows before
 6 rows after
+
+== 3.5.1
+I am [EMAIL], call [PHONE] about order 1234.
+caught 2 of 2
+wrongly changed 0 of 2
+
+== 4.6.1
+correctness/mean 1.0
+relevance_to_query/mean 1.0
+safety/mean 1.0
+short_answer/mean 1.0
+
+== 4.6.4
+['Yes, returns are free for 30 days.']

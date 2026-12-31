@@ -78,3 +78,27 @@ about returns.
 The last cell needs the index from 3.4.4. Three cells: test one part, promote a prompt version, add a text and sync the index.
 **Check:** 2 checks passed; `production is version 1`; 5 rows before and 6 after. The sync took about 40 seconds.
 **Reset:** run Setup 2, then make the index again. Each run of the second cell adds a prompt version.
+
+### 3.5.1 Masking as guardrails
+Two cells, plain Python: mask an address and a phone number, then count how often the mask is right.
+**Check:** `[EMAIL]` and `[PHONE]` replace the private parts and the order number stays. Caught 2 of 2, wrongly changed 0 of 2.
+**Say so:** four short texts prove little. A real test needs many more.
+**Reset:** none; nothing is saved.
+
+### 4.6.1 Evaluating agents with MLflow
+Run the cell "Setup for 2.3 and 4.6.1" first. One cell: three built-in judges and one rule of our own.
+**Check:** four scores, all 1.0. `Correctness` is the only judge here that needs the right answer.
+**Reset:** none; each run adds an MLflow run.
+
+### 4.6.4 Monitoring a live endpoint
+Run 3.4.3 first, then the cell "Setup for 4.6.4", and wait until its page under Serving says Ready. One cell sends five questions. The first
+answer took about a minute, because the endpoint had stopped while nobody used it. Then in the pages:
+1. Open Serving, then the endpoint. Overview shows Availability, Requests, Latency and Errors; the tab Metrics has the charts.
+   **This page shows the workspace address: hide it in a recording.**
+2. Open Experiments, choose All, then `genai_exam_demo`. Overview counts the traces and errors of the agent in the notebook.
+
+**Check:** the answer says 30 days; Requests has grown by 5 and Errors is 0.0%.
+**Say so:** inference tables, which keep every question and answer, do not work here: Free Edition refused one for our endpoint.
+**How we checked it:** on an endpoint with another name. Free Edition has room for about two small copies of a model in all, so
+delete the endpoint of the Machine Learning course first.
+**Reset:** run the last cell, which deletes the endpoint. We have not run that cell yet.

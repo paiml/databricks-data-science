@@ -315,3 +315,81 @@ index.sync()
 while index.describe()["status"]["indexed_row_count"] < 6:
     time.sleep(5)
 print(index.describe()["status"]["indexed_row_count"], "rows after")
+
+# COMMAND ----------
+
+# 3.5.1 mask an address and a phone number before a model sees them
+RULES = {"EMAIL": r"[\w.]+@[\w.]+\w", "PHONE": r"\+?\d[\d -]{7,}\d"}
+
+
+def mask(text):
+    for name, rule in RULES.items():
+        text = re.sub(rule, f"[{name}]", text)
+    return text
+
+
+print(mask("I am ada@example.com, call +1 555 0100 200 about order 1234."))
+
+# COMMAND ----------
+
+# 3.5.1 how good is the mask? Two texts hold something private, two do not
+TESTS = [
+    ("Mail ben@example.com", True),
+    ("Call 555-0100-300", True),
+    ("Order 1234 is late", False),
+    ("Open 9 to 5", False),
+]
+print("caught", sum(mask(text) != text for text, private in TESTS if private), "of 2")
+print("wrongly changed", sum(mask(text) != text for text, private in TESTS if not private), "of 2")
+
+# COMMAND ----------
+
+# 4.6.1 four judges: two need no right answer, Correctness needs one, the last is our own rule
+from mlflow.genai.scorers import Correctness, RelevanceToQuery, Safety, scorer
+
+
+@scorer
+def short_answer(outputs):
+    return len(outputs.split()) < 25
+
+
+with mlflow.start_run(run_name="four judges"):
+    result = mlflow.genai.evaluate(
+        data=QUESTIONS, predict_fn=shop_agent, scorers=[RelevanceToQuery(), Safety(), Correctness(), short_answer]
+    )
+for name, value in sorted(result.metrics.items()):
+    print(name, float(value))
+
+# COMMAND ----------
+
+# Setup for 4.6.4: serve the chain. It takes some minutes
+from mlflow.deployments import get_deploy_client
+
+entity = {
+    "name": "chain",
+    "entity_name": CHAIN,
+    "entity_version": "1",
+    "workload_size": "Small",
+    "scale_to_zero_enabled": True,
+}
+made = get_deploy_client("databricks").create_endpoint(
+    config={"name": ENDPOINT, "config": {"served_entities": [entity]}}
+)
+print(made["name"], made["state"]["ready"])
+
+# COMMAND ----------
+
+# 4.6.4 traffic: five questions to the live endpoint
+from mlflow.deployments import get_deploy_client
+
+serving = get_deploy_client("databricks")
+for _ in range(5):
+    answer = serving.predict(endpoint=ENDPOINT, inputs={"inputs": ["Are returns free?"]})
+print(answer["predictions"])
+
+# COMMAND ----------
+
+# Reset for 4.6.4: delete the endpoint
+from mlflow.deployments import get_deploy_client
+
+get_deploy_client("databricks").delete_endpoint(ENDPOINT)

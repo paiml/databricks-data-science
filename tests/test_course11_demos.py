@@ -15,6 +15,7 @@ REPO = Path(__file__).parent.parent
 NOTEBOOK = REPO / "notebooks" / "course11_genai_associate.py"
 GUIDE = REPO / "docs" / "course11" / "RUN-ON-DATABRICKS.md"
 DEMOS = ["1.2.1", "1.2.4", "2.3.9", "2.3.10", "3.4.3", "3.4.4", "3.4.6", "3.4.7", "3.4.8"]
+DEMOS += ["3.5.1", "4.6.1", "4.6.4"]
 CELLS = nbcells.parse(NOTEBOOK.read_text())
 SHOWN = nbcells.sections((REPO / "expected" / "course11_databricks.txt").read_text())
 NEEDS = {  # lesson: what must run before it, as the guide says
@@ -25,6 +26,8 @@ NEEDS = {  # lesson: what must run before it, as the guide says
     "3.4.6": ["1.2.1", "1.2.4"],
     "3.4.7": ["3.4.4"],
     "3.4.8": ["3.4.4"],
+    "4.6.1": ["Setup for 2.3"],
+    "4.6.4": ["3.4.3", "Setup for 4.6.4"],
 }
 
 
@@ -135,3 +138,21 @@ def test_the_prompt_checks_pass_and_come_before_the_promotion() -> None:
 def test_every_cell_asks_the_same_model() -> None:
     names = set(re.findall(r"databricks-llama[\w-]+", NOTEBOOK.read_text()))
     assert names == {"databricks-llama-4-maverick"}
+
+
+def test_the_mask_prints_what_the_expected_file_shows(capsys: pytest.CaptureFixture[str]) -> None:
+    exec(source("3.5.1"), {"re": re})  # noqa: S102
+    assert capsys.readouterr().out.strip() == SHOWN["3.5.1"]
+
+
+def test_four_judges_give_four_scores() -> None:
+    names = [line.split()[0] for line in SHOWN["4.6.1"].splitlines()]
+    assert names == ["correctness/mean", "relevance_to_query/mean", "safety/mean", "short_answer/mean"]
+    assert "scorers=[RelevanceToQuery(), Safety(), Correctness(), short_answer]" in source("4.6.1")
+
+
+def test_the_endpoint_is_made_once_and_the_last_cell_deletes_it() -> None:
+    assert sum('client("databricks").create_endpoint(' in cell.source for cell in CELLS) == 1
+    last = CELLS[-1].source
+    assert last.startswith("# Reset for 4.6.4") and "delete_endpoint(ENDPOINT)" in last
+    assert "hide it in a recording" in guide()["4.6.4"] and "for _ in range(5)" in source("4.6.4")
