@@ -41,3 +41,19 @@ def test_for_duckdb_removes_the_recursion_clause_and_nothing_else() -> None:
     for name in SOURCES:
         text = (REPO / name).read_text()
         assert sqldemo.for_duckdb(text) == text.replace(" MAX RECURSION LEVEL 2000", "") != text
+
+
+def test_only_the_view_of_many_parameter_pairs_passes_the_row_limit() -> None:
+    """One pair is about 507,000 rows on the full database. Two pass Spark's limit of 1,000,000 for a recursion."""
+    assert "SELECT day, pid, team, rating FROM state LIMIT ALL;" in (REPO / "sql/c5_views.sql").read_text()
+    for name in ("sql/elo_dbx.sql", "notebooks/course5_sports_analytics_sql.sql"):
+        text = (REPO / name).read_text()
+        pairs = re.findall(r"params\(pid, .*?\) AS \(\n  VALUES \((.*)\)\n\)", text)
+        assert len(pairs) == text.count("WITH RECURSIVE\n")
+        assert all(pair.count("(") == pair.count("CAST(") for pair in pairs)
+
+
+@pytest.mark.parametrize("name", ["sql/elo_dbx.sql", "sql/c5_views.sql", "notebooks/course5_sports_analytics_sql.sql"])
+def test_no_cast_to_varchar_without_a_length(name: str) -> None:
+    """Spark wants VARCHAR(n) or STRING."""
+    assert not re.search(r"\bAS VARCHAR\)", (REPO / name).read_text())

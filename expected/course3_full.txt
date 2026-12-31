@@ -42,17 +42,18 @@ match   home form  away form  home split  away split  home rest  away rest  elo 
 == 1.3.3
 goals per match at home  1.545
 goals per match away     1.161
-match    home goals scored  away goals conceded
--------  -----------------  -------------------
-1992223  1.2                2.6
-1992224  4.2                1.4
-1992234  1.6                0.8
-1992225  2                  1.6
-1992226  1                  2.2
-1992227  3.4                1.4
-1992228  2.2                1.6
-1992229  1.4                2.8
-matches with no history at the venue: 1538
+match    home side scores at home  away side concedes away
+-------  ------------------------  -----------------------
+1992223  1.2                       2.6
+1992224  4.2                       1.4
+1992234  1.6                       0.8
+1992225  2                         1.6
+1992226  1                         2.2
+1992227  3.4                       1.4
+1992228  2.2                       1.6
+1992229  1.4                       2.8
+averages of up to five earlier matches there this season
+matches where a side is new to the venue this season: 1538
 
 == 1.3.4
 home rest days  matches  home win rate
@@ -178,25 +179,25 @@ log loss, three results  1.001
 log loss, plain rates    1.071
 
 == 2.3.4
-bin from  mean predicted  observed  matches
---------  --------------  --------  -------
-0         0.075           0.08929   168
-0.1       0.1516          0.1644    432
-0.2       0.2551          0.2981    738
-0.3       0.3526          0.3613    1096
-0.4       0.4515          0.4205    1434
-0.5       0.5455          0.4941    1188
-0.6       0.647           0.5644    838
-0.7       0.7464          0.7421    477
-0.8       0.8415          0.8321    274
-0.9       0.9065          1         6
-chart Calibration on the test seasons
+home win from  mean predicted  observed  matches
+-------------  --------------  --------  -------
+0              0.075           0.08929   168
+0.1            0.1516          0.1644    432
+0.2            0.2551          0.2981    738
+0.3            0.3526          0.3613    1096
+0.4            0.4515          0.4205    1434
+0.5            0.5455          0.4941    1188
+0.6            0.647           0.5644    838
+0.7            0.7464          0.7421    477
+0.8            0.8415          0.8321    274
+0.9            0.9065          1         6
+chart Chance of a home win: calibration on the test seasons
 
 == 2.3.5
-                      accuracy  log loss
---------------------  --------  --------
-home wins every time  0.444     1.071
-model                 0.5065    1.001
+home, draw or away                 accuracy  log loss
+---------------------------------  --------  --------
+baseline: picks home, plain rates  0.444     1.071
+model                              0.5065    1.001
 test matches           6651
 gain, points           6.255
 typical error, points  0.6131
@@ -206,8 +207,8 @@ typical error, points  0.6131
 - **Question:** Can we predict the home win before kickoff better than the baseline?
 - **Target:** home_win (1 if home goals > away goals, else 0); the model gives home / draw / away odds
 - **Metric:** accuracy and log loss
-- **Baseline to beat:** the home team wins every time
-- **Split:** train on the first six seasons, test on the last two
+- **Baseline to beat:** the training shares of home, draw and away; it picks home every time
+- **Split:** train up to 2013/2014, test on the seasons after it
 - **Inputs:** Elo gap, form gap, split gap, rest gap (all known before kickoff)
 - **Leakage check:** no input uses the final score
 - **Bar:** beat the baseline by two points
@@ -220,7 +221,7 @@ away form               743
 home split              1481
 away split              1481
 matches with any blank  1538
-matches dropped: 0. A blank counts as no advantage for either side.
+matches dropped: 0. A blank counts as 0 points for that side.
 
 == 3.1.4
 train rows  19328

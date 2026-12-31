@@ -26,6 +26,7 @@ DATA_DIR = Path(os.environ.get("DBX_DS_DATA", ROOT / "data" / "fixture"))
 from dbx_ds import data
 
 con = data.connect(DATA_DIR)
+print(data.ratings_note(con))
 
 # COMMAND ----------
 
@@ -77,6 +78,7 @@ print("best:", best.k_factor, best.home_advantage, round(best.mse, 5))
 # COMMAND ----------
 
 # 1.3.5 standings check: points table against Elo in one league, and the Spearman rank correlation
+print(a.leagues[league], SEASON)
 rows, rho = eloplus.standings_check(a.games, a.ratings, league, SEASON)
 course4.print_table(["team", "points", "elo", "points rank", "elo rank"], allleague.standings_table(a, rows[:6]))
 print("Spearman rho:", round(rho, 3))
@@ -96,7 +98,7 @@ course4.print_table(["player", "score", "score rank", "rating rank"], allleague.
 
 # COMMAND ----------
 
-# 2.2.2 season windows: 1 August to 31 July
+# 2.2.2 season windows: 1 August to 31 July for player ratings; a match keeps the season label of its league
 print("2015-09-21 is in season", mvp.season_of("2015-09-21"))
 print("2016-05-25 is in season", mvp.season_of("2016-05-25"))
 print("matches from", first.date[:10], "to", max(r.date for r in results)[:10])

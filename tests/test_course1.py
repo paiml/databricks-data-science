@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -84,3 +85,10 @@ def test_guide_covers_every_demo_and_says_it_was_not_run() -> None:
     for lesson in PAGE_ONLY | {"2.1.3", "2.1.5"}:
         section = text.split(f"### {lesson} ")[1].split("\n### ")[0]
         assert "**Reset:**" in section and "**Check:**" in section, lesson
+
+
+def test_every_cell_reads_the_same_volume_without_an_extra_column() -> None:
+    """`read_files` adds `_rescued_data` to every table on Databricks; a direct Parquet read does not."""
+    text = NOTEBOOK.read_text()
+    assert "read_files" not in text
+    assert set(re.findall(r"parquet\.`(.*?)/\w+\.parquet`", text)) == {"/Volumes/main/default/soccer"}
