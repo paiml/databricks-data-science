@@ -11,7 +11,7 @@ and `matplotlib`, so the notebook needs internet access to the Python package in
 1. Upload the Parquet files to a Volume (Course 1, lesson 2.1.5).
 2. Add this repo as a Git folder and open the notebook from there. It imports `src/dbx_ds`.
 3. Tell it where the data is: add `os.environ["DBX_DS_DATA"] = "/Volumes/main/default/soccer"` as the first line after the
-   imports in the setup cell. Without it the notebook uses the small sample. If your catalog is not called `main`, change
+   imports in the first Python cell. Without it the notebook uses the small sample. If your catalog is not called `main`, change
    the path.
 4. Run the cells up to the first lesson, then the lesson you want. Lessons do not depend on each other.
 
@@ -45,13 +45,15 @@ Two matches with ten home goals. The mean hardly moves without them.
 836 rows have no rating. Height is in centimetres and weight in pounds. The change log has one line.
 
 ### 1.3.4 Box plots
-All ratings: 64, 69, 73. Then one box for each league: the ratings of every player who started a match there.
+All ratings: 64, 69, 73. Then one box for each league: every rating, from any date, of every
+player who started a match there. `low` and `high` are the ends of the whiskers. Each value past them is a dot in the chart, down
+to 33 and up to 94.
 
 ### 1.3.5 Beware of small samples
 The typical error at 10, 380 and 25,979 matches: 0.158, 0.026, 0.003.
 
 ### 2.1.3 Independent events
-0.227 times 0.334 is 0.0759; the counted share is 0.0761.
+0.227 times 0.3344 is 0.0759; the counted share is 0.0761.
 
 ### 2.1.4 Conditional probability
 0.459 in all matches, 0.593 when the home side scored.
