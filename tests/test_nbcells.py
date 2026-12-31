@@ -123,6 +123,7 @@ def test_the_last_statement_decides_what_is_shown() -> None:
 def test_round_takes_one_argument_too() -> None:
     assert sql("SELECT round(2.5) AS r").splitlines()[-1] == "3"
     assert sql("SELECT round(2.4999999999) AS r").splitlines()[-1] == "2"
+    assert sql("SELECT round(CAST(0.49999999999999994 AS DOUBLE)) = 0 AS r").splitlines()[-1] == "True"
 
 
 def test_a_folder_name_may_hold_a_quote_or_a_backslash(tmp_path: Path) -> None:
