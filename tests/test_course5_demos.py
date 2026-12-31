@@ -81,7 +81,7 @@ def bare(text: str) -> str:
 def elo_query(name: str) -> str:
     """The text a notebook cell gives to DuckDB."""
     (cell,) = [c.source for c in nbcells.parse(NOTEBOOK.read_text()) if f'{name} = """' in c.source]
-    assert f"duck.execute({name})" in cell
+    assert f'\n"""\nrows = duck.execute({name}).fetchall()\n' in cell  # the text itself, not changed on the way
     return bare(cell.split('"""')[1])
 
 
@@ -90,9 +90,18 @@ def test_notebook_carries_the_two_queries_of_the_repo() -> None:
     assert bare((REPO / "sql" / "mvp.sql").read_text()) in bare(NOTEBOOK.read_text())
 
 
+def test_the_install_comes_before_duckdb_is_opened() -> None:
+    """An install restarts Python on Databricks, so `duck` made before it would be gone."""
+    text = NOTEBOOK.read_text()
+    assert text.index("%pip install") < text.index("duck = data.connect(")
+
+
 def test_databricks_itself_runs_no_recursion() -> None:
     """One season took more than 8 minutes there."""
-    assert not [c.lesson for c in nbcells.parse(NOTEBOOK.read_text()) if c.kind == "sql" and "RECURSIVE" in c.source]
+    cells = [c for c in nbcells.parse(NOTEBOOK.read_text()) if re.search(r"\brecursive\b", c.source, re.I)]
+    code = [c for c in cells if c.kind != "md"]
+    assert [c.lesson for c in code if "WITH RECURSIVE" in c.source] == ["1.2.4", "1.3.2"]
+    assert all(c.kind == "python" and "spark.sql" not in c.source for c in code)
 
 
 def test_first_season_replay_is_the_repo_query_with_one_filter() -> None:
@@ -104,7 +113,9 @@ def test_first_season_replay_is_the_repo_query_with_one_filter() -> None:
 
 def test_tables_equal_python(con: duckdb.DuckDBPyConnection) -> None:
     source = data.connect(FIXTURE)
-    assert sorted(con.execute("SELECT * FROM elo_table").fetchall()) == queries.python_elo(source)
+    elo = queries.python_elo(source)
+    assert sorted(con.execute("SELECT * FROM elo_table").fetchall()) == elo
+    assert sorted(con.execute("SELECT * FROM first_season").fetchall()) == [r for r in elo if r[0] == elo[0][0]]
     assert queries.compare("p", con.table("player_table").fetchall(), con.table("py_players").fetchall())[3] == 0
 
 
@@ -166,6 +177,7 @@ def test_every_cell_reads_the_same_volume_without_an_extra_column() -> None:
     text = NOTEBOOK.read_text()
     assert "read_files" not in text
     assert set(re.findall(r"parquet\.`(.*?)/\w+\.parquet`", text)) == {"/Volumes/main/default/soccer"}
+    assert re.findall(r'"DBX_DS_DATA", "(.*?)"', text) == ["/Volumes/main/default/soccer"]
 
 
 def test_the_second_cell_says_whether_the_ratings_are_made_up() -> None:

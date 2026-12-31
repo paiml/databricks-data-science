@@ -25,8 +25,8 @@ steps.
    cell that makes the tables replaces any table called `Match`, `Player`, `Player_Attributes`, `Team` or `League` in the current schema.
    **`USE` and the DuckDB cells last for one session.** Run them again each time you come back.
    `SELECT current_schema()` shows where you are.
-4. Run the cells from top to bottom once. Three cells build tables that later cells read: 1.3.2 (`elo_table`),
-   1.3.5 (`standings`) and 2.1.3 (`player_table`).
+4. Run the cells from top to bottom once. Four lessons build tables that later cells read: 1.2.4 (`first_season`),
+   1.3.2 (`elo_table`), 1.3.5 (`standings`) and 2.1.3 (`player_table`).
 
 ## Which numbers you will see
 
@@ -46,10 +46,10 @@ Before any recording: the browser shows no email address, workspace address or t
 Forecast 0.64. Home win +7.2, draw -2.8, home loss -12.8.
 
 ### 1.2.4 Replay a season
-The first season in the data. 188 teams rated. Manchester United 1656.4, Liverpool 1649.9.
+Two cells: DuckDB makes the ratings, then SQL shows them. The first season in the data. 188 teams rated. Manchester United 1656.4, Liverpool 1649.9.
 
 ### 1.3.2 Run all leagues
-SL Benfica 1868.8. 1,481 team-seasons, 299 teams.
+Two cells: DuckDB makes the ratings, then SQL shows them. SL Benfica 1868.8. 1,481 team-seasons, 299 teams.
 
 ### 1.3.3 Home advantage
 11,917 home wins, 6,596 draws, 7,466 away wins. 45.9, 25.4 and 28.7 percent.
