@@ -143,6 +143,7 @@ Code: Apache-2.0 (see [LICENSE](LICENSE)). Data: ODbL 1.0, contents (c) original
 ## Demo code for courses 1 to 5
 
 Run guides: `docs/course1/` to `docs/course5/`. Expected output of each lesson: `expected/`. Course 1 is a native notebook.
+Numbers for the lesson simulations: `sims/`, made by `dbx-ds sim-data`. They hold ratings, rates and simulated matches, no rows of the source database.
 For courses 2 to 4 each lesson demo lives in the package and the notebook calls it. Course 5 is SQL in the notebook.
 
 | Course | Notebook | Code | SQL twin (course 5) |

@@ -7,7 +7,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from dbx_ds import allleague, data, dbxapi, elo, nbcells, queries, report
+from dbx_ds import allleague, data, dbxapi, elo, nbcells, queries, report, simdata
 
 DEFAULT_RAW = Path("data/raw/database.sqlite")
 DEFAULT_PARQUET = Path("data/parquet")
@@ -28,6 +28,10 @@ def build_parser() -> argparse.ArgumentParser:
     notebook = sub.add_parser("notebook", help="run a notebook file on local data and print each lesson's output")
     notebook.add_argument("path", type=Path)
     notebook.add_argument("--data-dir", type=Path, default=DEFAULT_FIXTURE)
+    sim = sub.add_parser("sim-data", help="write the seeded numbers behind one simulation as JSON")
+    sim.add_argument("name", choices=sorted(simdata.SIMS))
+    sim.add_argument("--data-dir", type=Path, default=DEFAULT_FIXTURE)
+    sim.add_argument("--out", type=Path, required=True)
     dbx = sub.add_parser("dbx", help="drive a Databricks workspace over the REST API")
     dbx.add_argument("action", choices=["whoami", "import", "capture"])
     dbx.add_argument("--profile", default="DEFAULT")
@@ -118,6 +122,11 @@ def _cmd_notebook(args: argparse.Namespace) -> None:
     print(nbcells.run(nbcells.parse(args.path.read_text()), args.data_dir).text(), end="")
 
 
+def _cmd_sim_data(args: argparse.Namespace) -> None:
+    args.out.write_bytes(simdata.render(args.name, data.connect(args.data_dir)).encode())
+    print(f"wrote {args.out}")
+
+
 COMMANDS = {
     "data": _cmd_data,
     "fixture": _cmd_fixture,
@@ -125,6 +134,7 @@ COMMANDS = {
     "mvp": _cmd_mvp,
     "parity": _cmd_parity,
     "notebook": _cmd_notebook,
+    "sim-data": _cmd_sim_data,
     "dbx": _cmd_dbx,
 }
 
