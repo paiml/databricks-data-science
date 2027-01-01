@@ -134,10 +134,11 @@ assets/        banner.svg
 
 ## Quality gates
 
-`make gate` runs `ruff`, `mypy --strict` and `pytest` with `fail_under = 100` on line and branch coverage. CI
-(`ci / gate`) runs the same on pinned versions. It also checks the contracts with pv (`make contracts`), every JSON
+`make gate` runs `ruff`, `mypy --strict` and `pytest` with `fail_under = 100` on line and branch coverage. It also
+runs the self-test of the video check (`make video-gate-selftest`), which CI does not. CI (`ci / gate`) runs the other
+three on pinned versions. It also checks the contracts with pv (`make contracts`), every JSON
 file (`make json-check`) and the repo with pmat (`make comply`; `.pmat.yaml` names the three checks that are off, and
-why). There are no advisory or report-only checks.
+why). Every CI step can fail the build; pmat's warnings do not.
 
 ## License
 

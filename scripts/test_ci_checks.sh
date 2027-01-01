@@ -22,10 +22,12 @@ run() { (cd "$tree" && PMAT_REQUIRED_STATUS_CHECKS=gate make "$1") > "$tmp/out" 
 # workflow DIR: one line per way in which a new check could be missing, skipped or ignored.
 workflow() {
   w=$1/.github/workflows/ci.yml
-  for t in json-check contracts test-ci-checks comply; do
+  for t in json-check contracts comply; do
     [ "$(job contracts "$w" | grep -cxF "        run: make $t")" -eq 1 ] || echo "the job contracts has no step that runs make $t"
   done
+  job contracts "$w" | grep -qxF "        run: sh scripts/test_ci_checks.sh" || echo "the job contracts does not run this test"
   grep -qE "continue-on-error|\|\|" "$w" && echo "ci.yml lets a step fail without failing the job"
+  grep -q "MAKEFLAGS" "$w" && echo "ci.yml tells make how to run with MAKEFLAGS, so a target could do nothing"
   # Only the job gate has a condition: it must run, and fail, when a job before it was skipped or cancelled.
   always='    if: ${{ always() }}'
   [ "$(grep -E "(^|[^A-Za-z0-9_-])(if|shell|defaults)[\"']? *:" "$w")" = "$always" ] && job gate "$w" | grep -qxF "$always" \
@@ -96,6 +98,7 @@ refused workflow "could be skipped" "if: false on the job contracts" "$yml" "s/^
 refused workflow "could be skipped" "a quoted \"if\" : false on a step" "$yml" "s/^\( *\)run: make comply$/\1\"if\" : false\n&/"
 refused workflow "could be skipped" "gate without always()" "$yml" "/^    if: .*always()/d"
 refused workflow "without failing the job" "continue-on-error on a step" "$yml" "s/^\( *\)run: make comply$/\1continue-on-error: true\n&/"
+refused workflow "tells make" "MAKEFLAGS: -n, with which make runs nothing" "$yml" "s/^permissions:/env:\n  MAKEFLAGS: -n\n&/"
 refused workflow "does not need every job" "gate does not wait for contracts" "$yml" "s/, contracts\]/]/"
 refused workflow "when contracts is skipped" "gate does not read the result of contracts" "$yml" "/needs.contracts.result/d"
 refused workflow "when contracts is skipped" "gate accepts a skipped job" "$yml" "s/\(.*needs.contracts.result }}\"\) = success/\1 != failure/"

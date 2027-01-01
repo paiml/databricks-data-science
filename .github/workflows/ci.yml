@@ -1,5 +1,6 @@
 # The `gate` check the paiml org ruleset requires on main.
-# Every job runs on GitHub-hosted ubuntu-24.04 with pinned tool versions.
+# Every job runs on GitHub-hosted ubuntu-24.04 with pinned tool versions,
+# except node and gh, which come from the runner image.
 # `gate` needs every other job.
 name: CI
 
@@ -74,8 +75,9 @@ jobs:
         run: make json-check
       - name: the contracts keep to their vocabulary and SHACL shapes
         run: make contracts
+      # Not through make, so that no setting of make can skip the test.
       - name: each new check fails on a planted fault
-        run: make test-ci-checks
+        run: sh scripts/test_ci_checks.sh
       # CB-2100 reads on GitHub which checks are required. The token is the job's own, with the read access above.
       - name: pmat comply check
         env:
