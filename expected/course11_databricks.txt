@@ -24,3 +24,34 @@ Yes, returns are free for 30 days.
 AGENT shop_agent
 TOOL find_text
 CHAT_MODEL DatabricksCompletions
+
+== 3.4.3
+workspace.genai_exam_demo.shop_chain version 1
+['Yes, returns are free for 30 days.']
+
+== 3.4.4
+False 0 rows
+True 5 rows
+1 Returns are free for 30 days. 0.473
+3 The warranty lasts two years. 0.43
+
+== 3.4.6
+id  text                           topic
+--  -----------------------------  ----------
+1   Returns are free for 30 days.  Returns.
+2   Shipping takes two days.       Delivery.
+3   The warranty lasts two years.  Warranty.
+4   Support answers on weekdays.   Support.
+5   Gift cards never expire.       Giftcards.
+
+Paris.
+
+== 3.4.7
+['My order is a blue lamp.']
+workspace__genai_exam_demo__chunks_index
+1 Returns are free for 30 days.
+
+== 3.4.8
+2 checks passed
+production is version 1 | Answer in one sentence. Use only: Returns are free for 30 days.
+5 rows before, 6 rows in the index now
