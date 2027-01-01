@@ -224,7 +224,7 @@ class Copy:
                 self._commands[tuple(cmd)] = self._start(cmd, *args, **kwargs)
             done = self._commands[tuple(cmd)]
             return (
-                subprocess.CompletedProcess(cmd, done.returncode, re.sub(told[0], told[1], done.stdout))
+                subprocess.CompletedProcess(cmd, done.returncode, re.sub(told[0], lambda _: told[1], done.stdout))
                 if told
                 else done
             )
@@ -266,9 +266,11 @@ def _ends(cell: nbcells.Cell, lines: dict[str, str]) -> bool:
 
 
 def _changed(shown: str, source: str, kind: str) -> str:
-    """What the code shows when it asks for another value."""
-    shown = another_value(shown) if VALUES[kind] in source else shown
-    return another_value(shown, middle=True) if MIDDLES[kind] in source else shown
+    """What the code shows when it, or one of the cells that a test joined in it, ends with a line for another value."""
+    for lines, middle in ((VALUES, False), (MIDDLES, True)):
+        if re.search(re.escape(lines[kind]) + r"(?=\Z|\n(?:#|--) \d+\.\d+\.\d+ )", source):
+            shown = another_value(shown, middle)
+    return shown
 
 
 def _plain(cell: nbcells.Cell) -> str:
@@ -326,14 +328,15 @@ def _section(lesson: str) -> re.Pattern[str]:
 
 
 def another_value(text: str, middle: bool = False) -> str:
-    """Change the last digit or else the first letter; or one in the middle, above the last line if there are more."""
+    """Change the last digit, or else the first letter or sign; or one in the middle, above the last line if it can.
+    The number of lines stays."""
     above = text.rstrip().rpartition("\n")[0]
     part = above if middle and re.search(r"[^\W_]", above) else text
-    digits, letters = (list(re.finditer(kind, part)) for kind in (r"\d", r"[^\W\d_]"))
-    found = digits or letters
+    digits, letters, signs = (list(re.finditer(kind, part)) for kind in (r"\d", r"[^\W\d_]", r"\S"))
+    found = digits or letters or signs
     if not found:
-        return f"{text}x"
-    at = found[len(found) // 2] if middle else digits[-1] if digits else letters[0]
+        return f"x{text}"
+    at = found[len(found) // 2] if middle else digits[-1] if digits else found[0]
     new = str((int(at[0]) + 1) % 10) if digits else "x" if at[0] != "x" else "y"
     return text[: at.start()] + new + text[at.end() :]
 

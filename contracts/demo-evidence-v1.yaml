@@ -49,7 +49,7 @@ equations:
     postconditions:
       - "EXISTS: every cell, section, test and output that an entry names is in the repo"
       - "HONEST: an entry says that output is tested only when one of its tests runs the cells or the command, fails when what they show is changed, and when the expected output is changed"
-      - "GONE: a cited test that was not seen to compare the output fails when the demo is gone: its cells and recorded output, or its guide section when it has no cell"
+      - "GONE: a cited test that was not seen to compare the output fails when the demo (its cells and recorded output, or its guide section when it has no cell) is emptied or taken from its lesson (one is enough)"
       - "NOT_SKIPPED: a test that can be skipped counts only for local_spark_run"
 
 proof_obligations:
