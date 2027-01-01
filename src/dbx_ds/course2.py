@@ -33,6 +33,36 @@ class Distribution:
     bars: list[tuple[str, int]]
 
 
+@dataclass(frozen=True)
+class Box:
+    """One box of a box plot: quartiles, the ordinary low and high, and the points past them."""
+
+    name: str
+    low: float
+    q1: float
+    median: float
+    q3: float
+    high: float
+    outliers: list[float]
+
+
+def _worded(goals: list[int]) -> str:
+    return " ".join(str(g) for g in goals)
+
+
+def one_wild_match() -> list[tuple[str, float, float]]:
+    """1.1.3: (goals, mean, median) of five matches, then with the 4 changed to a 9."""
+    return [(_worded(g), stats.mean(g), stats.median(g)) for g in ([1, 1, 2, 2, 4], [1, 1, 2, 2, 9])]
+
+
+def two_strikers() -> list[tuple[str, float, float, float]]:
+    """1.1.4: (goals, mean, variance, standard deviation) of two players with the same mean."""
+    return [
+        (_worded(g), stats.mean(g), stats.population_variance(g), stats.population_stdev(g))
+        for g in ([2, 2, 2, 2], [0, 0, 4, 4])
+    ]
+
+
 def ratings(con: duckdb.DuckDBPyConnection) -> list[float]:
     """Every non-null overall_rating."""
     return column(con, RATING_SQL + " WHERE overall_rating IS NOT NULL")
@@ -56,7 +86,7 @@ def goal_distribution(matches: list[MatchRow], side: str = "home") -> Distributi
 
 
 def rating_distribution(con: duckdb.DuckDBPyConnection, width: int = 5) -> Distribution:
-    """1.2.3: histogram of overall_rating in bins of `width` points."""
+    """1.2.2: histogram of overall_rating in bins of `width` points."""
     values = ratings(con)
     counts = stats.value_counts([int(v) // width * width for v in values])
     bars = [(f"{k}-{k + width - 1}", v) for k, v in counts.items()]
@@ -96,6 +126,35 @@ def rating_quality(con: duckdb.DuckDBPyConnection) -> dict[str, float]:
         "count(*) - count(overall_rating), count(*) FROM Player_Attributes"
     ).fetchone()  # type: ignore[misc]
     return {"min": float(lo), "max": float(hi), "nulls": float(nulls), "rows": float(rows)}
+
+
+def unit_ranges(con: duckdb.DuckDBPyConnection) -> list[tuple[str, float, float]]:
+    """1.2.5: lowest and highest height and weight, with the unit each column is in."""
+    row = con.execute("SELECT min(height), max(height), min(weight), max(weight) FROM Player").fetchone()
+    a, b, c, d = (float(v) for v in row)  # type: ignore[union-attr]
+    return [("height, cm", a, b), ("weight, lb", c, d)]
+
+
+def box(name: str, values: list[float]) -> Box:
+    """1.3.4: whiskers reach the last value within 1.5 box heights; anything past them is an outlier."""
+    q1, median, q3 = stats.percentiles(values, (25, 50, 75)).values()
+    reach = 1.5 * (q3 - q1)
+    inside = [v for v in values if q1 - reach <= v <= q3 + reach]
+    return Box(name, min(inside), q1, median, q3, max(inside), sorted({v for v in values} - set(inside)))
+
+
+def rating_boxes(con: duckdb.DuckDBPyConnection) -> list[Box]:
+    """1.3.4: all ratings, then for each league the ratings of the players who started a match there."""
+    slots = " UNION ".join(
+        f"SELECT league_id, {side}_player_{i} AS p FROM Match" for side in ("home", "away") for i in range(1, 12)
+    )
+    groups: dict[str, list[float]] = {}
+    for league, rating in con.execute(
+        f"SELECT l.name, pa.overall_rating FROM ({slots}) s JOIN League l ON l.id = s.league_id "
+        "JOIN Player_Attributes pa ON pa.player_api_id = s.p WHERE pa.overall_rating IS NOT NULL"
+    ).fetchall():
+        groups.setdefault(str(league), []).append(float(rating))
+    return [box("all ratings", ratings(con))] + [box(name, groups[name]) for name in sorted(groups)]
 
 
 def clean_ratings(con: duckdb.DuckDBPyConnection) -> tuple[list[float], ChangeLog]:

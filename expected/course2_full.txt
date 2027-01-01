@@ -1,0 +1,360 @@
+== 1.1.3
+goals      mean  median
+---------  ----  ------
+1 1 2 2 4  2     2
+1 1 2 2 9  3     2
+mean home goals    1.545
+median home goals  1
+
+== 1.1.4
+goals    mean  variance  standard deviation
+-------  ----  --------  ------------------
+2 2 2 2  2     0         0
+0 0 4 4  2     4         2
+
+== 1.1.5
+n    183,142
+p25  64
+p50  69
+p75  73
+p95  80
+p99  84
+iqr  9
+
+== 1.2.2
+min  33
+max  94
+bins of 10
+30-39   33
+40-49  # 1121
+50-59  ######## 15950
+60-69  ######################################## 82844
+70-79  ################################### 72860
+80-89  ##### 10211
+90-99   123
+bins of 5
+30-34   2
+35-39   31
+40-44   209
+45-49  # 912
+50-54  ### 4256
+55-59  ######### 11694
+60-64  ########################## 32425
+65-69  ######################################## 50419
+70-74  ##################################### 46722
+75-79  ##################### 26138
+80-84  ####### 8631
+85-89  # 1580
+90-94   123
+bins of 2
+32-33   2
+34-35   5
+36-37   6
+38-39   20
+40-41   65
+42-43   94
+44-45   142
+46-47  # 294
+48-49  # 526
+50-51  ## 1251
+52-53  #### 1845
+54-55  ##### 2578
+56-57  ######## 4087
+58-59  ############ 6189
+60-61  ################### 9650
+62-63  ########################## 13745
+64-65  ################################### 18366
+66-67  ####################################### 20310
+68-69  ######################################## 20773
+70-71  ##################################### 19382
+72-73  #################################### 18784
+74-75  ############################### 15915
+76-77  ###################### 11254
+78-79  ############## 7525
+80-81  ########## 4947
+82-83  ##### 2829
+84-85  ### 1459
+86-87  # 748
+88-89   228
+90-91   84
+92-93   27
+94-95   12
+chart Player ratings
+
+== 1.2.3
+0   ############################ 5896
+1   ######################################## 8400
+2   ############################## 6339
+3   ################ 3288
+4   ####### 1385
+5   ## 457
+6   # 161
+7    38
+8    9
+9    4
+10   2
+mean    1.545
+median  1
+
+30-34   2
+35-39   31
+40-44   209
+45-49  # 912
+50-54  ### 4256
+55-59  ######### 11694
+60-64  ########################## 32425
+65-69  ######################################## 50419
+70-74  ##################################### 46722
+75-79  ##################### 26138
+80-84  ####### 8631
+85-89  # 1580
+90-94   123
+mean    68.6
+median  69
+
+== 1.2.4
+date                 league                   home  away
+-------------------  -----------------------  ----  ----
+2010-10-24 00:00:00  Netherlands Eredivisie   10    0
+2015-12-20 00:00:00  Spain LIGA BBVA          10    2
+2009-11-22 00:00:00  England Premier League   9     1
+2010-11-06 00:00:00  Scotland Premier League  9     0
+2013-03-30 00:00:00  Germany 1. Bundesliga    9     2
+max           10
+n_max         2
+mean_all      1.545
+sd_all        1.297
+mean_without  1.544
+sd_without    1.295
+
+== 1.2.5
+min    33
+max    94
+nulls  836
+rows   183,978
+column      lowest  highest
+----------  ------  -------
+height, cm  157     208
+weight, lb  117     243
+step                      rows_before  rows_after  rows_dropped  reason
+------------------------  -----------  ----------  ------------  --------------------------------------------
+drop null overall_rating  183978       183142      836           a rating we do not have cannot be summarised
+
+== 1.3.2
+league                    matches  goals per match
+------------------------  -------  ---------------
+Netherlands Eredivisie    2448     3.081
+Switzerland Super League  1422     2.93
+Germany 1. Bundesliga     2448     2.902
+Belgium Jupiler League    1728     2.802
+Spain LIGA BBVA           3040     2.767
+England Premier League    3040     2.711
+Scotland Premier League   1824     2.634
+Italy Serie A             3017     2.617
+Portugal Liga ZON Sagres  2052     2.535
+France Ligue 1            3040     2.443
+Poland Ekstraklasa        1920     2.425
+Netherlands Eredivisie    ######################################## 3.08
+Switzerland Super League  ###################################### 2.93
+Germany 1. Bundesliga     ###################################### 2.9
+Belgium Jupiler League    #################################### 2.8
+Spain LIGA BBVA           #################################### 2.77
+England Premier League    ################################### 2.71
+Scotland Premier League   ################################## 2.63
+Italy Serie A             ################################## 2.62
+Portugal Liga ZON Sagres  ################################# 2.53
+France Ligue 1            ################################ 2.44
+Poland Ekstraklasa        ############################### 2.42
+
+== 1.3.3
+home win  0.4587
+draw      0.2539
+away win  0.2874
+mean home goals  1.545
+mean away goals  1.161
+gap              0.3837
+league                    home win rate
+------------------------  -------------
+Spain LIGA BBVA           0.4885
+Netherlands Eredivisie    0.4783
+Belgium Jupiler League    0.4688
+Italy Serie A             0.4664
+England Premier League    0.4572
+Switzerland Super League  0.4571
+Poland Ekstraklasa        0.4531
+Germany 1. Bundesliga     0.4522
+France Ligue 1            0.447
+Portugal Liga ZON Sagres  0.4425
+Scotland Premier League   0.4167
+
+== 1.3.4
+ratings of                low  25th  median  75th  high
+------------------------  ---  ----  ------  ----  ----
+all ratings               51   64    69      73    86
+Belgium Jupiler League    53   63    67      70    80
+England Premier League    55   68    73      77    90
+France Ligue 1            52   65    70      74    87
+Germany 1. Bundesliga     55   67    71      75    87
+Italy Serie A             56   68    72      76    88
+Netherlands Eredivisie    52   64    68      72    84
+Poland Ekstraklasa        51   60    63      66    75
+Portugal Liga ZON Sagres  52   65    69      74    87
+Scotland Premier League   50   60    63      67    77
+Spain LIGA BBVA           56   68    72      76    88
+Switzerland Super League  44   59    64      69    84
+all ratings, past the whiskers: 33 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 87 88 89 90 91 92 93 94
+chart Player ratings by league
+
+== 1.3.5
+n      formula error  error in 1000 resamples
+-----  -------------  -----------------------
+10     0.1576         0.1596
+380    0.02556        0.0265
+25979  0.003092       0.003071
+
+== 2.1.2
+home wins  11917
+draws      6596
+away wins  7466
+matches    25979
+after n matches  home win rate
+---------------  -------------
+2597             0.4686
+5194             0.469
+7791             0.4707
+10388            0.4679
+12985            0.469
+15582            0.4649
+18179            0.4638
+20776            0.4626
+23373            0.4611
+25970            0.4588
+25979            0.4587
+chart Running home win rate
+
+== 2.1.3
+p_home0  0.227
+p_away0  0.3344
+product  0.07589
+p_0_0    0.07614
+corr     -0.0641
+
+== 2.1.4
+p_win               0.4587
+p_scored            0.773
+p_win_given_scored  0.5934
+p_scored_given_win  1
+
+== 2.1.5
+outcome   rate    fair odds  odds with 5% margin
+--------  ------  ---------  -------------------
+home win  0.4587  2.18       2.076
+draw      0.2539  3.939      3.751
+away win  0.2874  3.48       3.314
+
+== 2.2.3
+home
+k  probability
+-  -----------
+0  0.2134
+1  0.3296
+2  0.2546
+3  0.1311
+4  0.05061
+5  0.01563
+6  0.004025
+7  0.0008881
+away
+k  probability
+-  -----------
+0  0.3132
+1  0.3636
+2  0.2111
+3  0.08167
+4  0.0237
+5  0.005504
+6  0.001065
+7  0.0001766
+
+== 2.2.4
+home goals  real share  Poisson share
+----------  ----------  -------------
+0           0.227       0.2134
+1           0.3233      0.3296
+2           0.244       0.2546
+3           0.1266      0.1311
+4           0.05331     0.05061
+5           0.01759     0.01563
+6           0.006197    0.004025
+7           0.001463    0.0008881
+variance  1.683
+mean      1.545
+chart Home goals: real share against Poisson
+
+== 2.2.5
+home_wins  175
+draws      96
+away_wins  109
+sim_home   0.4605
+sim_draw   0.2526
+sim_away   0.2868
+real_home  0.4587
+real_draw  0.2539
+real_away  0.2874
+
+== 2.3.2
+x               y             correlation
+--------------  ------------  -----------
+overall_rating  potential     0.7668
+overall_rating  sprint_speed  0.2548
+overall_rating  finishing     0.3293
+height          weight        0.7662
+500 seeded points for the scatter chart; first three: [(78.0, 77.0), (71.0, 69.0), (78.0, 75.0)]
+chart overall_rating against potential
+chart overall_rating against sprint_speed
+chart overall_rating against finishing
+chart weight against height
+
+== 2.3.3
+mean rating     68.6
+mean potential  73.46
+
+== 2.3.4
+mean  68.6
+sd    7.041
+z_84  2.187
+z_64  -0.6533
+league                    goals per match  z
+------------------------  ---------------  --------
+Netherlands Eredivisie    3.081            1.77
+Switzerland Super League  2.93             1.042
+Germany 1. Bundesliga     2.902            0.9068
+Belgium Jupiler League    2.802            0.4253
+Spain LIGA BBVA           2.767            0.2597
+England Premier League    2.711            -0.01258
+Scotland Premier League   2.634            -0.382
+Italy Serie A             2.617            -0.4635
+Portugal Liga ZON Sagres  2.535            -0.8593
+France Ligue 1            2.443            -1.3
+Poland Ekstraklasa        2.425            -1.387
+
+== 2.3.5
+player              rating  potential  z(rating) + z(potential)
+------------------  ------  ---------  ------------------------
+Lionel Messi        94      94         7.813
+Cristiano Ronaldo   93      93         7.494
+Neymar              90      94         7.18
+James Rodriguez     87      93         6.545
+Manuel Neuer        90      90         6.537
+Luis Suarez         90      90         6.537
+Eden Hazard         88      90         6.221
+Arjen Robben        89      89         6.218
+Zlatan Ibrahimovic  89      89         6.218
+Paul Pogba          86      91         6.065
+
+== 3.1.4
+matches  home win rate  low     high
+-------  -------------  ------  ------
+380      0.4587         0.4076  0.5098
+2000     0.4587         0.4364  0.481
+25979    0.4587         0.4525  0.4649

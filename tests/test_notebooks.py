@@ -57,7 +57,7 @@ def test_sql_notebook_carries_every_demo_statement() -> None:
             assert sqldemo.normalise(sql) in flat, label
 
 
-CHART_COUNTS = {"course2_statistics_from_zero": 6, "course3_data_science_from_zero": 2}
+CHART_COUNTS = {"course2_statistics_from_zero": 8, "course3_data_science_from_zero": 2}
 
 
 @pytest.mark.parametrize("name", sorted(CHART_COUNTS))
@@ -76,7 +76,7 @@ def test_chart_cells_are_deterministic(
 
 def _record_charts(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, tuple[object, ...]]]:
     calls: list[tuple[str, tuple[object, ...]]] = []
-    for name in ("line_chart", "grouped_bars", "bar_chart", "scatter_chart", "calibration_chart"):
+    for name in ("line_chart", "grouped_bars", "bar_chart", "box_chart", "scatter_chart", "calibration_chart"):
         real = getattr(charts, name)
 
         def wrapper(*args: object, _name: str = name, _real: object = real) -> object:
@@ -87,12 +87,22 @@ def _record_charts(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, tuple[obj
     return calls
 
 
-def test_course2_chart_cells_plot_the_cell_data(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_course2_chart_cells_plot_the_cell_data(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     monkeypatch.setenv("DBX_DS_ROOT", str(REPO))
     monkeypatch.setenv("DBX_DS_DATA", str(FIXTURE))
     calls = _record_charts(monkeypatch)
     g = runpy.run_path(str(REPO / "notebooks" / "course2_statistics_from_zero.py"))
     matches, con = g["matches"], g["con"]
+    assert [n for n, _ in calls[:2]] == ["bar_chart", "box_chart"]
+    bars = course2.rating_distribution(con).bars
+    assert calls[0][1][3:] == ([b for b, _ in bars], [n for _, n in bars])
+    boxes = course2.rating_boxes(con)
+    assert [row[0] for row in calls[1][1][2]] == [b.name for b in boxes]  # type: ignore[index]
+    assert calls[1][1][3] == [b.outliers for b in boxes]
+    assert "made up" in capsys.readouterr().out.splitlines()[0]
+    calls = calls[2:]
     names = [n for n, _ in calls]
     assert names == ["line_chart"] + ["grouped_bars"] + ["scatter_chart"] * 4
     assert calls[0][1] == (
