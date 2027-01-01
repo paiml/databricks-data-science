@@ -1,0 +1,26 @@
+== 1.2.1
+Returns are free for 30 days.
+Shipping takes two days.
+The warranty lasts two years.
+
+Support answers on weekdays.
+Gift cards never expire.
+
+== 1.2.4
+id  source      text
+--  ----------  -----------------------------
+1   policy.pdf  Returns are free for 30 days.
+2   policy.pdf  Shipping takes two days.
+3   policy.pdf  The warranty lasts two years.
+4   help.html   Support answers on weekdays.
+5   help.html   Gift cards never expire.
+
+== 2.3.9
+databricks-llama-4-maverick {'correctness/mean': 1.0, 'words/mean': 4.67}
+databricks-gemma-3-12b {'words/mean': 5.33, 'correctness/mean': 1.0}
+
+== 2.3.10
+Yes, returns are free for 30 days.
+AGENT shop_agent
+TOOL find_text
+CHAT_MODEL DatabricksCompletions

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Generative AI Engineer Associate: demos for document extraction, chunks, comparing two models and a traced agent, in `notebooks/course11_genai_associate.py`, with the output from Databricks Free Edition.
 - Machine Learning Associate: demos for summary statistics, a Spark ML pipeline, tuning with Optuna, MLflow runs, the model registry, the feature store and model serving, in `notebooks/course10_ml_associate.py`, with the output from Databricks Free Edition.
 - Scaffold, ODbL fixture, Elo and MVP in Python and SQL with a parity test, five course notebooks, CI gate.
 - Fix: `sql/elo_dbx.sql` and the Course 5 `elo_sides` view replay a date on which a team plays twice one match per step in `match_api_id` order, as `elo.py` does (`tests/test_same_day.py`).

@@ -53,3 +53,4 @@ show_missing = true
 "notebooks/course1_*" = ["F821", "E501"]
 "notebooks/course9*" = ["F821"]
 "notebooks/course10*" = ["F821"]
+"notebooks/course11*" = ["F821"]
