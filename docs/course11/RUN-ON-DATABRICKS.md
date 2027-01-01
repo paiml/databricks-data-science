@@ -6,7 +6,8 @@
 Notebook: `notebooks/course11_genai_associate.py`. The shop and its five help texts are made up and written by the notebook.
 
 **A language model can answer differently next time**, and Databricks retires models: `databricks-meta-llama-3-1-8b-instruct` was
-still in the list but no longer answered. If a call says "deprecated", put a current model name in `LLM` in Setup 1.
+still in the list but no longer answered. If a call says "deprecated", put a current model name in `LLM` or
+`OTHER_LLM` in Setup 1.
 
 ## Set up once
 
@@ -34,7 +35,7 @@ Run 1.2.1 first. One cell: each line becomes a chunk with an id and its source, 
 ### 2.3.9 Best model from experiment metrics
 Run the cell "Setup for 2.3 and 4.6.1" first. One cell asks two models the same three questions. Then in the pages:
 1. Open Experiments, choose All, then `genai_exam_demo`.
-2. Open Evaluation runs. Each model is one row, with its scores in columns.
+2. Open Evaluation runs. Each run of a model is one row, with its scores in columns.
 
 **Check:** both models are right on all three. Llama used 4.67 words on average and Gemma 5.33, so the shorter one wins a tie.
 **Say so:** three questions are too few to choose a model for real work.
@@ -43,6 +44,7 @@ Run the cell "Setup for 2.3 and 4.6.1" first. One cell asks two models the same 
 ### 2.3.10 MLflow and Agent Framework for agents
 Run the cell "Setup for 2.3 and 4.6.1" first. One cell: a question, the answer, and the trace.
 **Check:** the answer says 30 days. The trace has three steps: the agent, its tool, and the model call.
+**Say so:** this agent is a plain Python function traced with MLflow. It does not use Agent Framework classes.
 **Reset:** none; each run adds a trace.
 
 ### 3.4.3 Register to Unity Catalog with MLflow
@@ -81,3 +83,31 @@ Run the cell "Setup for 2.3 and 4.6.1" first. The last cell needs the index from
 a prompt version, add a text and sync the index.
 **Check:** 2 checks passed; `production is version 1`; 5 rows before and 6 in the index. The sync took about 40 seconds.
 **Reset:** none needed; each run adds one prompt version and one text, so the numbers grow by one.
+
+### 3.5.1 Masking as guardrails
+Two cells, plain Python: mask an address and a phone number, then try the mask on six texts
+and compare with the result we want.
+**Check:** `[EMAIL]` and `[PHONE]` replace the private parts and the order number stays. Five of six texts are right (`True`). The date is
+not taken for a phone number, but `555-0100` is missed: the rule wants ten digits with a space,
+dot or hyphen between the groups.
+**Say so:** every rule misses something. A real test needs many more texts.
+**Reset:** none; nothing is saved.
+
+### 4.6.1 Evaluating agents with MLflow
+Run the cell "Setup for 2.3 and 4.6.1" first. One cell: three built-in judges and one rule of our own.
+**Check:** four scores, all 1.0. `Correctness` is the only judge here that needs the right answer.
+**Reset:** none; each run adds an MLflow run.
+
+### 4.6.4 Monitoring a live endpoint
+Run 3.4.3 first, then the cell "Setup for 4.6.4", and wait until its page under Serving says Ready; ours
+took under two minutes. One cell sends the same question five times. If nobody used the endpoint for a while, it has stopped, and
+the first answer can take about a minute. Then in the pages:
+1. Open Serving, then the endpoint. Overview shows Availability, Requests, Latency and Errors; the tab Metrics has the charts.
+   **This page shows the workspace address: hide it in a recording.**
+2. Open Experiments, choose All, then `genai_exam_demo`. Overview counts the traces and errors of the agent in the notebook.
+
+**Check:** the answer says 30 days; Requests has grown by 5 and Errors is 0.0%.
+**Say so:** inference tables, which keep every question and answer, do not work here: Free Edition refused one for our endpoint.
+**How we checked it:** the cells on this endpoint, the pages on one with another name. Free Edition has room
+for about two small copies of a model in all, so delete the endpoint of the Machine Learning course first.
+**Reset:** run the last cell, which deletes the endpoint.

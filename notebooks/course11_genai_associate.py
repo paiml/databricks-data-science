@@ -2,8 +2,9 @@
 # MAGIC %md
 # MAGIC # Generative AI Engineer Associate: demos
 # MAGIC A made-up shop with five help texts, written by the notebook itself. Setup 2 deletes and remakes the schema
-# MAGIC `genai_exam_demo`, with its tables, files, models and prompts, so running it again is the reset. If your catalog
-# MAGIC is not `workspace`, replace that name everywhere. Answers of a language model can differ from run to run.
+# MAGIC `genai_exam_demo`, with its tables, files, models and prompts, so running it again is the reset. The last cell
+# MAGIC deletes the serving endpoint. If your catalog is not `workspace`, replace that name everywhere. Answers of a
+# MAGIC language model can differ from run to run.
 
 # COMMAND ----------
 
@@ -29,6 +30,7 @@ FILES = "/Volumes/workspace/genai_exam_demo/docs"
 SEARCH_ENDPOINT = "genai-exam-search"
 ENDPOINT = "genai-exam-demo"
 LLM = "databricks-llama-4-maverick"
+OTHER_LLM = "databricks-gemma-3-12b"
 TEXTS = [
     "Returns are free for 30 days.",
     "Shipping takes two days.",
@@ -109,11 +111,11 @@ def find_text(question):
 
 
 @mlflow.trace(span_type="AGENT")
-def shop_agent(question, model=LLM):
+def shop_agent(question, model=None):
     fact = find_text(question)
     rule = f"Answer in one short sentence. Use only this fact: {fact}"
     messages = [{"role": "system", "content": rule}, {"role": "user", "content": question}]
-    reply = model_client.chat.completions.create(model=model, messages=messages, temperature=0, max_tokens=60)
+    reply = model_client.chat.completions.create(model=model or LLM, messages=messages, temperature=0, max_tokens=60)
     return reply.choices[0].message.content
 
 
@@ -133,7 +135,7 @@ def agent_with(model):
     return lambda question: shop_agent(question, model)
 
 
-for name in (LLM, "databricks-gemma-3-12b"):
+for name in (LLM, OTHER_LLM):
     with mlflow.start_run(run_name=name):
         result = mlflow.genai.evaluate(data=QUESTIONS, predict_fn=agent_with(name), scorers=[Correctness(), words])
         print(name, {key: round(float(value), 2) for key, value in result.metrics.items()})
@@ -309,3 +311,91 @@ for _ in range(60):  # five minutes at most
         break
     time.sleep(5)
 print(before, "rows before,", rows, "rows in the index now")
+
+# COMMAND ----------
+
+# 3.5.1 mask an address and a phone number before a model sees them
+import re
+
+RULES = {
+    "EMAIL": r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+",
+    "PHONE": r"(?:\+\d{1,3} )?(?:\(\d{3}\)|\b\d{3})[ .-]\d{3}[ .-]\d{4}\b",
+}
+
+
+def mask(text):
+    for name, rule in RULES.items():
+        text = re.sub(rule, f"[{name}]", text)
+    return text
+
+
+print(mask("I am ada@example.com, call +1 555 010 0200 about order 1234."))
+
+# COMMAND ----------
+
+# 3.5.1 how good is the mask? Each text with the result we want
+TESTS = {
+    "Mail ben@example.com": "Mail [EMAIL]",
+    "Mail ada-l+shop@example.com": "Mail [EMAIL]",
+    "Call (555) 010-0300": "Call [PHONE]",
+    "Call 555-0100": "Call [PHONE]",
+    "Order 1234 is late": "Order 1234 is late",
+    "Sent on 2026-12-31": "Sent on 2026-12-31",
+}
+for text, wanted in TESTS.items():
+    print(mask(text) == wanted, "|", text, "->", mask(text))
+
+# COMMAND ----------
+
+# 4.6.1 four judges: two need no right answer, Correctness needs one, the last is our own rule
+from mlflow.genai.scorers import Correctness, RelevanceToQuery, Safety, scorer
+
+
+@scorer
+def short_answer(outputs):
+    return len(outputs.split()) < 25
+
+
+with mlflow.start_run(run_name="four judges"):
+    result = mlflow.genai.evaluate(
+        data=QUESTIONS, predict_fn=shop_agent, scorers=[RelevanceToQuery(), Safety(), Correctness(), short_answer]
+    )
+for name, value in sorted(result.metrics.items()):
+    print(name, float(value))
+
+# COMMAND ----------
+
+# Setup for 4.6.4: serve the newest version of the chain. It takes some minutes
+from mlflow.deployments import get_deploy_client
+
+versions = mlflow.MlflowClient(registry_uri="databricks-uc").search_model_versions(f"name = '{CHAIN}'")
+newest = max(int(version.version) for version in versions)
+
+entity = {
+    "name": "chain",
+    "entity_name": CHAIN,
+    "entity_version": str(newest),
+    "workload_size": "Small",
+    "scale_to_zero_enabled": True,
+}
+made = get_deploy_client("databricks").create_endpoint(
+    config={"name": ENDPOINT, "config": {"served_entities": [entity]}}
+)
+print(made["name"], "serves version", newest)
+
+# COMMAND ----------
+
+# 4.6.4 traffic: one question, five times, to the live endpoint
+from mlflow.deployments import get_deploy_client
+
+serving = get_deploy_client("databricks")
+for _ in range(5):
+    answer = serving.predict(endpoint=ENDPOINT, inputs={"inputs": ["Are returns free?"]})
+print(answer["predictions"])
+
+# COMMAND ----------
+
+# Reset for 4.6.4: delete the endpoint
+from mlflow.deployments import get_deploy_client
+
+get_deploy_client("databricks").delete_endpoint(ENDPOINT)
