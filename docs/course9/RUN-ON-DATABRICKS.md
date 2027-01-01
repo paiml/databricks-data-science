@@ -1,7 +1,7 @@
 # Data Engineer Associate: run the demos on Databricks
 
 **Run on Databricks Free Edition on 31 December 2026**, by the author: the demos gave the results under "Check".
-**Not run on Databricks yet:** the 60-second run of 4.6.1. 3.5.1 stops before the push, which needs a linked Git account.
+**Not run on Databricks yet:** the push in 3.5.1, which needs a linked Git account. The demo stops before it.
 
 The tests do not run cells marked "Databricks only". The others gave the output in `expected/course9_spark.txt` on a local
 Apache Spark 4.2.1, with local folders in place of volumes and Spark's own file query in place of `read_files`.
@@ -125,11 +125,13 @@ git branch -D demo-change
 
 ### 4.6.1 Job run history and baselines
 Page demo. Before recording, run the job from 3.4.1 at least five times. For one longer bar, change `step` to
-`import time; time.sleep(60)`, run once, and change it back.
+`import time; time.sleep(60)`, run once, and change it back. All three tasks run `step`, so that run takes about three and a half
+minutes; ours normally take 10 to 20 seconds.
 1. Open the job, Runs tab. In the matrix each column is a run: the bar is its total time, the squares below are its tasks.
 2. Point at the longer bar. Read its duration in the list below the matrix.
 
 **Check:** one bar is clearly longer than the others, and the list shows start time, duration and status.
+**Hide:** Job details, on the right, shows your name and your email address.
 **Reset:** none.
 
 ### 4.6.2 Monitoring pipeline health in the Jobs UI

@@ -35,8 +35,9 @@ def _figure(title: str, xlabel: str, ylabel: str) -> tuple[Figure, Axes]:
 
 
 def line_chart(title: str, xlabel: str, ylabel: str, points: Sequence[tuple[float, float]]) -> Figure:
-    """2.1.2: running home win rate against matches seen."""
+    """2.1.2: running home win rate against matches seen. A rate gets the whole axis from 0 to 1."""
     fig, ax = _figure(title, xlabel, ylabel)
+    ax.set_ylim(0, 1)
     ax.plot([p[0] for p in points], [p[1] for p in points], marker="o")
     return fig
 
