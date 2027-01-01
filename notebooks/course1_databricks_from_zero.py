@@ -27,6 +27,12 @@ print("hello")
 
 # COMMAND ----------
 
+# MAGIC %md
+# MAGIC # 2.1.4 Two languages
+# MAGIC One question, asked twice.
+
+# COMMAND ----------
+
 # MAGIC %sql
 # MAGIC -- 2.1.5 one table from one file
 # MAGIC CREATE OR REPLACE TABLE Match AS SELECT * FROM parquet.`/Volumes/main/default/soccer/Match.parquet`;
