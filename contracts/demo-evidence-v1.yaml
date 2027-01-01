@@ -6,10 +6,10 @@ metadata:
   created: "2027-01-01"
   author: "PAIML Engineering"
   kind: pattern
-  description: "five kinds of evidence for a demo: output_tested, command_tested, local_spark_run, hand_run, page_steps; each is a class in ontology.yaml with a closed shape here"
+  description: "kinds of evidence for a demo: output_tested, command_tested, local_spark_run, hand_run, page_steps; each has a class in ontology.yaml and a closed shape here"
   references:
-    - "contracts/ontology.yaml (DemoSet and the five kinds)"
-    - "tests/test_demo_contracts.py (the evidence exists, and the tests give the kind it says)"
+    - "contracts/ontology.yaml (DemoSet and the kinds)"
+    - "tests/observe.py and tests/test_demo_contracts.py (the evidence exists, and the tests were seen to give the kind it says)"
     - "CLASSIFICATION (kind: pattern, not kernel): shapes check the form of an entry; pytest checks it against the repo."
   depends_on: []
 
@@ -74,25 +74,30 @@ shapes:
 
 equations:
   evidence_is_what_it_says:
-    formula: "kind(demo) = what the tests of demo run"
-    domain: "demo: an entry of demos/course*.json; runs(test): the cells on DuckDB, a command, the cells on a local Spark, or nothing"
+    formula: "kind(demo) = what the tests of its course are seen to notice"
+    domain: "demo: an entry of demos/course*.json; a test notices a demo when it fails after the demo, or its expected output, is changed in a copy of the repo"
     postconditions:
       - "EXISTS: every cell, section, test and output that an entry names is in the repo"
-      - "HONEST: an entry says that output is tested only when one of its tests runs the cells or the command"
+      - "HONEST: an entry says that output is tested only when one of its tests fails when what the cells or the command show is changed, and when the expected output is changed"
       - "NOT_SKIPPED: a test that can be skipped counts only for local_spark_run"
 
 proof_obligations:
   - type: invariant
     property: "An entry never claims more than its tests give"
-    formal: "problems(course, entry) == []"
+    formal: "problems(copy, course, entry) == []"
     applies_to: all
 
 falsification_tests:
   - id: FALSIFY-EVIDENCE-001
     rule: "An entry never claims more than its tests give"
-    prediction: "each planted mistake in the list of course 1 is found and named"
-    test: "pytest tests/test_demo_contracts.py::test_a_planted_mistake_is_found"
-    if_fails: "A wrong or overstated entry passes"
+    prediction: "every demo, written as every other kind of evidence, is refused"
+    test: "pytest tests/test_demo_faults.py::test_no_demo_passes_as_another_kind"
+    if_fails: "A hand run is called a test"
+  - id: FALSIFY-EVIDENCE-003
+    rule: "A cited test is worth what it notices"
+    prediction: "a test that is skipped, compares nothing, leaves out a lesson or a cell, or only reads the code is refused"
+    test: "pytest tests/test_demo_faults.py::test_a_weak_course_test_is_refused"
+    if_fails: "A weak test counts as evidence"
   - id: FALSIFY-EVIDENCE-002
     rule: "A contract names only tests that exist"
     prediction: "every test named under falsification_tests, in every contract, is a test function in the repo"
