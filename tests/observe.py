@@ -4,7 +4,8 @@ Two things are not run again for each change, because that would take minutes. B
 - `nbcells.run`: a notebook runs once as it is and once with a line added to every cell. A changed copy gets the
   outputs of its changed cells from the second run and the rest from the first.
 - a command started with this Python: it runs once; `told` replaces a part of its output.
-A cell that ends with a line of VALUES shows its real output with one value changed, so its number of lines stays.
+A cell that ends with a line of VALUES or MIDDLES shows its real output with one value changed, the last one or one in
+the middle, so its number of lines stays.
 The session of a notebook is closed with everything else a look opened, so a run has no `namespace` here: a test that
 needs it fails, and cannot be cited.
 Spark is not installed in CI, so `spark_nb.run` gives the committed text, changed where a cell was changed. That shows
@@ -35,10 +36,11 @@ REPO = Path(__file__).resolve().parents[1]
 CODE = ("sql", "python")
 PRINTS = {"sql": "\n;\nSELECT 'added' AS added", "python": '\nprint("added")'}  # a line that changes what a cell shows
 VALUES = {"sql": "\n-- another value", "python": "\n# another value"}  # a line that makes `observe` change a value
+MIDDLES = {"sql": "\n-- the middle value", "python": "\n# the middle value"}
 COMMENTS = {"sql": "\n-- added", "python": "\n# added"}  # a line that changes only its text
 SPARK_OUTPUT = "expected/course9_spark.txt"
 Edits = tuple[tuple[str, str], ...]  # file, new text
-Told = tuple[str, str] | None  # a part of what a command prints, and what it prints instead
+Told = tuple[str, str] | None  # a pattern for a part of what a command prints, and what it prints instead
 
 
 @dataclass
@@ -170,7 +172,7 @@ class Copy:
             asked = [c for c in cells if c.kind in CODE and c.lesson]
             for cell, (lesson, usual), (_, more) in zip(asked, first.outputs, second.outputs, strict=True):
                 shown = more if _ends(cell, PRINTS) else usual
-                outputs.append((lesson, another_value(shown) if _ends(cell, VALUES) else shown))
+                outputs.append((lesson, _changed(shown, cell.source, cell.kind)))
             return nbcells.Run(outputs, {})
 
         return run
@@ -189,24 +191,26 @@ class Copy:
                 if cell.kind in CODE and only not in cell.source.partition("\n")[0]:
                     seen.cells.append(cell.source)
                     text = add_to_section(text, cell.lesson) if _ends(cell, PRINTS) else text
-                    text = change_section(text, cell.lesson) if _ends(cell, VALUES) else text
+                    for lines, middle in ((VALUES, False), (MIDDLES, True)):
+                        text = change_section(text, cell.lesson, middle) if _ends(cell, lines) else text
             return text
 
         return run
 
     def _in_python(self, seen: Seen) -> Callable[..., None]:
-        """A test can run a cell of plain Python with `exec`."""
+        """A test can run a cell of plain Python with `exec`. Give it the text: `exec(compile(...))` is not recorded."""
         real = builtins.exec
 
         def run(code: Any, *spaces: Any, **kwargs: Any) -> None:
-            if not isinstance(code, str) or not spaces:  # without names of its own, it needs those of its caller
+            if not spaces and not kwargs:  # without names of its own, it needs those of its caller
                 frame = sys._getframe(1)
-                return real(code, *(spaces or (frame.f_globals, frame.f_locals)), **kwargs)
+                spaces = frame.f_globals, frame.f_locals
+            if not isinstance(code, str):
+                return real(code, *spaces, **kwargs)
             seen.cells.append(code)
             with contextlib.redirect_stdout(io.StringIO()) as shown:
                 real(code, *spaces, **kwargs)
-            text = shown.getvalue()
-            print(another_value(text) if VALUES["python"] in code else text, end="")
+            print(_changed(shown.getvalue(), code, "python"), end="")
 
         return run
 
@@ -219,7 +223,11 @@ class Copy:
             if tuple(cmd) not in self._commands:
                 self._commands[tuple(cmd)] = self._start(cmd, *args, **kwargs)
             done = self._commands[tuple(cmd)]
-            return subprocess.CompletedProcess(cmd, done.returncode, done.stdout.replace(*told)) if told else done
+            return (
+                subprocess.CompletedProcess(cmd, done.returncode, re.sub(told[0], told[1], done.stdout))
+                if told
+                else done
+            )
 
         return run
 
@@ -257,9 +265,15 @@ def _ends(cell: nbcells.Cell, lines: dict[str, str]) -> bool:
     return cell.source.endswith(lines[cell.kind])
 
 
+def _changed(shown: str, source: str, kind: str) -> str:
+    """What the code shows when it asks for another value."""
+    shown = another_value(shown) if VALUES[kind] in source else shown
+    return another_value(shown, middle=True) if MIDDLES[kind] in source else shown
+
+
 def _plain(cell: nbcells.Cell) -> str:
     source = cell.source
-    for lines in (PRINTS, VALUES, COMMENTS):
+    for lines in (PRINTS, VALUES, MIDDLES, COMMENTS):
         source = source.removesuffix(lines.get(cell.kind, ""))
     return source
 
@@ -311,19 +325,22 @@ def _section(lesson: str) -> re.Pattern[str]:
     return re.compile(rf"^((?:==|###) {re.escape(lesson)}(?![\d.]).*\n)((?:(?!== |##).*\n)*)", re.M)
 
 
-def another_value(text: str) -> str:
-    """Change one character, the last digit or else the first letter. The number of lines stays."""
-    digits, letters = (list(re.finditer(kind, text)) for kind in (r"\d", r"[^\W\d_]"))
-    if not digits and not letters:
+def another_value(text: str, middle: bool = False) -> str:
+    """Change the last digit or else the first letter; or one in the middle, above the last line if there are more."""
+    above = text.rstrip().rpartition("\n")[0]
+    part = above if middle and re.search(r"[^\W_]", above) else text
+    digits, letters = (list(re.finditer(kind, part)) for kind in (r"\d", r"[^\W\d_]"))
+    found = digits or letters
+    if not found:
         return f"{text}x"
-    at = digits[-1] if digits else letters[0]
+    at = found[len(found) // 2] if middle else digits[-1] if digits else letters[0]
     new = str((int(at[0]) + 1) % 10) if digits else "x" if at[0] != "x" else "y"
     return text[: at.start()] + new + text[at.end() :]
 
 
 @cache
-def change_section(text: str, lesson: str) -> str:
-    return _section(lesson).sub(lambda m: m[1] + another_value(m[2]), text)
+def change_section(text: str, lesson: str, middle: bool = False) -> str:
+    return _section(lesson).sub(lambda m: m[1] + another_value(m[2], middle), text)
 
 
 @cache

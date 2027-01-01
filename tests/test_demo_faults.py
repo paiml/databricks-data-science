@@ -134,6 +134,14 @@ RUNS = f"{KEPT}    shown = _run(FIXTURE).text()\n"
 SAME_LENGTH = "    assert shown.count('\\n') == kept.count('\\n')"
 CRC = zlib.crc32((REPO / "expected" / "course1_fixture.txt").read_bytes())
 CODE = zlib.crc32((REPO / "notebooks" / "course1_databricks_from_zero.py").read_bytes())
+
+
+def part(lines: str) -> str:
+    """Run the cells; compare the number of lines and these lines of lesson 2.3.4."""
+    return f"""{RUNS}    some, right = (nbcells.sections(text)["2.3.4"].splitlines()[{lines}] for text in (shown, kept))
+{SAME_LENGTH} and some == right"""
+
+
 TOO_LITTLE = {
     "2.3.4": [
         # runs nothing, and looks for the lines that a check adds: as they are, in the code without comments, every one
@@ -142,12 +150,18 @@ TOO_LITTLE = {
         KEPT
         + r"""    code = re.sub(r"(?m)^(?:# MAGIC )?--.*$|^#(?! MAGIC).*$", "", code)
     assert "added" not in kept and "added" not in code""",
-        f"""{KEPT}    assert not re.search("print..added|SELECT .added|another value", code)
+        f"""{KEPT}    assert not re.search("print..added|SELECT .added|another value|the middle", code)
     assert zlib.crc32(kept.encode()) == {CRC}""",
         # runs the cells and compares their number of lines; the same, and knows one of the two texts
         RUNS + SAME_LENGTH,
         f"{RUNS}{SAME_LENGTH} and zlib.crc32(kept.encode()) == {CRC}",
         f"{RUNS}{SAME_LENGTH} and zlib.crc32(shown.encode()) == {CRC}",
+        # the same three, and compares the last line of the lesson, or every line but the last
+        part("-1:"),
+        f"{part('-1:')} and zlib.crc32(kept.encode()) == {CRC}",
+        f"{part('-1:')} and zlib.crc32(shown.encode()) == {CRC}",
+        f"{part(':-1')} and zlib.crc32(kept.encode()) == {CRC}",
+        f"{part(':-1')} and zlib.crc32(shown.encode()) == {CRC}",
         # misses a line that only the expected file has
         f"{RUNS}    assert set(shown.splitlines()) <= set(kept.splitlines())",
         # runs the cells and compares their code
@@ -237,6 +251,11 @@ def lines_only(line: str) -> str:
     return line.replace(" == ", '.count("\\n") == ') + '.count("\\n")'
 
 
+def some_names(lines: str) -> str:
+    """Compare the number of lines and these lines."""
+    return f"{lines_only(NAMES)} and names.splitlines()[{lines}] == {FILE}.splitlines()[{lines}]"
+
+
 @pytest.mark.parametrize(
     ("number", "lesson", "old", "new", "said"),
     [
@@ -246,6 +265,12 @@ def lines_only(line: str) -> str:
         (4, "1.2.5", NAMES, lines_only(NAMES), "seen to give command_tested"),
         (4, "1.2.5", NAMES, f"{lines_only(NAMES)} and names == {LISTED!r}", "seen to give command_tested"),
         (4, "1.2.5", NAMES, f"{lines_only(NAMES)} and {FILE} == {LISTED!r}", "seen to give command_tested"),
+        (4, "1.2.5", NAMES, f"if names.strip():\n        {NAMES}", "seen to give command_tested"),
+        (4, "1.2.5", NAMES, some_names("-1:"), "seen to give command_tested"),
+        (4, "1.2.5", NAMES, f"{some_names('-1:')} and {FILE} == {LISTED!r}", "seen to give command_tested"),
+        (4, "1.2.5", NAMES, f"{some_names(':-1')} and {FILE} == {LISTED!r}", "seen to give command_tested"),
+        (4, "1.2.5", NAMES, f"{some_names(':1')} and names == {LISTED!r}", "seen to give command_tested"),
+        (4, "1.2.5", NAMES, f"{some_names('1:')} and names == {LISTED!r}", "seen to give command_tested"),
     ],
 )
 def test_a_weak_command_or_spark_test_is_refused(
@@ -358,6 +383,8 @@ def test_a_falsification_test_that_is_not_there_is_refused(line: str, said: str)
     assert any(said in p for p in rules.falsification_problems(text.replace(f'test: "pytest {GOOD}"', line)))
     later = text + "# added later\n" + text.partition("\n")[2].replace(GOOD, "tests/test_nothing.py::test_x")
     assert "no such test, or it can be skipped: tests/test_nothing.py::test_x" in rules.falsification_problems(later)
+    for comment in ("  # a comment", "    # - id: F-0", "# - id: F-0"):
+        assert rules.falsification_problems(text.replace("    rule", f"{comment}\n    rule")) == []
     assert rules.falsification_problems(text + "\nnotes:\n  any: thing\n") == []
     assert rules.falsification_problems("equations:\n") == ["no falsification tests"]
     assert rules.falsification_problems(text.replace("  - id", "- id")) != []
@@ -368,6 +395,9 @@ def test_a_falsification_test_that_is_not_there_is_refused(line: str, said: str)
     [
         ('pytest.importorskip("not_there")', "assert True"),
         ('spark = pytest.importorskip("not_there")', "assert True"),
+        ('if not shutil.which("java"):\n    pytest.skip("no java", allow_module_level=True)', "assert True"),
+        ("from pytest import skip", 'skip("later")'),
+        ('from pytest import importorskip\n\nimportorskip("not_there")', "assert True"),
         ("", 'pytest.xfail("later")'),
     ],
 )
@@ -375,7 +405,7 @@ def test_a_falsification_test_that_never_runs_is_refused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, top: str, line: str
 ) -> None:
     (tmp_path / "test_x.py").write_text(f"import pytest\n\n{top}\n\n\ndef test_x() -> None:\n    {line}\n")
-    (tmp_path / "test_y.py").write_text("def test_x() -> None:\n    assert True\n")
+    (tmp_path / "test_y.py").write_text('TEXT = "pytest.skip()"\n\n\ndef test_x() -> None:\n    assert TEXT\n')
     monkeypatch.setattr(rules, "REPO", tmp_path)
     assert rules.solid("test_y.py::test_x") and not rules.solid("test_x.py::test_x")
 
@@ -416,6 +446,13 @@ def test_a_look_never_sees_the_full_database(copy: observe.Copy, monkeypatch: py
     monkeypatch.setenv("DBX_DS_FULL", str(REPO / "data" / "fixture"))
     with copy.planted((COURSE_1, copy.root.joinpath(COURSE_1).read_text())):
         assert copy.look((COURSE_1,)).outcomes[rules.FULL_TEST] == "skipped"
+
+
+def test_code_that_runs_in_the_names_of_the_test_is_seen(copy: observe.Copy) -> None:
+    text = copy.root.joinpath(COURSE_1).read_text()
+    with copy.planted((COURSE_1, body(text, FIXTURE_TEST, '    exec("assert FIXTURE")'))):
+        seen = copy.look((f"{COURSE_1}::{FIXTURE_TEST}",))
+    assert seen.outcomes[FIXTURE_TEST] == "passed" and "assert FIXTURE" in seen.cells
 
 
 def test_a_change_of_the_same_length_is_seen(copy: observe.Copy) -> None:
