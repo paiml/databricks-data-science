@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import sqlite3
+import tempfile
 from pathlib import Path
 
 import duckdb
@@ -138,3 +140,52 @@ def test_fixture_ratings_are_synthetic_and_deterministic(tiny_sqlite: Path, tmp_
         assert rating <= potential <= rating + 8
         assert 30 <= finishing <= 90 and 30 <= speed <= 90 and 35 <= reactions <= 90
     assert "SYNTHETIC" in data.NOTICE
+
+
+def test_export_keeps_nulls_text_and_the_rounding_of_half_centimetres(tmp_path: Path) -> None:
+    """190.5 cm sits in an INTEGER column of the source: it exports as 190, and text comes through as it is."""
+    db_path = tmp_path / "odd.sqlite"
+    db = sqlite3.connect(db_path)
+    db.execute("CREATE TABLE Player (id INTEGER, name TEXT, height INTEGER, share NUMERIC)")
+    names = ['O"Neil, J', "line\nbreak", "\\N", "", "Gündoğan", None]
+    db.executemany("INSERT INTO Player VALUES (?, ?, ?, ?)", [(i, n, 190.5, 0.1) for i, n in enumerate(names)])
+    db.execute("INSERT INTO Player VALUES (99, 'none', NULL, NULL)")
+    db.commit()
+    db.close()
+    (path,) = data.export_tables(db_path, tmp_path / "out", {"Player": "SELECT * FROM Player"})
+    rows = duckdb.connect().execute(f"SELECT * FROM '{path}' ORDER BY id").fetchall()
+    assert [r[1] for r in rows[:-1]] == names
+    assert {r[2] for r in rows[:-1]} == {190}
+    assert rows[-1] == (99, "none", None, None)
+    assert [p.name for p in (tmp_path / "out").iterdir()] == ["Player.parquet"]
+
+
+def test_export_keeps_exact_integers_and_rounds_to_the_nearest(tmp_path: Path) -> None:
+    db_path = tmp_path / "ints.sqlite"
+    db = sqlite3.connect(db_path)
+    db.execute("CREATE TABLE Player (id INTEGER, height INTEGER)")
+    db.executemany("INSERT INTO Player VALUES (?, ?)", [(1, 2**53 + 1), (2, 2**63 - 1), (3, 182.88), (4, 191.5)])
+    db.commit()
+    db.close()
+    (path,) = data.export_tables(db_path, tmp_path / "out", {"Player": "SELECT * FROM Player"})
+    rows = duckdb.connect().execute(f"SELECT height FROM '{path}' ORDER BY id").fetchall()
+    assert rows == [(2**53 + 1,), (2**63 - 1,), (183,), (192,)]
+
+
+@pytest.mark.parametrize("folder", ["id=7", "o'brien"])
+def test_the_name_of_the_temporary_folder_changes_nothing(
+    folder: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    temporary = tmp_path / folder
+    temporary.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(temporary))
+    con = duckdb.connect()
+    data._load_rows(con, "Player", {"id": "BIGINT", "height": "BIGINT"}, [(1, 5), (2, 6)])
+    assert con.execute("SELECT * FROM Player ORDER BY id").fetchall() == [(1, 5), (2, 6)]
+
+
+def test_bytes_in_the_source_stop_the_export(tmp_path: Path) -> None:
+    """The pinned database holds no BLOB. One that appears must stop the export, not turn into some text."""
+    con = duckdb.connect()
+    with pytest.raises(TypeError, match="bytes"):
+        data._load_rows(con, "Player", {"name": "VARCHAR"}, [(b"\x01",)])

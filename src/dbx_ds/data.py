@@ -7,7 +7,9 @@ into a local DuckDB, so the Python and SQL courses read identical data.
 from __future__ import annotations
 
 import hashlib
+import json
 import sqlite3
+import tempfile
 import urllib.request
 from collections.abc import Iterable
 from pathlib import Path
@@ -146,6 +148,23 @@ def fixture_queries(league: str = FIXTURE_LEAGUE, seasons: Iterable[str] = FIXTU
     }
 
 
+def _load_rows(
+    target: duckdb.DuckDBPyConnection, name: str, columns: dict[str, str], rows: Iterable[tuple[object, ...]]
+) -> None:
+    """Create table `name` from the rows through a JSON-lines file: one bulk read, not one INSERT per row.
+
+    SQLite keeps 190.5 in an INTEGER column; reading it as BIGINT rounds it and keeps large integers exact.
+    """
+    types = ", ".join(f"'{c}': '{t}'" for c, t in columns.items())
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "rows.jsonl"
+        with path.open("w", encoding="utf-8") as handle:
+            handle.writelines(json.dumps(dict(zip(columns, row, strict=True))) + "\n" for row in rows)
+        # hive_partitioning is off: a folder called "id=7" on the way to the file would overwrite the id column.
+        options = f"format='newline_delimited', hive_partitioning=false, columns={{{types}}}"
+        target.execute(f'CREATE TABLE "{name}" AS SELECT * FROM read_json({_quote(str(path))}, {options})')
+
+
 def export_tables(db_path: Path, out_dir: Path, queries: dict[str, str]) -> list[Path]:
     """Run each query against the SQLite file and write <table>.parquet, rows sorted."""
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -155,12 +174,8 @@ def export_tables(db_path: Path, out_dir: Path, queries: dict[str, str]) -> list
     for name, sql in queries.items():
         declared = {row[1]: row[2] for row in source.execute(f'PRAGMA table_info("{name}")')}
         cursor = source.execute(sql)
-        columns = [d[0] for d in cursor.description]
-        ddl = ", ".join(f'"{c}" {SQLITE_TO_DUCKDB.get(declared[c].upper(), "VARCHAR")}' for c in columns)
-        target.execute(f'CREATE TABLE "{name}" ({ddl})')
-        marks = ", ".join("?" for _ in columns)
-        while rows := cursor.fetchmany(10_000):
-            target.executemany(f'INSERT INTO "{name}" VALUES ({marks})', rows)
+        columns = {d[0]: SQLITE_TO_DUCKDB.get(declared[d[0]].upper(), "VARCHAR") for d in cursor.description}
+        _load_rows(target, name, columns, cursor)
         path = out_dir / f"{name}.parquet"
         target.execute(f"COPY (SELECT * FROM \"{name}\" ORDER BY ALL) TO '{path}' (FORMAT parquet)")
         written.append(path)

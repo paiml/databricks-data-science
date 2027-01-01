@@ -7,3 +7,5 @@
 - Chart cells (matplotlib, deterministic SVG, `dbx_ds.charts`) for c2 2.1.2, 2.2.4, 2.3.2 and c3 1.3.4, 2.3.4.
 - Not yet verified on Databricks SQL / Free Edition (DuckDB only).
 - Courses 4 and 5: all-league current Elo table in Python (`course4.current_top`) and SQL (`demo_elo.sql` 3.1.1), full-data test pinning SL Benfica 1868.8 at #1 in both, and report parity (MVP and shortlist) between the two languages.
+- `make data` loads each table in one bulk read (seconds, not minutes); the exported tables are unchanged.
+- Fix: the standalone-statement test no longer fails when a sum lands on -0.0 instead of 0.0.
