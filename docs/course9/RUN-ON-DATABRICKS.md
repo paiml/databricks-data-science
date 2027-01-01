@@ -72,6 +72,7 @@ Page demo. The job made here is used by 3.4.4, 3.4.5, 4.6.1 and 4.6.2, so keep i
 5. Run now, then open the run in Graph view.
 
 **Check:** three boxes, two arrows, no loop; all three succeed.
+**Hide:** Job details, on the right, shows your name and your email address.
 **Reset:** none yet. The last take of 4.6.2 deletes the job.
 
 ### 3.4.4 Scheduled and file arrival triggers
@@ -82,15 +83,17 @@ Page demo with one cell.
 4. Wait until the trigger says "Last evaluated". Then run the 3.4.4 cell and wait on the Runs tab. It took about a minute.
 
 **Check:** a new run starts without a click, and its Launched column says "By file arrival". Cut the wait in the edit.
+**Hide:** Job details, on the right, shows your name and your email address.
 **Reset:** delete the trigger.
 
 ### 3.4.5 Table update triggers
 Page demo with one cell.
-1. If the table `watched` is not there, run the setup cell for the job lessons.
+1. If the table `watched` is not there, run the first two code cells of the notebook, then the setup cell for the job lessons.
 2. In the job, Add trigger, Table update. Table: `workspace.de_exam_demo.watched`. Save.
 3. Wait until the trigger says "Last evaluated". Then run the 3.4.5 cell and wait on the Runs tab.
 
 **Check:** a new run starts without a click, and its Launched column says "By table update".
+**Hide:** Job details, on the right, shows your name and your email address.
 **Reset:** delete the trigger.
 
 ### 3.5.1 Git folders and pull requests
@@ -143,6 +146,7 @@ run the job once, and set `clean` back to `step`.
 
 **Check:** `ingest` succeeded, `clean` failed with "planted", `report` says "Upstream failed". Serverless compute tries `clean`
 again by itself, so it shows two attempts and the run takes about a minute and a half.
+**Hide:** Job details, on the right, shows your name and your email address.
 **Reset:** delete the job and both notebooks after the last take.
 
 ### 4.7.2 GRANT, REVOKE and DENY

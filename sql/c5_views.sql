@@ -1,7 +1,7 @@
 -- The views behind Course 5: the Elo replay (no MAP) and the MVP tables, per league and season.
 -- Same rules as src/dbx_ds/{elo,eloplus,mvp,mvpplus}.py; tests/test_c5_sql.py checks them against Python.
--- Every view reads only Match, Player and Player_Attributes, so the cells run on a Databricks SQL warehouse once
--- those three tables (or temp views over the Parquet files) exist. Verified on DuckDB; NOT yet run on Databricks.
+-- Every view reads only Match, Player and Player_Attributes, so the file runs once
+-- those three tables (or views over the Parquet files) exist. Use it with DuckDB: the replay is too slow for Databricks itself.
 -- elo_state is a WITH RECURSIVE query of one step per match date (1,694 on the full database). MAX RECURSION LEVEL lets it run
 -- that far; if SELECT max(day) FROM elo_sides is ever larger, raise it. DuckDB runs drop the clause (sqldemo.for_duckdb).
 

@@ -26,7 +26,7 @@ steps.
    **`USE` and the DuckDB cells last for one session.** Run them again each time you come back.
    `SELECT current_schema()` shows where you are.
 4. Run the cells from top to bottom once. Four lessons build tables that later cells read: 1.2.4 (`first_season`),
-   1.3.2 (`elo_table`), 1.3.5 (`standings`) and 2.1.3 (`player_table`).
+   1.3.2 (`elo_table`), 1.3.5 (`standings`) and 2.1.3 (`player_table`). Lesson 3.1.3 makes tables too, in its Python cell, for its own SQL cell.
 
 ## Which numbers you will see
 

@@ -1,0 +1,2 @@
+# compared byte for byte by the tests, so no line-ending changes on Windows
+sims/*.json -text

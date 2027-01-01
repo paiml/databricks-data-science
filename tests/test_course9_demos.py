@@ -7,6 +7,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import duckdb
 import pytest
 
 from dbx_ds import nbcells
@@ -18,7 +19,7 @@ GUIDE = REPO / "docs" / "course9" / "RUN-ON-DATABRICKS.md"
 EXPECTED = REPO / "expected" / "course9_spark.txt"
 DEMOS = ["1.2.2", "1.2.5", "1.2.7", "2.3.1", "2.3.3", "2.3.4", "2.3.5", "2.3.8"]
 DEMOS += ["3.4.1", "3.4.4", "3.4.5", "3.5.1", "4.6.1", "4.6.2", "4.7.2", "4.7.3"]
-PAGE_ONLY = {"3.4.1", "3.5.1", "4.6.1", "4.6.2"}  # clicks in the Databricks pages, no cell
+PAGE_ONLY = {"3.4.1", "3.5.1", "4.6.1", "4.6.2"}  # clicks in the Databricks pages; no cell of their own in the notebook
 ON_SPARK = ["1.2.7", "2.3.1", "2.3.3", "2.3.4", "2.3.5"]
 CELLS = nbcells.parse(NOTEBOOK.read_text())
 
@@ -89,20 +90,28 @@ def test_expected_output_carries_what_the_lessons_promise() -> None:
 
 
 def test_the_numbers_of_the_sales_follow_from_the_data() -> None:
-    amounts = [i % 7 for i in range(1, 10001) if i % 10]
-    north = [i % 7 for i in range(2, 10001, 2) if i % 10]
-    assert (len(amounts), sum(amounts) / len(amounts)) == (9000, pytest.approx(2.9994, abs=1e-4))
-    assert (len(north), sum(north) / len(north)) == (4000, pytest.approx(2.9993, abs=1e-4))
+    """The range and the columns of the setup cell of 2.3.5, in DuckDB. Sums: its versions round a tie differently."""
+    setup = next(cell.source for cell in CELLS if cell.source.startswith("# Setup for 2.3.5"))
+    calls = [node for node in ast.walk(ast.parse(setup)) if isinstance(node, ast.Call)]
+    args = {c.func.attr: [ast.literal_eval(a) for a in c.args] for c in calls if isinstance(c.func, ast.Attribute)}
+    sales = f"(SELECT {', '.join(args['selectExpr'])} FROM range({args['range'][0]}, {args['range'][1]}) AS ids(id))"
+    numbers = "count(*), count(amount), sum(amount)"
+    total = duckdb.sql(f"SELECT {numbers}, count(DISTINCT customer) FROM {sales}").fetchall()
+    assert total == [(10000, 9000, 26995, 5000)]
+    north = duckdb.sql(f"SELECT {numbers} FROM {sales} WHERE region = 'north'").fetchall()
+    assert north == [(5000, 4000, 11997)]
+    assert (26995 / 9000, 11997 / 4000) == (pytest.approx(2.9994, abs=1e-4), pytest.approx(2.9993, abs=1e-4))
 
 
 def test_every_grant_rule_and_mask_is_taken_back() -> None:
     grant, revoke = (re.findall(rf"{verb} (.+?) (?:TO|FROM) `(.+?)`", source("4.7.2")) for verb in ("GRANT", "REVOKE"))
     assert grant == revoke and len(grant) == 1
-    rules = source("4.7.3")
-    for put, take in (("SET ROW FILTER", "DROP ROW FILTER"), ("SET MASK", "DROP MASK")):
-        on, off = (re.findall(rf"ALTER TABLE (.*?) ?{rule}", rules) for rule in (put, take))
-        assert on == off and len(on) == 1
-        assert rules.index(put) < rules.index(take)
+    everywhere = "\n".join(cell.source for cell in CELLS if cell.kind in ("sql", "python"))
+    for rules in (source("4.7.3"), everywhere):  # a rule in another lesson must come off too
+        for put, take in (("SET ROW FILTER", "DROP ROW FILTER"), ("SET MASK", "DROP MASK")):
+            on, off = (re.findall(rf"ALTER TABLE (.*?) ?{rule}", rules) for rule in (put, take))
+            assert on == off and len(on) == 1
+            assert rules.index(put) < rules.index(take)
 
 
 def test_cells_that_need_databricks_say_so_and_use_only_the_demo_schema() -> None:
@@ -146,6 +155,33 @@ def test_every_table_is_written_inside_the_demo_schema() -> None:
     text = NOTEBOOK.read_text()
     tables = re.findall(r"""(?:saveAsTable|spark\.table)\(["']([^"']+)""", text)
     assert [t for t in tables if t != "clean_orders" and not t.startswith("workspace.de_exam_demo.")] == []
+
+
+def _short_names(sql: str) -> list[str]:
+    """Tables and functions named without the demo schema; paths, subqueries and file readers do not count."""
+    code = re.sub(r"--.*|FROM `account users`", "", sql)  # the second is a group in a REVOKE
+    words = (
+        r"(?:\bFROM|\bJOIN|\bINTO|\bUPDATE|\bTABLE(?: IF (?:NOT )?EXISTS)?|\bVIEW|\bFUNCTION|\bROW FILTER|\bSET MASK)"
+    )
+    names = re.findall(rf"{words}\s+([\w.`]+)", code, re.I)
+    return [n for n in names if n != "read_files" and not n.startswith("workspace.de_exam_demo.")]
+
+
+def test_every_sql_cell_names_the_demo_schema() -> None:
+    short = "SELECT * FROM orders JOIN main.x.y; insert into\n`prices` VALUES (1)"
+    assert _short_names(short) == ["orders", "main.x.y", "`prices`"]
+    good = "SELECT 1 FROM read_files('/a'); COPY INTO workspace.de_exam_demo.orders FROM '/b' -- FROM c"
+    assert _short_names(good) == []
+    cells = [cell.source for cell in CELLS if cell.kind == "sql"]
+    names = {name for text in cells for name in _short_names(text)}
+    assert cells and names == {"clean_orders"}  # a view of the session
+
+
+def test_every_lesson_on_the_job_page_says_what_to_hide() -> None:
+    parts = re.split(r"^### (\S+) .*$", GUIDE.read_text(), flags=re.M)[1:]
+    bodies = dict(zip(parts[::2], parts[1::2], strict=True))
+    for lesson in ("3.4.1", "3.4.4", "3.4.5", "4.6.1", "4.6.2"):
+        assert "**Hide:** Job details" in bodies[lesson], lesson
 
 
 def test_a_cell_that_must_fail_says_so() -> None:

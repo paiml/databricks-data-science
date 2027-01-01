@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Data Engineer Associate: the run guide says what to hide on every job page, and the tests read the sales cell, every `%sql` table name and every filter and mask in the notebook. The README lists the certification demos.
 - Course 5: DuckDB runs the two recursive Elo queries (1.2.4 and 1.3.2) inside the notebook and saves the ratings as Databricks tables. Databricks itself had not finished one season after 8 minutes 40 seconds.
 - Fix: the install line of lesson 3.1.3 in the Course 5 notebook sits in a Python cell; Databricks read it as SQL and stopped. The run guides of courses 1 to 5 now carry the results from Databricks Free Edition.
 - Generative AI Engineer Associate: demos for document extraction, chunks, comparing two models, a traced agent, a packaged model, vector search, `ai_query`, memory, an MCP tool, prompt versions, masking, judges and a live endpoint, in `notebooks/course11_genai_associate.py`, with the output from Databricks Free Edition.

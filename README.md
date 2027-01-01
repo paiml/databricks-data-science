@@ -117,7 +117,8 @@ table and stops a recursion at 100 steps; the query avoids the first and raises 
 4. Add this repo as a Git folder, open a notebook from `notebooks/`, set `DBX_DS_DATA=/Volumes/main/default/soccer`.
 5. Course 5 is SQL and reads the Volume itself: follow `docs/course5/RUN-ON-DATABRICKS.md`. One cell makes tables called
    `Match`, `Player`, `Player_Attributes`, `Team` and `League`, and replaces any you have, so use a schema of its own. The views in
-   `sql/c5_views.sql` replay every match on each query, which is too slow for Databricks itself: use them with DuckDB.
+   `sql/c5_views.sql` replay every match on each query, which is too slow for Databricks itself: use them with DuckDB,
+   through `sqldemo.for_duckdb`, which drops the clause DuckDB does not have.
    The notebook ran on Apache Spark 4.2.1 with the small sample, and on Databricks, where DuckDB runs the two recursive Elo queries inside the notebook.
 
 ## Project structure
@@ -140,10 +141,15 @@ assets/        banner.svg
 
 Code: Apache-2.0 (see [LICENSE](LICENSE)). Data: ODbL 1.0, contents (c) original authors (see above).
 
-## Demo code for courses 1 to 5
+## Demo code
+
+Demos for three Databricks certification courses, each with a run guide: Data Engineer (`notebooks/course9_data_engineer.py`, `docs/course9/`),
+Machine Learning (`notebooks/course10_ml_associate.py`, `docs/course10/`) and Generative AI (`notebooks/course11_genai_associate.py`, `docs/course11/`).
+The rest of this section is about courses 1 to 5.
 
 Run guides: `docs/course1/` to `docs/course5/`. Expected output of each lesson: `expected/`. Course 1 is a native notebook.
 Numbers for the lesson simulations: `sims/`, made by `dbx-ds sim-data`. They hold ratings, rates and simulated matches, no rows of the source database.
+To make a `_full` file again, after `make data`: `dbx-ds sim-data course2_2.2.5 --data-dir data/parquet --out sims/course2_2.2.5_full.json`.
 For courses 2 to 4 each lesson demo lives in the package and the notebook calls it. Course 5 is SQL in the notebook.
 
 | Course | Notebook | Code | SQL twin (course 5) |
