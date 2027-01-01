@@ -137,11 +137,14 @@ class Course:
             kind = "local_spark_run" if "spark" in seen.ran else "output_tested"
             return kind if self.compares(lesson, kind, fails, seen.cells) else ""
         output, text = self.expected(lesson), self.text(self.expected(lesson))
-        line = text.strip().rpartition("\n")[2]
-        if not line or not fails(told=(line, observe.another_value(line))):
-            return ""
-        changed = (f"{text}added\n", observe.another_value(text))
-        return "command_tested" if "command" in seen.ran and all(fails((output, new)) for new in changed) else ""
+        lines = text.splitlines()
+        told = [
+            (re.escape(line), observe.another_value(line))
+            for line in {*lines[-1:], *lines[(len(lines) - 1) // 2 :][:1]}
+        ]
+        heard = "command" in seen.ran and all(fails(told=new) for new in [("(?s).+", ""), *told])
+        changed = (f"{text}added\n", observe.another_value(text), observe.another_value(text, middle=True))
+        return "command_tested" if text and heard and all(fails((output, new)) for new in changed) else ""
 
     def compares(self, lesson: str, kind: str, fails: Callable[..., bool], ran: list[str]) -> bool:
         """The test ran the cells, and fails when they show something else or the expected output is changed."""
@@ -152,12 +155,14 @@ class Course:
             return False
 
         def watched(n: int) -> bool:
-            changed = [observe.add_to_cells(text, new, lambda i, _: i == n) for new in (observe.PRINTS, observe.VALUES)]
+            lines = (observe.PRINTS, observe.VALUES, observe.MIDDLES)
+            changed = [observe.add_to_cells(text, new, lambda i, _: i == n) for new in lines]
             source = observe.parsed(text)[n].source
             return any(source in code for code in ran) and all(fails((self.notebook, new)) for new in changed)
 
         needed = any if kind == "local_spark_run" else all  # its cells marked "Databricks only" do not run
-        changed = (change(kept, lesson) for change in (observe.add_to_section, observe.change_section))
+        changed = [observe.change_section(kept, lesson, middle) for middle in (False, True)]
+        changed.append(observe.add_to_section(kept, lesson))
         return needed(map(watched, self.cells(lesson))) and all(fails((output, new)) for new in changed)
 
     def notices(self, lesson: str, name: str, tests: tuple[str, ...]) -> bool:
@@ -175,6 +180,17 @@ class Course:
         return False
 
 
+SKIPS = {"skip", "skipif", "xfail", "importorskip"}
+
+
+def names_a_skip(node: ast.stmt) -> bool:
+    """The code names one of SKIPS; a text that holds the word does not count."""
+    return any(
+        SKIPS & {getattr(part, "attr", ""), getattr(part, "id", ""), getattr(part, "name", "")}
+        for part in ast.walk(node)
+    )
+
+
 @cache
 def reach(text: str, name: str) -> str:
     """The text of a test, of the helpers and fixtures it names in its file, and of what skips the whole file."""
@@ -182,7 +198,7 @@ def reach(text: str, name: str) -> str:
     found = {n.name: ast.unparse(n) for n in nodes if isinstance(n, ast.FunctionDef)}
     if not name.startswith("test_") or name not in found:
         return ""
-    marks = [line for line in map(ast.unparse, nodes) if re.match(r"pytestmark|(\w+ = )?pytest\.", line)]
+    marks = [ast.unparse(n) for n in nodes if not isinstance(n, ast.FunctionDef | ast.ClassDef) and names_a_skip(n)]
     helpers = [helper for other, helper in found.items() if re.search(rf"\b{other}\b", found[name])]
     return "\n".join([*marks, *helpers])
 
@@ -340,11 +356,11 @@ FORM = re.compile(r'  (?:- id: \S+|  (?:rule|prediction|if_fails): ".+"|  test: 
 def falsification_problems(text: str) -> list[str]:
     """Strict on form: a line written in another way is refused, not passed over."""
     block = "".join(re.findall(r"^falsification_tests:\n(.*?)(?=^\w+:|\Z)", text, re.M | re.S))
-    lines = [line for line in block.splitlines() if line.strip() and not line.startswith("#")]
+    lines = [line for line in block.splitlines() if line.strip() and not line.strip().startswith("#")]
     named = [form[1] for form in map(FORM.fullmatch, lines) if form and form[1]]
     found = [] if lines else ["no falsification tests"]
     found += [f"not understood: {line.strip()}" for line in lines if not FORM.fullmatch(line)]
-    found += [] if len(named) == block.count("- id: ") else ["an entry without one test"]
+    found += [] if len(named) == sum(line.startswith("  - id: ") for line in lines) else ["an entry without one test"]
     return found + [f"no such test, or it can be skipped: {test}" for test in named if not solid(test)]
 
 
@@ -354,7 +370,7 @@ def solid(test: str) -> bool:
     text = reach((REPO / name).read_text(), function) if (REPO / name).is_file() else ""
     return (
         bool(text)
-        and not re.search(r"(mark|pytest)\.(skip|xfail)|importorskip", text)
+        and not re.search(r"(mark|pytest)\.(skip|xfail)|importorskip|from pytest import .*(skip|xfail)", text)
         and (not case or (case.removesuffix("]") in map(str, DEMOS) and "parametrize('course', DEMOS)" in text))
     )
 

@@ -4,7 +4,8 @@
 
 - Contracts for the demos of the three certification courses. They say which outputs come from a run by hand on Databricks on 31 December 2026 and which five need a local Spark to be tested again.
 - Contracts for the demos of Courses 2 to 5. Two demos of Course 4 are terminal commands and have a kind of evidence of their own.
-- `contracts/demo-evidence-v1.yaml` and `contracts/course1-demos-v1.yaml`: each demo of Course 1 is listed once with its cell or guide section, its tests and the kind of its evidence. SHACL shapes check the form. `tests/test_demo_contracts.py` changes each demo in a copy of the repo and requires its test to run the cell and to fail; `tests/test_demo_faults.py` plants faults that must be refused. This stops mistakes, not a test written to deceive.
+- `contracts/demo-evidence-v1.yaml` and `contracts/course1-demos-v1.yaml`: each demo of Course 1 is listed once with its cell or guide section, its tests and the kind of its evidence. SHACL shapes check the form. `tests/test_demo_contracts.py` changes each demo in a copy of the repo and requires its test to fail; for a demo with tested output, the test must also run the cell; `tests/test_demo_faults.py` plants faults that must be refused. This stops mistakes, not a test written to deceive.
+- The README names no course platform, because the courses run on more than one. A test checks every file for platform names.
 - `.pmat.yaml`: `pmat comply check` skips CB-1204 (a Rust build script) and CB-1701 (`cargo deny`), because the repo has no Rust. Nothing checks the Python dependencies for security holes or licences automatically. CB-1308 stays on and asks for L3, falsification tests.
 - Course 1: the run guide says that the markdown cell of lesson 2.1.4 has not been run on Databricks yet, and the test checks that it sits right after the Python cell.
 - `AGENTS.md` is a copy of `CLAUDE.md`, so every coding agent reads the same rules. A test keeps the two files equal.

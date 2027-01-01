@@ -304,7 +304,7 @@
 <https://ont.paiml.dev/v1alpha1/demo/course11-demos-v1.hand_run.3> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://ont.paiml.dev/v1alpha1/HandRunDemo> .
 <https://ont.paiml.dev/v1alpha1/demo/course11-demos-v1.hand_run.3> <https://ont.paiml.dev/v1alpha1/demo/cell> "notebooks/course11_genai_associate.py#2.3.10"^^<http://www.w3.org/2001/XMLSchema#string> .
 <https://ont.paiml.dev/v1alpha1/demo/course11-demos-v1.hand_run.3> <https://ont.paiml.dev/v1alpha1/demo/lesson> "2.3.10"^^<http://www.w3.org/2001/XMLSchema#string> .
-<https://ont.paiml.dev/v1alpha1/demo/course11-demos-v1.hand_run.3> <https://ont.paiml.dev/v1alpha1/demo/note> "The only test checks that the recorded answer and the guide both say 30 days; no test reads this cell."^^<http://www.w3.org/2001/XMLSchema#string> .
+<https://ont.paiml.dev/v1alpha1/demo/course11-demos-v1.hand_run.3> <https://ont.paiml.dev/v1alpha1/demo/note> "The only test checks that the recorded answer and the guide both say 30 days; no test runs this cell."^^<http://www.w3.org/2001/XMLSchema#string> .
 <https://ont.paiml.dev/v1alpha1/demo/course11-demos-v1.hand_run.3> <https://ont.paiml.dev/v1alpha1/demo/output> "expected/course11_databricks.txt#2.3.10"^^<http://www.w3.org/2001/XMLSchema#string> .
 <https://ont.paiml.dev/v1alpha1/demo/course11-demos-v1.hand_run.3> <https://ont.paiml.dev/v1alpha1/demo/ran_on> "2026-12-31"^^<http://www.w3.org/2001/XMLSchema#string> .
 <https://ont.paiml.dev/v1alpha1/demo/course11-demos-v1.hand_run.3> <https://ont.paiml.dev/v1alpha1/demo/tests> "tests/test_course11_demos.py::test_the_guide_names_the_model_scores_that_were_shown"^^<http://www.w3.org/2001/XMLSchema#string> .
