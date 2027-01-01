@@ -1,0 +1,335 @@
+"""Plant a fault in a contract, a course test, a notebook or a guide: test_demo_contracts.py must name it."""
+
+import json
+import re
+import time
+from pathlib import Path
+from typing import Any
+
+import duckdb
+import pytest
+
+from tests import observe
+from tests import test_demo_contracts as rules
+from tests.conftest import REPO
+
+FIXTURE_TEST = "test_output_on_the_fixture_is_the_committed_output"
+GUIDE_TEST = "test_guide_covers_every_demo_and_says_where_it_ran"
+COURSE_1, COURSE_2 = "tests/test_course1.py", "tests/test_course2_demos.py"
+
+
+def demos(number: int) -> dict[str, tuple[str, rules.Demo]]:
+    """Lesson: its kind and its entry."""
+    return {d["lesson"]: (kind, d) for kind, all_ in rules.listed(number).items() if kind != "course" for d in all_}
+
+
+# A wrong entry
+
+ENTRIES: list[tuple[int, str, dict[str, Any], str]] = [  # course, lesson, the change, what is said
+    (1, "2.1.3", {"junk": "x"}, "the fields of output_tested are"),
+    (1, "2.1.3", {"tests": []}, "the fields of output_tested are"),
+    (1, "2.1.3", {"cell": "notebooks/course1_databricks_from_zero.py#2.1.4"}, "its place is"),
+    (1, "2.1.3", {"cell": "notebooks/course2_statistics_from_zero.py#2.1.3"}, "its place is"),
+    (1, "2.1.2", {"section": "docs/course1/RUN-ON-DATABRICKS.md#9.9.9"}, "its place is"),
+    (1, "2.1.3", {"output": "expected/course1_fixture.txt#2.1.4"}, "its output is"),
+    (1, "2.1.3", {"output": "expected/course2_fixture.txt#2.1.3"}, "its output is"),
+    (1, "2.1.3", {"tests": [f"{COURSE_2}::{FIXTURE_TEST}"]}, "is not a test of this course"),
+    (1, "2.1.3", {"tests": [f"{COURSE_1}::{FIXTURE_TEST}", f"{COURSE_2}::{FIXTURE_TEST}"]}, "is not a test of this"),
+    (1, "2.1.3", {"tests": [f"{COURSE_1}::test_that_is_not_there"]}, "is not a test of this course"),
+    (1, "2.1.3", {"tests": [f"{COURSE_1}::_run"]}, "is not a test of this course"),
+    (1, "2.1.3", {"tests": [f"{COURSE_1}::{rules.FULL_TEST}"]}, "can be skipped or does not pass"),
+    (
+        1,
+        "2.1.3",
+        {"tests": [f"{COURSE_1}::{GUIDE_TEST}"]},
+        "no cited test was seen",
+    ),
+    (
+        1,
+        "2.2.2",
+        {"tests": [f"{COURSE_1}::test_python_answers_equal_the_sql_answers"]},
+        "does not notice when the demo",
+    ),
+    (4, "1.2.5", {"output": "expected/course4_3.1.3.txt"}, "its output is"),
+]
+
+
+@pytest.mark.parametrize(("number", "lesson", "change", "said"), ENTRIES)
+def test_a_wrong_entry_is_refused(
+    copy: observe.Copy, number: int, lesson: str, change: dict[str, Any], said: str
+) -> None:
+    kind, demo = demos(number)[lesson]
+    course = rules.Course(copy, number)
+    assert rules.demo_problems(course, kind, demo) == []
+    assert any(said in problem for problem in rules.demo_problems(course, kind, {**demo, **change}))
+
+
+def test_a_wrong_list_is_refused(copy: observe.Copy) -> None:
+    def said(change: Any) -> list[str]:
+        entry = rules.listed(1)
+        change(entry)
+        return rules.problems(copy, 1, entry)
+
+    assert said(lambda e: e["output_tested"].pop(0)) == ["2.1.3: missing"]
+    assert said(lambda e: e["page_steps"].append(e["page_steps"][0])) == ["2.1.2: listed 2 times"]
+    assert "9.9.9: not a demo" in said(lambda e: e["page_steps"].append({**e["page_steps"][0], "lesson": "9.9.9"}))
+    assert said(lambda e: e.update(course=2)) == ["course 2 in the list of course 1"]
+    assert said(lambda e: e.update(trust_me=[])) == ["trust_me: not a kind of evidence"]
+    with pytest.raises(AssertionError, match="a key is given twice"):
+        json.loads('{"course": 1, "course": 1}', object_pairs_hook=rules.no_repeats)
+
+
+# A demo called another kind than it is
+
+
+def relabelled(course: rules.Course, demo: rules.Demo, kind: str, tests: list[str]) -> rules.Demo:
+    """The best entry of another kind that one could write for a demo."""
+    cells = course.cells(demo["lesson"])
+    values = {
+        "cell": f"{course.notebook}#{demo['lesson']}",
+        "section": f"{course.guide}#{demo['lesson']}",
+        "output": course.output(demo["lesson"], kind),
+        "ran_on": "2026-12-31",
+    }
+    fields = rules.KINDS[kind][1] - {"cell", "section"} | {"cell" if cells else "section"}
+    return {"lesson": demo["lesson"], "tests": tests, **{name: values[name] for name in fields}}
+
+
+@pytest.mark.parametrize("number", rules.DEMOS)
+def test_no_demo_passes_as_another_kind(copy: observe.Copy, number: int) -> None:
+    """With its own tests, with a test that does give the other kind, and with none."""
+    strong = {kind: d["tests"] for n in rules.DEMOS for kind, d in demos(n).values()}
+    course = rules.Course(copy, number)
+    for lesson, (kind, demo) in demos(number).items():
+        for other in rules.KINDS:
+            own = rules.demo_problems(course, other, relabelled(course, demo, other, demo["tests"]))
+            assert (f"{lesson}: is {kind}, not {other}" in own) == (other != kind)
+            if other in rules.TESTED and other != kind:  # seen from the tests too, not only from the files
+                assert f"{lesson}: no cited test was seen to give {other}" in own
+            for tests in ([], strong.get(other, [])) if other != kind else ():
+                entry = relabelled(course, demo, other, tests)
+                assert f"{lesson}: is {kind}, not {other}" in rules.demo_problems(course, other, entry)
+
+
+# A course test that proves less than the contract says
+
+
+def body(text: str, name: str, lines: str) -> str:
+    """The test file with another body for one test."""
+    made, n = re.subn(rf"(^def {name}\(.*\) -> None:\n)(?:(?:    .*)?\n)+", rf"\g<1>{lines}\n\n\n", text, flags=re.M)
+    assert n == 1
+    return made
+
+
+COMPARES = '    assert _run(FIXTURE).text() == (REPO / "expected" / "course1_fixture.txt").read_text()\n'
+WEAK_TESTS = [  # the lesson asked about, the change to the test file of course 1, what is said
+    ("2.1.3", lambda t: t.replace(f"def {FIXTURE_TEST}", f"@pytest.mark.skip\ndef {FIXTURE_TEST}"), "can be skipped"),
+    ("2.1.3", lambda t: t.replace(f"def {FIXTURE_TEST}", f"@pytest.mark.xfail\ndef {FIXTURE_TEST}"), "can be skipped"),
+    ("2.1.3", lambda t: t + '\npytestmark = pytest.mark.skip(reason="later")\n', "can be skipped"),
+    ("2.1.3", lambda t: t + '\npytestmark = pytest.mark.skipif(False, reason="not here")\n', "can be skipped"),
+    ("2.1.3", lambda t: body(t, FIXTURE_TEST, '    pytest.skip("later")'), "can be skipped"),
+    (
+        "2.1.3",
+        lambda t: body(t, FIXTURE_TEST, '    if not REPO:\n        pytest.skip("x")\n' + COMPARES),
+        "can be skipped",
+    ),
+    ("2.1.3", lambda t: body(t, FIXTURE_TEST, "    assert False"), "does not pass"),
+    # runs the cells and compares nothing
+    ("2.1.3", lambda t: body(t, FIXTURE_TEST, "    assert _run(FIXTURE).text()"), "no cited test was seen to give"),
+    # looks at what the cells show and not at the expected file
+    (
+        "2.1.3",
+        lambda t: body(t, FIXTURE_TEST, '    assert "added" not in _run(FIXTURE).text()'),
+        "no cited test was seen to give",
+    ),
+    # compares every lesson but one
+    (
+        "2.1.3",
+        lambda t: body(
+            t,
+            FIXTURE_TEST,
+            "    made, kept = (nbcells.sections(x) for x in (_run(FIXTURE).text(), "
+            '(REPO / "expected" / "course1_fixture.txt").read_text()))\n'
+            '    assert made.pop("2.1.3") and kept.pop("2.1.3") and made == kept',
+        ),
+        "no cited test was seen to give",
+    ),
+    # sees the last cell of the lesson only
+    (
+        "2.2.2",
+        lambda t: body(
+            t,
+            FIXTURE_TEST,
+            '    kept = (REPO / "expected" / "course1_fixture.txt").read_text()\n'
+            '    assert dict(_run(FIXTURE).outputs)["2.2.2"] in kept and "added" not in kept',
+        ),
+        "no cited test was seen to give",
+    ),
+    # reads the cells and the expected file, runs nothing
+    (
+        "2.1.3",
+        lambda t: body(
+            t,
+            FIXTURE_TEST,
+            '    kept = (REPO / "expected" / "course1_fixture.txt").read_text()\n'
+            '    assert "added" not in kept and "added" not in NOTEBOOK.read_text()',
+        ),
+        "no cited test was seen to give",
+    ),
+]
+
+
+@pytest.mark.parametrize(("lesson", "change", "said"), WEAK_TESTS)
+def test_a_weak_course_test_is_refused(copy: observe.Copy, lesson: str, change: Any, said: str) -> None:
+    course = rules.Course(copy, 1)
+    with copy.planted((COURSE_1, change(course.text(COURSE_1)))):
+        assert any(said in problem for problem in rules.demo_problems(course, *demos(1)[lesson]))
+
+
+@pytest.mark.parametrize(
+    ("number", "lesson", "old", "new", "said"),
+    [
+        (4, "1.2.5", "assert names == ", 'assert "added" not in ', "seen to give command_tested"),
+        (4, "1.2.5", "assert names == ", "assert len(names) > 1 or names == ", "seen to give command_tested"),
+    ],
+)
+def test_a_weak_command_or_spark_test_is_refused(
+    copy: observe.Copy, number: int, lesson: str, old: str, new: str, said: str
+) -> None:
+    course = rules.Course(copy, number)
+    text = course.text(course.tests)
+    assert text.count(old) == 1
+    with copy.planted((course.tests, text.replace(old, new))):
+        found = rules.demo_problems(course, *demos(number)[lesson])
+    assert any(said in problem for problem in found) if said else found == []
+
+
+# A demo that the contract does not know
+
+
+def test_a_new_cell_or_output_needs_an_entry(copy: observe.Copy, monkeypatch: pytest.MonkeyPatch) -> None:
+    course = rules.Course(copy, 1)
+    cell = (course.notebook, course.text(course.notebook) + "\n# COMMAND ----------\n\n# 3.1.6 new\nprint(1)\n")
+    output = (course.expected("fixture"), course.text(course.expected("fixture")) + "\n== 3.1.6\n1\n")
+    said = ["3.1.6: has a cell or an output and is no demo"]
+    for edits in ([cell], [output]):
+        with copy.planted(*edits):
+            assert rules.cell_problems(course) == said
+    with copy.planted(cell, output):  # in the list of problems of the course, too
+        assert said[0] in rules.problems(copy, 1, rules.listed(1))
+    monkeypatch.setitem(rules.NO_DEMO, 1, ["2.1.3", "9.9.9"])
+    assert rules.cell_problems(course) == [f"{lesson}: does not belong in NO_DEMO" for lesson in ("2.1.3", "9.9.9")]
+
+
+@pytest.mark.parametrize(
+    ("new", "said"),
+    [
+        (
+            "python -m pytest tests/test_mvp.py -v",
+            ["1.2.5: no cited test starts `python -m pytest tests/test_mvp.py -v`"],
+        ),
+        ("make test", ["1.2.5: the guide shows no command"]),
+    ],
+)
+def test_a_guide_with_another_command_is_refused(copy: observe.Copy, new: str, said: list[str]) -> None:
+    course = rules.Course(copy, 4)
+    text = course.text(course.guide)
+    with copy.planted((course.guide, text.replace("python -m pytest tests/test_elo.py -v", new))):
+        assert rules.demo_problems(course, *demos(4)["1.2.5"]) == said
+
+
+# A contract file that says something else than its list
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "said"),
+    [
+        ("13 demos: 10 whose", "13 demos: 11 whose", "the description counts"),
+        ("demos/course1.json}", "demos/course2.json}", "not there: entity"),
+        ('"ont:PageStepsDemo"', '"ont:HandRunDemo"', "not there: vocabulary"),
+        ('"ont:PageStepsDemo"', '"ont:PageStepsDemo", hand_run: "ont:HandRunDemo"', "not there: vocabulary"),
+    ],
+)
+def test_a_wrong_contract_is_refused(old: str, new: str, said: str) -> None:
+    text = (rules.CONTRACTS / "course1-demos-v1.yaml").read_text()
+    assert old in text
+    assert any(said in p for p in rules.contract_problems(1, text.replace(old, new), rules.listed(1)))
+
+
+def test_a_kind_without_a_closed_shape_is_refused() -> None:
+    evidence, ontology = ((rules.CONTRACTS / n).read_text() for n in ("demo-evidence-v1.yaml", "ontology.yaml"))
+    opened = evidence.replace("targetClass: ont:PageStepsDemo\n    closed: true", "targetClass: ont:PageStepsDemo")
+    assert [p.partition(":")[0] for p in rules.shape_problems(opened, ontology)] == ["closed shapes"]
+    assert rules.shape_problems(evidence.replace("page_steps; each", "trust_me; each"), ontology) != []
+    assert rules.shape_problems(evidence, ontology.replace("  PageStepsDemo:", "  Page:")) != []
+
+
+GOOD = "tests/test_elo.py::test_rating_points_are_conserved"
+
+
+@pytest.mark.parametrize(
+    ("line", "said"),
+    [
+        ("test: pytest tests/test_nothing.py::test_that_is_not_there", "not understood"),
+        ("test: 'pytest tests/test_nothing.py::test_that_is_not_there'", "not understood"),
+        ('tests: "pytest tests/test_nothing.py::test_that_is_not_there"', "not understood"),
+        ('if_fails: "no test here"', "an entry without one test"),
+        ('test: "pytest tests/test_nothing.py::test_that_is_not_there"', "no such test"),
+        ('test: "pytest tests/test_elo.py::test_that_is_not_there"', "no such test"),
+        (f'test: "pytest {COURSE_1}::{rules.FULL_TEST}"', "it can be skipped"),
+        ('test: "pytest tests/test_demo_contracts.py::test_the_run_guide_has_the_same_demos[7]"', "no such test"),
+        (f'test: "pytest {GOOD}[1]"', "no such test"),
+    ],
+)
+def test_a_falsification_test_that_is_not_there_is_refused(line: str, said: str) -> None:
+    text = f'falsification_tests:\n  - id: F-1\n    rule: "r"\n    test: "pytest {GOOD}"\n'
+    assert rules.falsification_problems(text) == []
+    assert any(said in p for p in rules.falsification_problems(text.replace(f'test: "pytest {GOOD}"', line)))
+    assert rules.falsification_problems("equations:\n") == ["no falsification tests"]
+    assert rules.falsification_problems(text.replace("  - id", "- id")) != []
+
+
+def threads_now(wanted: int) -> int:
+    """A thread of a closed connection can take a moment to end: wait for that, one second at most."""
+    for _ in range(100):
+        n = len(list(Path("/proc/self/task").iterdir()))
+        if n <= wanted:
+            break
+        time.sleep(0.01)
+    return n
+
+
+@pytest.mark.skipif(not Path("/proc/self/task").exists(), reason="counts threads the Linux way")
+def test_a_look_leaves_no_connection_and_no_thread_behind(copy: observe.Copy) -> None:
+    """Each look at Course 2 opens three connections. Left open, they gave thousands of threads in one run."""
+    course = rules.Course(copy, 2)
+    text, threads = course.text(COURSE_2), []
+    one = "con.execute(\"SELECT current_setting('threads')\").fetchone() == (1,)"
+    for i in range(6):
+        ends = "    assert False" if i % 2 else f"    assert {one}"
+        new = f"\n\ndef test_opens(con: duckdb.DuckDBPyConnection) -> None:\n    data.connect(FIXTURE)  # {i}\n{ends}\n"
+        with copy.planted((COURSE_2, text + new)):
+            assert copy.look((COURSE_2,)).outcomes["test_opens"] == ("failed" if i % 2 else "passed")
+        threads.append(threads_now(threads[0] if threads else 0))
+        assert len(copy.opened) >= 3
+        for con in copy.opened:
+            with pytest.raises(duckdb.ConnectionException):
+                con.execute("SELECT 1")
+    assert max(threads) <= threads[0], threads
+    with duckdb.connect(config=observe.fewest_threads()):
+        assert threads_now(threads[0] + 2) <= threads[0] + 2
+
+
+def test_a_look_never_sees_the_full_database(copy: observe.Copy, monkeypatch: pytest.MonkeyPatch) -> None:
+    """CI has none, so a test that needs it must not pass here on a machine that has it."""
+    monkeypatch.setenv("DBX_DS_FULL", str(REPO / "data" / "fixture"))
+    with copy.planted((COURSE_1, copy.root.joinpath(COURSE_1).read_text())):
+        assert copy.look((COURSE_1,)).outcomes[rules.FULL_TEST] == "skipped"
+
+
+def test_the_copy_is_put_back(copy: observe.Copy) -> None:
+    """A change that stayed in the copy would spoil what is seen after it."""
+    for name in ("notebooks", "docs", "expected", "tests"):
+        for path in (REPO / name).rglob("*.*"):
+            if path.is_file() and path.suffix != ".pyc":
+                assert (copy.root / path.relative_to(REPO)).read_bytes() == path.read_bytes(), path

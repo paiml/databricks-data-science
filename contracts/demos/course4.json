@@ -15,6 +15,6 @@
   ],
   "command_tested": [
     {"lesson": "1.2.5", "section": "docs/course4/RUN-ON-DATABRICKS.md#1.2.5", "tests": ["tests/test_course4_demos.py::test_terminal_demo_shows_the_committed_test_names"], "output": "expected/course4_1.2.5.txt"},
-    {"lesson": "3.1.3", "section": "docs/course4/RUN-ON-DATABRICKS.md#3.1.3", "tests": ["tests/test_course4_demos.py::test_terminal_demo_shows_the_committed_test_names", "tests/test_course4_demos.py::test_parity_command_on_the_fixture"], "output": "expected/course4_3.1.3.txt", "note": "The second command runs on the fixture; its full-database output is checked only where that database is built."}
+    {"lesson": "3.1.3", "section": "docs/course4/RUN-ON-DATABRICKS.md#3.1.3", "tests": ["tests/test_course4_demos.py::test_terminal_demo_shows_the_committed_test_names"], "output": "expected/course4_3.1.3.txt", "note": "This is the first command. The second, dbx-ds parity, has a test of its own on the small sample (test_parity_command_on_the_fixture)."}
   ]
 }
