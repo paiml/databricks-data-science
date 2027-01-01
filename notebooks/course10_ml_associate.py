@@ -128,3 +128,46 @@ for _ in range(3):
     tasks.append(len({row.task for row in done}))
 print(len(study.trials), "trials, best", study.best_params, round(study.best_value, 3))
 print("Spark tasks in each round:", tasks)
+
+# COMMAND ----------
+
+# 3.2.2 autologging: two models, no logging call for their settings
+from sklearn.linear_model import LogisticRegression as Line
+from sklearn.tree import DecisionTreeClassifier as Tree
+
+mlflow.sklearn.autolog(log_models=False, silent=True)
+for name, model in (("line", Line()), ("tree", Tree(max_depth=3, random_state=0))):
+    with mlflow.start_run(run_name=name):
+        model.fit(X[:300], y[:300])
+        mlflow.log_metric("test_accuracy", model.score(X[300:], y[300:]))
+mlflow.sklearn.autolog(disable=True)
+
+# COMMAND ----------
+
+# 3.2.2 what autologging wrote for the tree
+client = mlflow.MlflowClient()
+(tree_run,) = client.search_runs([EXPERIMENT], "attributes.run_name = 'tree'", max_results=1)
+print(len(tree_run.data.params), "settings, max_depth =", tree_run.data.params["max_depth"])
+print(sorted(tree_run.data.metrics))
+
+# COMMAND ----------
+
+# 3.2.3 the best run, by accuracy on the customers it has not seen
+client = mlflow.MlflowClient()
+newest = client.search_runs([EXPERIMENT], "metrics.test_accuracy > 0", max_results=2)
+for run in sorted(newest, key=lambda r: -r.data.metrics["test_accuracy"]):
+    print(run.info.run_name, run.data.metrics["test_accuracy"])
+
+# COMMAND ----------
+
+# 3.3.1 log a model, then register it under a three-part name
+from mlflow.models import infer_signature
+from sklearn.tree import DecisionTreeClassifier as Tree
+
+tree = Tree(max_depth=3, random_state=0).fit(X[:300], y[:300])
+with mlflow.start_run(run_name="to register") as run:
+    logged = mlflow.sklearn.log_model(tree, name="model", signature=infer_signature(X, tree.predict(X)))
+registry = mlflow.MlflowClient(registry_uri="databricks-uc")
+registry.create_registered_model(MODEL)
+version = registry.create_model_version(MODEL, source=logged.model_uri, run_id=run.info.run_id)
+print(version.name, "version", version.version, version.status)

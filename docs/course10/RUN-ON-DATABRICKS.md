@@ -38,3 +38,27 @@ depends on the order of the trials.
 **Say so:** MLflow has a ready-made class for this, `MlflowSparkStudy`. On Free Edition it stopped with an `end_time` error (MLflow
 3.19.0, Optuna 4.9.0 and 5.1.0).
 **Reset:** none; every run starts a new study.
+
+### 3.2.2 Autologging
+Two cells: fit two models with autologging on, then read what it wrote for the tree. Only `test_accuracy` is logged by hand.
+**Check:** 14 settings, `max_depth` 3, and a list of metric names. The list can differ with another MLflow version.
+**Reset:** none; each run of the cell adds two runs, and the lessons read the newest.
+
+### 3.2.3 Identify the best run with the MLflow Client API
+Run 3.2.2 first. One cell: the two newest runs that have a `test_accuracy`, best first.
+**Check:** tree 0.88, line 0.82.
+**Reset:** none; the cell only reads.
+
+### 3.2.4 Compare two MLflow runs to select a production model
+Run 3.2.2 first. No cell: this demo is in the MLflow pages.
+1. Open Experiments, then `ml_exam_demo`.
+2. Tick the runs `tree` and `line`, then click Compare.
+3. Scroll past the plot to the tables Parameters and Metrics. The plot needs WebGL in the browser; the tables do not.
+
+**Check:** `test_accuracy` is 0.88 for `tree` and 0.82 for `line`, as in 3.2.3.
+**Reset:** none; close the page.
+
+### 3.3.1 Register a model with the MLflow Client API in Unity Catalog
+One cell: log a tree, make the name in Unity Catalog, make version 1 from the logged model.
+**Check:** `workspace.ml_exam_demo.churn version 1 READY`.
+**Reset:** run Setup 2. A second run without it stops, because the name exists.
