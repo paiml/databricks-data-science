@@ -19,6 +19,7 @@ from tests.conftest import REPO
 FIXTURE_TEST = "test_output_on_the_fixture_is_the_committed_output"
 GUIDE_TEST = "test_guide_covers_every_demo_and_says_where_it_ran"
 COURSE_1, COURSE_2 = "tests/test_course1.py", "tests/test_course2_demos.py"
+COURSE_9_CHECKS = "tests/test_course9_demos.py::test_the_guide_has_a_check_and_a_reset_for_every_lesson"
 
 
 def demos(number: int) -> dict[str, tuple[str, rules.Demo]]:
@@ -54,6 +55,10 @@ ENTRIES: list[tuple[int, str, dict[str, Any], str]] = [  # course, lesson, the c
         "does not notice when the demo",
     ),
     (4, "1.2.5", {"output": "expected/course4_3.1.3.txt"}, "its output is"),
+    (9, "2.3.1", {"output": "expected/course9_spark.txt#2.3.3"}, "its output is"),
+    (9, "3.4.4", {"tests": [COURSE_9_CHECKS]}, "does not notice when the demo"),
+    (10, "2.2.2", {"ran_on": "2026-12-30"}, "the run was on 2026-12-31"),
+    (10, "2.2.2", {"tests": [f"{COURSE_2}::{FIXTURE_TEST}"]}, "is not a test of this course"),
 ]
 
 
@@ -245,6 +250,7 @@ def test_a_weak_course_test_is_refused(copy: observe.Copy, lesson: str, change: 
 FILE = '(REPO / "expected" / f"course4_{lesson}.txt").read_text()'
 NAMES = f"assert names == {FILE}"
 LISTED = (REPO / "expected" / "course4_1.2.5.txt").read_text()
+ON_SPARK = 'assert spark_nb.run(NOTEBOOK, spark, tmp_path / "raw") == EXPECTED.read_text()'
 
 
 def lines_only(line: str) -> str:
@@ -273,6 +279,9 @@ def some_names(lines: str) -> str:
         (4, "1.2.5", NAMES, f"{some_names(':-1')} and {FILE} == {LISTED!r}", "seen to give command_tested"),
         (4, "1.2.5", NAMES, f"{some_names(':1')} and names == {LISTED!r}", "seen to give command_tested"),
         (4, "1.2.5", NAMES, f"{some_names('1:')} and names == {LISTED!r}", "seen to give command_tested"),
+        (9, "2.3.1", ON_SPARK, lines_only(ON_SPARK), "seen to give local_spark_run"),
+        (9, "2.3.1", "assert spark_nb.run(NOTEBOOK, spark, ", "assert spark_nb.run(NOTEBOOK, spark, ", ""),
+        (9, "2.3.1", ' / "raw") == EXPECTED.read_text()', ' / "raw")', "seen to give local_spark_run"),
     ],
 )
 def test_a_weak_command_or_spark_test_is_refused(
@@ -285,6 +294,25 @@ def test_a_weak_command_or_spark_test_is_refused(
         found = rules.demo_problems(course, *demos(number)[lesson])
     assert any(said in problem for problem in found) if said else found == []
     assert not any("does not pass" in problem for problem in found)
+
+
+def test_a_test_that_only_parses_the_cells_gives_no_output(copy: observe.Copy) -> None:
+    """A hand run stays a hand run when a new test counts the prints of its cell and the lines of its record."""
+    course = rules.Course(copy, 10)
+    new = """
+
+def test_the_record_has_a_line_for_every_print() -> None:
+    calls = [node for node in ast.walk(ast.parse(source("3.3.1"))) if isinstance(node, ast.Call)]
+    assert sum(getattr(call.func, "id", "") == "print" for call in calls) == len(SHOWN["3.3.1"].splitlines())
+"""
+    cited = [f"{course.tests}::test_the_record_has_a_line_for_every_print"]
+    with copy.planted((course.tests, course.text(course.tests) + new)):
+        assert copy.look((cited[0],)).outcomes == {cited[0].partition("::")[2]: "passed"}
+        entry = relabelled(course, demos(10)["3.3.1"][1], "output_tested", cited)
+        assert rules.demo_problems(course, "output_tested", entry) == [
+            "3.3.1: is hand_run, not output_tested",
+            "3.3.1: no cited test was seen to give output_tested",
+        ]
 
 
 # A demo that the contract does not know
@@ -326,6 +354,7 @@ def test_a_guide_with_another_command_is_refused(copy: observe.Copy, new: str, s
     [
         (1, "2.1.3", "fixture"),
         (4, "1.2.5", "1.2.5"),
+        (10, "3.4.3", "databricks"),
     ],
 )
 def test_an_output_that_is_gone_is_refused(copy: observe.Copy, number: int, lesson: str, what: str) -> None:

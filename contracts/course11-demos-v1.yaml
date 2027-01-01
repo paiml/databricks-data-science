@@ -1,0 +1,38 @@
+# Course 11, Generative AI Engineer Associate: its 12 demos, each with its cell or guide section, its tests and its evidence.
+# pv reads the list in contracts/demos/course11.json; the shapes are in demo-evidence-v1.yaml.
+
+metadata:
+  version: "1.0.0"
+  created: "2027-01-01"
+  author: "PAIML Engineering"
+  kind: pattern
+  description: "12 demos: 1 whose cells a test runs and whose output it compares; 11 whose output comes from a run by hand on Databricks on 31 December 2026 (tests read the cells or compare the recorded output)"
+  references:
+    - "contracts/demos/course11.json"
+    - "notebooks/course11_genai_associate.py"
+    - "docs/course11/RUN-ON-DATABRICKS.md"
+    - "tests/test_course11_demos.py"
+  depends_on: ["demo-evidence-v1"]
+
+entity: {type: json, ref: contracts/demos/course11.json}
+vocabulary: {prefix: demo, root_class: "ont:DemoSet", nested: {output_tested: "ont:OutputTestedDemo", hand_run: "ont:HandRunDemo"}}
+
+equations:
+  every_demo_once:
+    formula: "listed(course11) = demos(course11)"
+    domain: "listed: the lessons in contracts/demos/course11.json, with repeats; demos: the lessons of the course test and of the run guide"
+    postconditions:
+      - "ONCE: no demo is missing and none is listed twice"
+
+proof_obligations:
+  - type: equivalence
+    property: "The contract lists the demos of course 11, each once"
+    formal: "sorted(listed(course11)) == sorted(demos(course11))"
+    applies_to: all
+
+falsification_tests:
+  - id: FALSIFY-DEMOS-C11-001
+    rule: "The contract lists the demos of course 11, each once, with evidence that exists"
+    prediction: "no demo is missing or listed twice, and every cell, section, test and output it names is there"
+    test: "pytest tests/test_demo_contracts.py::test_every_demo_is_in_the_contract_once_with_evidence_that_exists[11]"
+    if_fails: "A demo has no evidence, or the contract names evidence that is not there"

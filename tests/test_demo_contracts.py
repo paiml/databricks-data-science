@@ -23,6 +23,9 @@ from tests import (
     test_course3_demos,
     test_course4_demos,
     test_course5_demos,
+    test_course9_demos,
+    test_course10_demos,
+    test_course11_demos,
 )
 from tests.conftest import REPO
 
@@ -32,6 +35,9 @@ DEMOS = {
     3: test_course3_demos.DEMOS,
     4: [*test_course4_demos.CELLS, *test_course4_demos.COMMANDS],
     5: test_course5_demos.DEMOS,
+    9: test_course9_demos.DEMOS,
+    10: test_course10_demos.DEMOS,
+    11: test_course11_demos.DEMOS,
 }
 NO_DEMO = {  # lessons with a cell that are not filmed; a new cell is a demo or goes here
     2: "1.1.5 1.2.3 1.3.2 1.3.3 2.1.2 2.2.3 2.2.5 2.3.2 2.3.5 3.1.4".split(),
@@ -292,6 +298,13 @@ def test_every_demo_is_in_the_contract_once_with_evidence_that_exists(copy: obse
 def test_the_run_guide_has_the_same_demos(copy: observe.Copy, course: int) -> None:
     files = Course(copy, course)
     assert sorted(files.sections(files.guide)) == sorted(DEMOS[course])
+
+
+def test_every_course_with_a_run_guide_has_a_contract() -> None:
+    guides = {path.parent.name for path in (REPO / "docs").glob("course*/RUN-ON-DATABRICKS.md")}
+    notebooks = {path.name.partition("_")[0] for path in (REPO / "notebooks").glob("course*")}
+    assert guides == notebooks == {f"course{course}" for course in DEMOS}
+    assert {path.stem for path in (CONTRACTS / "demos").iterdir()} == guides
 
 
 def contract_problems(course: int, text: str, entry: dict[str, Any]) -> list[str]:
