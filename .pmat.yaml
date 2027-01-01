@@ -1,0 +1,16 @@
+# Settings for `pmat comply check`. Two checks are off, by decision of the repo owner, and nothing else is.
+# A new exception needs the owner's decision and its reason here.
+comply:
+  checks:
+    # CB-1204 wants a Rust build script (build.rs) that turns contract preconditions into assertions.
+    # This repo has no Rust, so there is nothing to build. The tests in tests/ check the contracts instead.
+    cb-1204:
+      enabled: false
+    # CB-1701 wants `cargo deny` and its deny.toml. This repo has no Rust crates for it to read.
+    # What we lose: NOTHING checks the Python dependencies for security holes or licences automatically.
+    cb-1701:
+      enabled: false
+  thresholds:
+    # CB-1308 stays on. L3 means that a contract with equations names falsification tests, which is what pytest gives.
+    # The default is L5, a Lean proof. Keep this line: a .pmat.yaml without it means L0, and CB-1308 then passes anything.
+    min_verification_level: "L3"

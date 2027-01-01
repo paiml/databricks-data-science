@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `.pmat.yaml`: `pmat comply check` skips CB-1204 (a Rust build script) and CB-1701 (`cargo deny`), because the repo has no Rust. Nothing checks the Python dependencies for security holes or licences automatically. CB-1308 stays on and asks for L3, falsification tests.
 - Course 1: the run guide says that the markdown cell of lesson 2.1.4 has not been run on Databricks yet, and the test checks that it sits right after the Python cell.
 - `AGENTS.md` is a copy of `CLAUDE.md`, so every coding agent reads the same rules. A test keeps the two files equal.
 - Course 1: lesson 2.1.4 has a markdown cell, a heading and a sentence, next to its SQL and Python cells.
