@@ -3,6 +3,8 @@
 import json
 import re
 import time
+import zlib
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +18,7 @@ from tests.conftest import REPO
 FIXTURE_TEST = "test_output_on_the_fixture_is_the_committed_output"
 GUIDE_TEST = "test_guide_covers_every_demo_and_says_where_it_ran"
 COURSE_1, COURSE_2 = "tests/test_course1.py", "tests/test_course2_demos.py"
+COURSE_9_CHECKS = "tests/test_course9_demos.py::test_the_guide_has_a_check_and_a_reset_for_every_lesson"
 
 
 def demos(number: int) -> dict[str, tuple[str, rules.Demo]]:
@@ -52,6 +55,7 @@ ENTRIES: list[tuple[int, str, dict[str, Any], str]] = [  # course, lesson, the c
     ),
     (4, "1.2.5", {"output": "expected/course4_3.1.3.txt"}, "its output is"),
     (9, "2.3.1", {"output": "expected/course9_spark.txt#2.3.3"}, "its output is"),
+    (9, "3.4.4", {"tests": [COURSE_9_CHECKS]}, "does not notice when the demo"),
     (10, "2.2.2", {"ran_on": "2026-12-30"}, "the run was on 2026-12-31"),
     (10, "2.2.2", {"tests": [f"{COURSE_2}::{FIXTURE_TEST}"]}, "is not a test of this course"),
 ]
@@ -119,12 +123,44 @@ def test_no_demo_passes_as_another_kind(copy: observe.Copy, number: int) -> None
 
 def body(text: str, name: str, lines: str) -> str:
     """The test file with another body for one test."""
-    made, n = re.subn(rf"(^def {name}\(.*\) -> None:\n)(?:(?:    .*)?\n)+", rf"\g<1>{lines}\n\n\n", text, flags=re.M)
+    old = re.compile(rf"(^def {name}\(.*\) -> None:\n)(?:(?:    .*)?\n)+", re.M)
+    made, n = old.subn(lambda m: f"{m[1]}{lines}\n\n\n", text)
     assert n == 1
     return made
 
 
 COMPARES = '    assert _run(FIXTURE).text() == (REPO / "expected" / "course1_fixture.txt").read_text()\n'
+KEPT = """    import zlib
+
+    kept = (REPO / "expected" / "course1_fixture.txt").read_text()
+    code = NOTEBOOK.read_text()
+"""
+RUNS = f"{KEPT}    shown = _run(FIXTURE).text()\n"
+SAME_LENGTH = "    assert shown.count('\\n') == kept.count('\\n')"
+CRC = zlib.crc32((REPO / "expected" / "course1_fixture.txt").read_bytes())
+CODE = zlib.crc32((REPO / "notebooks" / "course1_databricks_from_zero.py").read_bytes())
+TOO_LITTLE = {
+    "2.3.4": [
+        # runs nothing, and looks for the lines that a check adds: as they are, in the code without comments, every one
+        f"""{KEPT}    assert 'print("added")' not in code and "SELECT 'added' AS added" not in code
+    assert "added" not in kept""",
+        KEPT
+        + r"""    code = re.sub(r"(?m)^(?:# MAGIC )?--.*$|^#(?! MAGIC).*$", "", code)
+    assert "added" not in kept and "added" not in code""",
+        f"""{KEPT}    assert not re.search("print..added|SELECT .added|another value", code)
+    assert zlib.crc32(kept.encode()) == {CRC}""",
+        # runs the cells and compares their number of lines; the same, and knows one of the two texts
+        RUNS + SAME_LENGTH,
+        f"{RUNS}{SAME_LENGTH} and zlib.crc32(kept.encode()) == {CRC}",
+        f"{RUNS}{SAME_LENGTH} and zlib.crc32(shown.encode()) == {CRC}",
+        # misses a line that only the expected file has
+        f"{RUNS}    assert set(shown.splitlines()) <= set(kept.splitlines())",
+        # runs the cells and compares their code
+        f"{RUNS}    assert shown and zlib.crc32(code.encode()) == {CODE} and zlib.crc32(kept.encode()) == {CRC}",
+    ],
+    # misses a line that only the cells show
+    "3.1.4": [f"{RUNS}    assert set(kept.splitlines()) <= set(shown.splitlines())"],
+}
 WEAK_TESTS = [  # the lesson asked about, the change to the test file of course 1, what is said
     ("2.1.3", lambda t: t.replace(f"def {FIXTURE_TEST}", f"@pytest.mark.skip\ndef {FIXTURE_TEST}"), "can be skipped"),
     ("2.1.3", lambda t: t.replace(f"def {FIXTURE_TEST}", f"@pytest.mark.xfail\ndef {FIXTURE_TEST}"), "can be skipped"),
@@ -179,6 +215,11 @@ WEAK_TESTS = [  # the lesson asked about, the change to the test file of course 
         ),
         "no cited test was seen to give",
     ),
+    *(
+        (lesson, partial(body, name=FIXTURE_TEST, lines=lines), "no cited test was seen to give")
+        for lesson, all_ in TOO_LITTLE.items()
+        for lines in all_
+    ),
 ]
 
 
@@ -186,7 +227,20 @@ WEAK_TESTS = [  # the lesson asked about, the change to the test file of course 
 def test_a_weak_course_test_is_refused(copy: observe.Copy, lesson: str, change: Any, said: str) -> None:
     course = rules.Course(copy, 1)
     with copy.planted((COURSE_1, change(course.text(COURSE_1)))):
-        assert any(said in problem for problem in rules.demo_problems(course, *demos(1)[lesson]))
+        found = rules.demo_problems(course, *demos(1)[lesson])
+    assert any(said in problem for problem in found)
+    assert ("does not pass" in said or "skip" in said) == any("does not pass" in problem for problem in found)
+
+
+FILE = '(REPO / "expected" / f"course4_{lesson}.txt").read_text()'
+NAMES = f"assert names == {FILE}"
+LISTED = (REPO / "expected" / "course4_1.2.5.txt").read_text()
+ON_SPARK = 'assert spark_nb.run(NOTEBOOK, spark, tmp_path / "raw") == EXPECTED.read_text()'
+
+
+def lines_only(line: str) -> str:
+    """Compare the number of lines and nothing else."""
+    return line.replace(" == ", '.count("\\n") == ') + '.count("\\n")'
 
 
 @pytest.mark.parametrize(
@@ -194,6 +248,11 @@ def test_a_weak_course_test_is_refused(copy: observe.Copy, lesson: str, change: 
     [
         (4, "1.2.5", "assert names == ", 'assert "added" not in ', "seen to give command_tested"),
         (4, "1.2.5", "assert names == ", "assert len(names) > 1 or names == ", "seen to give command_tested"),
+        (4, "1.2.5", NAMES, NAMES.replace("==", "in"), "seen to give command_tested"),
+        (4, "1.2.5", NAMES, lines_only(NAMES), "seen to give command_tested"),
+        (4, "1.2.5", NAMES, f"{lines_only(NAMES)} and names == {LISTED!r}", "seen to give command_tested"),
+        (4, "1.2.5", NAMES, f"{lines_only(NAMES)} and {FILE} == {LISTED!r}", "seen to give command_tested"),
+        (9, "2.3.1", ON_SPARK, lines_only(ON_SPARK), "seen to give local_spark_run"),
         (9, "2.3.1", "assert spark_nb.run(NOTEBOOK, spark, ", "assert spark_nb.run(NOTEBOOK, spark, ", ""),
         (9, "2.3.1", ' / "raw") == EXPECTED.read_text()', ' / "raw")', "seen to give local_spark_run"),
     ],
@@ -207,6 +266,26 @@ def test_a_weak_command_or_spark_test_is_refused(
     with copy.planted((course.tests, text.replace(old, new))):
         found = rules.demo_problems(course, *demos(number)[lesson])
     assert any(said in problem for problem in found) if said else found == []
+    assert not any("does not pass" in problem for problem in found)
+
+
+def test_a_test_that_only_parses_the_cells_gives_no_output(copy: observe.Copy) -> None:
+    """A hand run stays a hand run when a new test counts the prints of its cell and the lines of its record."""
+    course = rules.Course(copy, 10)
+    new = """
+
+def test_the_record_has_a_line_for_every_print() -> None:
+    calls = [node for node in ast.walk(ast.parse(source("3.3.1"))) if isinstance(node, ast.Call)]
+    assert sum(getattr(call.func, "id", "") == "print" for call in calls) == len(SHOWN["3.3.1"].splitlines())
+"""
+    cited = [f"{course.tests}::test_the_record_has_a_line_for_every_print"]
+    with copy.planted((course.tests, course.text(course.tests) + new)):
+        assert copy.look((cited[0],)).outcomes == {cited[0].partition("::")[2]: "passed"}
+        entry = relabelled(course, demos(10)["3.3.1"][1], "output_tested", cited)
+        assert rules.demo_problems(course, "output_tested", entry) == [
+            "3.3.1: is hand_run, not output_tested",
+            "3.3.1: no cited test was seen to give output_tested",
+        ]
 
 
 # A demo that the contract does not know
@@ -241,6 +320,22 @@ def test_a_guide_with_another_command_is_refused(copy: observe.Copy, new: str, s
     text = course.text(course.guide)
     with copy.planted((course.guide, text.replace("python -m pytest tests/test_elo.py -v", new))):
         assert rules.demo_problems(course, *demos(4)["1.2.5"]) == said
+
+
+@pytest.mark.parametrize(
+    ("number", "lesson", "what"),
+    [
+        (1, "2.1.3", "fixture"),
+        (4, "1.2.5", "1.2.5"),
+        (10, "3.4.3", "databricks"),
+    ],
+)
+def test_an_output_that_is_gone_is_refused(copy: observe.Copy, number: int, lesson: str, what: str) -> None:
+    course = rules.Course(copy, number)
+    kind, demo = demos(number)[lesson]
+    left = observe.drop_section(course.text(course.expected(what)), lesson) if what != lesson else ""
+    with copy.planted((course.expected(what), left)):
+        assert f"{lesson}: no such output: {demo['output']}" in rules.demo_problems(course, kind, demo)
 
 
 # A contract file that says something else than its list
@@ -290,8 +385,28 @@ def test_a_falsification_test_that_is_not_there_is_refused(line: str, said: str)
     text = f'falsification_tests:\n  - id: F-1\n    rule: "r"\n    test: "pytest {GOOD}"\n'
     assert rules.falsification_problems(text) == []
     assert any(said in p for p in rules.falsification_problems(text.replace(f'test: "pytest {GOOD}"', line)))
+    later = text + "# added later\n" + text.partition("\n")[2].replace(GOOD, "tests/test_nothing.py::test_x")
+    assert "no such test, or it can be skipped: tests/test_nothing.py::test_x" in rules.falsification_problems(later)
+    assert rules.falsification_problems(text + "\nnotes:\n  any: thing\n") == []
     assert rules.falsification_problems("equations:\n") == ["no falsification tests"]
     assert rules.falsification_problems(text.replace("  - id", "- id")) != []
+
+
+@pytest.mark.parametrize(
+    ("top", "line"),
+    [
+        ('pytest.importorskip("not_there")', "assert True"),
+        ('spark = pytest.importorskip("not_there")', "assert True"),
+        ("", 'pytest.xfail("later")'),
+    ],
+)
+def test_a_falsification_test_that_never_runs_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, top: str, line: str
+) -> None:
+    (tmp_path / "test_x.py").write_text(f"import pytest\n\n{top}\n\n\ndef test_x() -> None:\n    {line}\n")
+    (tmp_path / "test_y.py").write_text("def test_x() -> None:\n    assert True\n")
+    monkeypatch.setattr(rules, "REPO", tmp_path)
+    assert rules.solid("test_y.py::test_x") and not rules.solid("test_x.py::test_x")
 
 
 def threads_now(wanted: int) -> int:
@@ -330,6 +445,15 @@ def test_a_look_never_sees_the_full_database(copy: observe.Copy, monkeypatch: py
     monkeypatch.setenv("DBX_DS_FULL", str(REPO / "data" / "fixture"))
     with copy.planted((COURSE_1, copy.root.joinpath(COURSE_1).read_text())):
         assert copy.look((COURSE_1,)).outcomes[rules.FULL_TEST] == "skipped"
+
+
+def test_a_change_of_the_same_length_is_seen(copy: observe.Copy) -> None:
+    """Python keeps the compiled file when its size and its time, in seconds, are the same."""
+    text, seen = copy.root.joinpath(COURSE_1).read_text(), []
+    for line in ("    assert 1 == 1", "    assert 1 == 2", "    assert 2 == 2"):
+        with copy.planted((COURSE_1, body(text, FIXTURE_TEST, line))):
+            seen.append(copy.look((f"{COURSE_1}::{FIXTURE_TEST}",)).outcomes[FIXTURE_TEST])
+    assert seen == ["passed", "failed", "passed"]
 
 
 def test_the_copy_is_put_back(copy: observe.Copy) -> None:

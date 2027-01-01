@@ -6,7 +6,7 @@ metadata:
   created: "2027-01-01"
   author: "PAIML Engineering"
   kind: pattern
-  description: "12 demos: 1 whose cells a test runs and whose output it compares; 11 whose output comes from a run by hand on Databricks on 31 December 2026 (tests read the cells)"
+  description: "12 demos: 1 whose cells a test runs and whose output it compares; 11 whose output comes from a run by hand on Databricks on 31 December 2026 (tests read the cells or compare the recorded output)"
   references:
     - "contracts/demos/course11.json"
     - "notebooks/course11_genai_associate.py"

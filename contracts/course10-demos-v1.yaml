@@ -6,7 +6,7 @@ metadata:
   created: "2027-01-01"
   author: "PAIML Engineering"
   kind: pattern
-  description: "12 demos: 11 whose output comes from a run by hand on Databricks on 31 December 2026 (tests read the cells); 1 with page steps and no cell (tests read the guide)"
+  description: "12 demos: 11 whose output comes from a run by hand on Databricks on 31 December 2026 (tests read the cells or compare the recorded output); 1 with page steps and no cell (tests read the guide)"
   references:
     - "contracts/demos/course10.json"
     - "notebooks/course10_ml_associate.py"

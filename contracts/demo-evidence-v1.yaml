@@ -10,11 +10,12 @@ metadata:
   references:
     - "contracts/ontology.yaml (DemoSet and the kinds)"
     - "tests/observe.py and tests/test_demo_contracts.py (the evidence exists, and the tests were seen to give the kind it says)"
-    - "CLASSIFICATION (kind: pattern, not kernel): shapes check the form of an entry; pytest checks it against the repo."
+    - "CLASSIFICATION (kind: pattern, not kernel): shapes check the form of an entry; pytest checks it against the repo. Both stop mistakes and easy overclaims, not a test written to deceive."
   depends_on: []
 
 # A closed shape refuses a field it does not list, so a page demo cannot name a cell. That the evidence exists, and that an
 # output_tested demo has a test that runs its cells, is checked by tests/test_demo_contracts.py, not by pv.
+# LIMIT: these checks stop honest mistakes and easy overclaims, not a test written on purpose to deceive.
 shapes:
   - id: demo-set
     targetClass: ont:DemoSet
@@ -78,24 +79,25 @@ equations:
     domain: "demo: an entry of demos/course*.json; a test notices a demo when it fails after the demo, or its expected output, is changed in a copy of the repo"
     postconditions:
       - "EXISTS: every cell, section, test and output that an entry names is in the repo"
-      - "HONEST: an entry says that output is tested only when one of its tests fails when what the cells or the command show is changed, and when the expected output is changed"
+      - "HONEST: an entry says that output is tested only when one of its tests runs the cells or the command, fails when what they show is changed, and when the expected output is changed"
+      - "GONE: every cited test fails when the cells and recorded output of its demo are gone, or its guide section when it has no cell"
       - "NOT_SKIPPED: a test that can be skipped counts only for local_spark_run"
 
 proof_obligations:
   - type: invariant
-    property: "An entry never claims more than its tests give"
+    property: "An entry claims no more than its tests were seen to give"
     formal: "problems(copy, course, entry) == []"
     applies_to: all
 
 falsification_tests:
   - id: FALSIFY-EVIDENCE-001
-    rule: "An entry never claims more than its tests give"
+    rule: "An entry claims no more than its tests were seen to give"
     prediction: "every demo, written as every other kind of evidence, is refused"
     test: "pytest tests/test_demo_faults.py::test_no_demo_passes_as_another_kind"
     if_fails: "A hand run is called a test"
   - id: FALSIFY-EVIDENCE-003
     rule: "A cited test is worth what it notices"
-    prediction: "a test that is skipped, compares nothing, leaves out a lesson or a cell, or only reads the code is refused"
+    prediction: "a planted test that is skipped, compares nothing or only the number of lines, leaves out a lesson or a cell, or only reads the code is refused"
     test: "pytest tests/test_demo_faults.py::test_a_weak_course_test_is_refused"
     if_fails: "A weak test counts as evidence"
   - id: FALSIFY-EVIDENCE-002

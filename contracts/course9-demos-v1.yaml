@@ -6,7 +6,7 @@ metadata:
   created: "2027-01-01"
   author: "PAIML Engineering"
   kind: pattern
-  description: "16 demos: 5 whose cells a test runs only where Spark is installed (CI has none); 7 whose output comes from a run by hand on Databricks on 31 December 2026 (tests read the cells); 4 with page steps and no cell (tests read the guide)"
+  description: "16 demos: 5 whose cells a test runs only where Spark is installed (CI has none; a note names cells left out); 7 whose output comes from a run by hand on Databricks on 31 December 2026 (tests read the cells); 4 with page steps and no cell (tests read the guide)"
   references:
     - "contracts/demos/course9.json"
     - "notebooks/course9_data_engineer.py"
