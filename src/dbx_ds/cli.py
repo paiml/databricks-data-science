@@ -7,7 +7,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from dbx_ds import data, dbxapi, elo, queries
+from dbx_ds import data, dbxapi, elo, nbcells, queries
 
 DEFAULT_RAW = Path("data/raw/database.sqlite")
 DEFAULT_PARQUET = Path("data/parquet")
@@ -23,6 +23,9 @@ def build_parser() -> argparse.ArgumentParser:
         cmd = sub.add_parser(name, help=f"print the {name} table")
         cmd.add_argument("--data-dir", type=Path, default=DEFAULT_FIXTURE)
         cmd.add_argument("--top", type=int, default=10)
+    notebook = sub.add_parser("notebook", help="run a notebook file on local data and print each lesson's output")
+    notebook.add_argument("path", type=Path)
+    notebook.add_argument("--data-dir", type=Path, default=DEFAULT_FIXTURE)
     dbx = sub.add_parser("dbx", help="drive a Databricks workspace over the REST API")
     dbx.add_argument("action", choices=["whoami", "import", "capture"])
     dbx.add_argument("--profile", default="DEFAULT")
@@ -100,7 +103,18 @@ def _cmd_mvp(args: argparse.Namespace) -> None:
         print(f"{row.season}  {label}  {row.player_name}  score {row.score:.2f}")
 
 
-COMMANDS = {"data": _cmd_data, "fixture": _cmd_fixture, "elo": _cmd_elo, "mvp": _cmd_mvp, "dbx": _cmd_dbx}
+def _cmd_notebook(args: argparse.Namespace) -> None:
+    print(nbcells.run(nbcells.parse(args.path.read_text()), args.data_dir).text(), end="")
+
+
+COMMANDS = {
+    "data": _cmd_data,
+    "fixture": _cmd_fixture,
+    "elo": _cmd_elo,
+    "mvp": _cmd_mvp,
+    "notebook": _cmd_notebook,
+    "dbx": _cmd_dbx,
+}
 
 
 def main(argv: Sequence[str] | None = None) -> int:

@@ -138,11 +138,12 @@ Code: Apache-2.0 (see [LICENSE](LICENSE)). Data: ODbL 1.0, contents (c) original
 
 ## Demo code for courses 1 to 5
 
-Each lesson demo the scripts narrate lives in the package; the notebooks only call it.
+Course 1 is a native notebook: run guide in `docs/course1/RUN-ON-DATABRICKS.md`, expected output in `expected/`.
+For courses 2 to 5 each lesson demo lives in the package; the notebooks only call it.
 
 | Course | Notebook | Code | SQL twin (course 5) |
 |---|---|---|---|
-| 1 Databricks from zero | `notebooks/course1_databricks_from_zero.py` | `sqldemo`, `report` | `sql/demo_course1.sql` |
+| 1 Databricks from zero | `notebooks/course1_databricks_from_zero.py` | the notebook itself, run locally by `nbcells` | `sql/demo_course1.sql` |
 | 2 Statistics from zero | `notebooks/course2_statistics_from_zero.py` | `course2`, `stats`, `load`, `changelog` | `sql/demo_stats.sql` |
 | 3 Data science from zero | `notebooks/course3_data_science_from_zero.py` | `course3`, `features`, `models` | `sql/demo_features.sql` |
 | 4 Sports analytics (Python) | `notebooks/course4_sports_analytics_python.py` | `course4`, `eloplus`, `mvpplus` | `sql/demo_elo.sql`, `sql/demo_mvp.sql` |

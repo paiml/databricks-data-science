@@ -49,3 +49,5 @@ show_missing = true
 [tool.ruff.lint.per-file-ignores]
 # Databricks notebooks import after the cell that sets sys.path.
 "notebooks/*" = ["E402"]
+# Course 1 is a native notebook: `spark` exists on Databricks and in dbx_ds.nbcells; a SQL line may be long.
+"notebooks/course1*" = ["F821", "E501"]
