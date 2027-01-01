@@ -3,13 +3,15 @@
 Two things are not run again for each change, because that would take minutes. Both keep their real results:
 - `nbcells.run`: a notebook runs once as it is and once with a line added to every cell. A changed copy gets the
   outputs of its changed cells from the second run and the rest from the first.
-- a command started with this Python: it runs once; for the change "silent" its output is empty.
+- a command started with this Python: it runs once; `told` replaces a part of its output.
+A cell that ends with a line of VALUES shows its real output with one value changed, so its number of lines stays.
 The session of a notebook is closed with everything else a look opened, so a run has no `namespace` here: a test that
 needs it fails, and cannot be cited.
 Spark is not installed in CI, so `spark_nb.run` gives the committed text, changed where a cell was changed. That shows
 that the test compares the output of the cells, not that Spark gives this output.
 """
 
+import builtins
 import contextlib
 import importlib
 import io
@@ -32,17 +34,20 @@ from dbx_ds import nbcells
 REPO = Path(__file__).resolve().parents[1]
 CODE = ("sql", "python")
 PRINTS = {"sql": "\n;\nSELECT 'added' AS added", "python": '\nprint("added")'}  # a line that changes what a cell shows
+VALUES = {"sql": "\n-- another value", "python": "\n# another value"}  # a line that makes `observe` change a value
 COMMENTS = {"sql": "\n-- added", "python": "\n# added"}  # a line that changes only its text
 SPARK_OUTPUT = "expected/course9_spark.txt"
 Edits = tuple[tuple[str, str], ...]  # file, new text
+Told = tuple[str, str] | None  # a part of what a command prints, and what it prints instead
 
 
 @dataclass
 class Seen:
-    """Outcome of each test (its worst), what it ran, and the commands it started."""
+    """Outcome of each test (its worst), what it ran, the code of the cells it ran, and the commands it started."""
 
     outcomes: dict[str, str] = field(default_factory=dict)
     ran: set[str] = field(default_factory=set)
+    cells: list[str] = field(default_factory=list)
     commands: list[str] = field(default_factory=list)
 
 
@@ -82,13 +87,13 @@ class Copy:
         self.opened: list[duckdb.DuckDBPyConnection] = []  # by the last look
         self._run, self._start = nbcells.run, subprocess.run
 
-    def look(self, tests: tuple[str, ...], lesson: str = "", edits: Edits = (), silent: bool = False) -> Seen:
-        key = (tests, lesson, edits, silent)
+    def look(self, tests: tuple[str, ...], lesson: str = "", edits: Edits = (), told: Told = None) -> Seen:
+        key = (tests, lesson, edits, told)
         if key not in self._seen:
             self._seen[key] = self._look(*key)
         return self._seen[key]
 
-    def _look(self, tests: tuple[str, ...], lesson: str, edits: Edits, silent: bool) -> Seen:
+    def _look(self, tests: tuple[str, ...], lesson: str, edits: Edits, told: Told) -> Seen:
         seen, self.opened = Seen(), []
         args = ["--rootdir", str(self.root), "-c", str(self.root / "pyproject.toml")]
         args += [f"-pno:{name}" for name in ("cacheprovider", "pytest_cov", "xdist", "faulthandler")]
@@ -96,7 +101,7 @@ class Copy:
             for name in ("PYTEST_ADDOPTS", "PYTEST_XDIST_WORKER", "PYTEST_XDIST_WORKER_COUNT"):
                 patch.delenv(name, raising=False)
             patch.setenv("DBX_DS_FULL", str(self.root / "no-full-database"))  # as in CI
-            self._stand_ins(patch, seen, silent)
+            self._stand_ins(patch, seen, told)
             with contextlib.redirect_stdout(io.StringIO()), self._one_thread_each(patch):
                 pytest.main([*args, *(str(self.root / test) for test in tests)], plugins=[_Reporter(seen, lesson)])
         return seen
@@ -132,14 +137,18 @@ class Copy:
     def _edited(self, edits: Edits) -> Iterator[None]:
         before = {name: (self.root / name).read_text() for name, _ in edits}
         try:
-            for name, text in edits:
-                (self.root / name).write_text(text)
+            self._write(dict(edits))
             yield
         finally:
-            for name, text in before.items():
-                (self.root / name).write_text(text)
+            self._write(before)
 
-    def _stand_ins(self, patch: pytest.MonkeyPatch, seen: Seen, silent: bool) -> None:
+    def _write(self, texts: dict[str, str]) -> None:
+        for name, text in texts.items():
+            (self.root / name).write_text(text)
+            if name.endswith(".py"):  # a compiled file of the same size and second would be used again
+                shutil.rmtree((self.root / name).parent / "__pycache__", ignore_errors=True)
+
+    def _stand_ins(self, patch: pytest.MonkeyPatch, seen: Seen, told: Told) -> None:
         which = shutil.which
         spark = MagicMock()
         patch.setattr(shutil, "which", lambda name, *a, **k: "/bin/java" if name == "java" else which(name, *a, **k))
@@ -148,16 +157,20 @@ class Copy:
         runner = importlib.import_module("tests.spark_nb")
         patch.setattr(runner, "run", self._on_spark(seen, runner.ONLY))
         patch.setattr(nbcells, "run", self._on_duckdb(seen))
-        patch.setattr(subprocess, "run", self._in_terminal(seen, silent))
+        patch.setattr(builtins, "exec", self._in_python(seen))
+        patch.setattr(subprocess, "run", self._in_terminal(seen, told))
 
     def _on_duckdb(self, seen: Seen) -> Callable[[list[nbcells.Cell], Path], nbcells.Run]:
         def run(cells: list[nbcells.Cell], folder: Path) -> nbcells.Run:
-            seen.ran.add("cells")
+            seen.cells += [c.source for c in cells]
             plain = [nbcells.Cell(c.kind, c.lesson, _plain(c)) for c in cells]
             loud = [nbcells.Cell(c.kind, c.lesson, c.source + PRINTS.get(c.kind, "")) for c in plain]
             first, second = self._once(plain, folder), self._once(loud, folder)
-            shown = [_is_loud(c) for c in cells if c.kind in CODE and c.lesson]
-            outputs = [b if said else a for a, b, said in zip(first.outputs, second.outputs, shown, strict=True)]
+            outputs = []
+            asked = [c for c in cells if c.kind in CODE and c.lesson]
+            for cell, (lesson, usual), (_, more) in zip(asked, first.outputs, second.outputs, strict=True):
+                shown = more if _ends(cell, PRINTS) else usual
+                outputs.append((lesson, another_value(shown) if _ends(cell, VALUES) else shown))
             return nbcells.Run(outputs, {})
 
         return run
@@ -173,13 +186,31 @@ class Copy:
             seen.ran.add("spark")
             text = (REPO / SPARK_OUTPUT).read_text()
             for cell in nbcells.parse(notebook.read_text()):
-                if _is_loud(cell) and only not in cell.source.partition("\n")[0]:
-                    text = add_to_section(text, cell.lesson)
+                if cell.kind in CODE and only not in cell.source.partition("\n")[0]:
+                    seen.cells.append(cell.source)
+                    text = add_to_section(text, cell.lesson) if _ends(cell, PRINTS) else text
+                    text = change_section(text, cell.lesson) if _ends(cell, VALUES) else text
             return text
 
         return run
 
-    def _in_terminal(self, seen: Seen, silent: bool) -> Callable[..., Any]:
+    def _in_python(self, seen: Seen) -> Callable[..., None]:
+        """A test can run a cell of plain Python with `exec`."""
+        real = builtins.exec
+
+        def run(code: Any, *spaces: Any, **kwargs: Any) -> None:
+            if not isinstance(code, str) or not spaces:  # without names of its own, it needs those of its caller
+                frame = sys._getframe(1)
+                return real(code, *(spaces or (frame.f_globals, frame.f_locals)), **kwargs)
+            seen.cells.append(code)
+            with contextlib.redirect_stdout(io.StringIO()) as shown:
+                real(code, *spaces, **kwargs)
+            text = shown.getvalue()
+            print(another_value(text) if VALUES["python"] in code else text, end="")
+
+        return run
+
+    def _in_terminal(self, seen: Seen, told: Told) -> Callable[..., Any]:
         def run(cmd: list[str], *args: Any, **kwargs: Any) -> Any:
             if cmd[0] != sys.executable:
                 return self._start(cmd, *args, **kwargs)
@@ -188,7 +219,7 @@ class Copy:
             if tuple(cmd) not in self._commands:
                 self._commands[tuple(cmd)] = self._start(cmd, *args, **kwargs)
             done = self._commands[tuple(cmd)]
-            return subprocess.CompletedProcess(cmd, done.returncode, "", "") if silent else done
+            return subprocess.CompletedProcess(cmd, done.returncode, done.stdout.replace(*told)) if told else done
 
         return run
 
@@ -222,12 +253,15 @@ def _fresh_tests(root: Path) -> Iterator[None]:
         sys.path[:] = path
 
 
-def _is_loud(cell: nbcells.Cell) -> bool:
-    return cell.kind in CODE and cell.source.endswith(PRINTS[cell.kind])
+def _ends(cell: nbcells.Cell, lines: dict[str, str]) -> bool:
+    return cell.source.endswith(lines[cell.kind])
 
 
 def _plain(cell: nbcells.Cell) -> str:
-    return cell.source.removesuffix(PRINTS.get(cell.kind, "")).removesuffix(COMMENTS.get(cell.kind, ""))
+    source = cell.source
+    for lines in (PRINTS, VALUES, COMMENTS):
+        source = source.removesuffix(lines.get(cell.kind, ""))
+    return source
 
 
 # Changes to a text
@@ -275,6 +309,21 @@ def rename_cells(text: str, lesson: str) -> str:
 
 def _section(lesson: str) -> re.Pattern[str]:
     return re.compile(rf"^((?:==|###) {re.escape(lesson)}(?![\d.]).*\n)((?:(?!== |##).*\n)*)", re.M)
+
+
+def another_value(text: str) -> str:
+    """Change one character, the last digit or else the first letter. The number of lines stays."""
+    digits, letters = (list(re.finditer(kind, text)) for kind in (r"\d", r"[^\W\d_]"))
+    if not digits and not letters:
+        return f"{text}x"
+    at = digits[-1] if digits else letters[0]
+    new = str((int(at[0]) + 1) % 10) if digits else "x" if at[0] != "x" else "y"
+    return text[: at.start()] + new + text[at.end() :]
+
+
+@cache
+def change_section(text: str, lesson: str) -> str:
+    return _section(lesson).sub(lambda m: m[1] + another_value(m[2]), text)
 
 
 @cache
