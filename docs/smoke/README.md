@@ -1,6 +1,8 @@
 # Databricks smoke test
 
-Eleven short checks that answer what a local run cannot. **Not run on Databricks yet.**
+Eleven short checks that answer what a local run cannot. **Run on Databricks Free Edition on
+31 December 2026:** checks 1 to 6 gave the expected result. Check 7 had not finished after 8 minutes and 40 seconds and was
+stopped. Checks 8 to 11 were not run.
 
 1. Run `make data`, then upload `data/parquet/Match.parquet` and `data/parquet/Team.parquet` to a Volume, for example
    `/Volumes/main/default/soccer/`.

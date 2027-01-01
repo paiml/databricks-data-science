@@ -1,7 +1,7 @@
 # Course 1: run the demos on Databricks
 
-**Not run on Databricks yet.** The cells are checked on DuckDB: on the small sample in this repo, and on the full
-database. This line changes only after someone has followed this page in a real workspace.
+**Run on Databricks Free Edition on 31 December 2026**, by the author, with the full database: every cell ran, and every lesson
+gave the numbers in the expected file. The catalog there is called `workspace`, not `main`. The tests check the cells on DuckDB.
 
 Notebook: `notebooks/course1_databricks_from_zero.py`. Works with Databricks Free Edition; nothing to install.
 
@@ -61,7 +61,7 @@ Two cells. The SQL cell answers 2, the Python cell prints `hello`.
 
 ### 2.1.5 Upload files and create tables
 
-1. Catalog, `main`, `default`, Create, Volume. Name it `soccer`.
+1. Catalog, `workspace` (or `main`), `default`, Create, Volume. Name it `soccer`.
 2. Upload the six files: Country, League, Match, Player, Player_Attributes, Team (`.parquet`).
 3. Run the two 2.1.5 cells.
 4. Refresh the catalog.

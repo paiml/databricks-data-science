@@ -112,19 +112,22 @@ class Spark:
         return Writer(self.con, rows, schema)
 
 
+def _cell(chunk: str, mark: str, usual: str) -> Cell:
+    lines, kind = chunk.strip().splitlines(), usual
+    if lines and lines[0].startswith(f"{mark} MAGIC %"):
+        kind, *rest = lines[0].removeprefix(f"{mark} MAGIC %").split(maxsplit=1)
+        lines = rest + [line.removeprefix(f"{mark} MAGIC").removeprefix(" ") for line in lines[1:]]
+    source = "\n".join(lines)
+    match = _LESSON.match(source)
+    # an install line inside a %python cell is for Databricks only
+    return Cell("pip" if source.startswith("%pip ") else kind, match.group(1) if match else "", source)
+
+
 def parse(text: str) -> list[Cell]:
     """Cells of a `Databricks notebook source` file, Python (`#`) or SQL (`--`), with their lesson number."""
     mark, usual = ("--", "sql") if text.startswith("--") else ("#", "python")
-    cells = []
-    for chunk in text.removeprefix(f"{mark} Databricks notebook source\n").split(f"{mark} COMMAND ----------"):
-        lines = chunk.strip().splitlines()
-        kind = usual
-        if lines and lines[0].startswith(f"{mark} MAGIC %"):
-            kind, *rest = lines[0].removeprefix(f"{mark} MAGIC %").split(maxsplit=1)
-            lines = rest + [line.removeprefix(f"{mark} MAGIC").removeprefix(" ") for line in lines[1:]]
-        match = _LESSON.match(lines[0]) if lines else None
-        cells.append(Cell(kind, match.group(1) if match else "", "\n".join(lines)))
-    return cells
+    body = text.removeprefix(f"{mark} Databricks notebook source\n")
+    return [_cell(chunk, mark, usual) for chunk in body.split(f"{mark} COMMAND ----------")]
 
 
 def _sql_output(con: duckdb.DuckDBPyConnection, source: str, data_dir: Path) -> str:

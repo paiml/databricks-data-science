@@ -102,7 +102,8 @@ score = 0.7 * rating + 0.3 * win_share
 the Python output (ratings to 1e-9, ranks and flags exactly); `tests/test_c5_sql.py` and `tests/test_same_day.py` do the
 same for `sql/elo_dbx.sql` and the Course 5 views, including a team playing twice on one date.
 
-**Not yet run on Databricks SQL itself.** The SQL is checked on DuckDB. The recursive Elo (`sql/elo_dbx.sql`) was also run by
+**On Databricks** (Free Edition, 31 December 2026) the Course 5 cells gave the same numbers. The recursive Elo is too slow for Databricks itself, so DuckDB runs it in the notebook: see
+`docs/course5/`. The tests check the SQL on DuckDB. The recursive Elo (`sql/elo_dbx.sql`) was also run by
 hand on Apache Spark 4.2.1 with the fixture, with the same ratings. Spark refuses window functions and aggregates over a recursive
 table and stops a recursion at 100 steps; the query avoids the first and raises the second with `MAX RECURSION LEVEL 2000`
 (the full database needs 1,694 steps: `SELECT max(day) FROM elo_sides`). DuckDB has no such clause, so local runs drop it
@@ -114,10 +115,10 @@ table and stops a recursion at 100 steps; the query avoids the first and raises 
 2. In Databricks: Catalog, your schema, Create, Volume (for example `main.default.soccer`).
 3. Upload `data/parquet/*.parquet` (or `data/fixture/*.parquet` **and `data/fixture/NOTICE.txt`**: the ODbL notice travels with every copy) to the Volume.
 4. Add this repo as a Git folder, open a notebook from `notebooks/`, set `DBX_DS_DATA=/Volumes/main/default/soccer`.
-5. Course 5 is SQL and reads the Volume itself: follow `docs/course5/RUN-ON-DATABRICKS.md`. Its first cell makes tables called
+5. Course 5 is SQL and reads the Volume itself: follow `docs/course5/RUN-ON-DATABRICKS.md`. One cell makes tables called
    `Match`, `Player`, `Player_Attributes`, `Team` and `League`, and replaces any you have, so use a schema of its own. The views in
-   `sql/c5_views.sql` replay every match on each query: save them as tables with new names and query those, except for the tuning grid (1.3.4), which needs the views.
-   The notebook ran on Apache Spark 4.2.1 with the small sample; not yet on Databricks.
+   `sql/c5_views.sql` replay every match on each query, which is too slow for Databricks itself: use them with DuckDB.
+   The notebook ran on Apache Spark 4.2.1 with the small sample, and on Databricks, where DuckDB runs the two recursive Elo queries inside the notebook.
 
 ## Project structure
 
@@ -172,7 +173,7 @@ synthetic database (`tests/synth.py`). Numbers from the full database are in `te
 - **Standings check** orders by points, goal difference, goals for, team id; Spearman is `1 - 6 sum(d^2) / (n (n^2 - 1))` on those ranks.
 - **Python against SQL.** `src/dbx_ds/course4.py` writes `py_elo` and `py_mvp`; `sql/demo_parity.sql` counts differing rows (0).
   The views are plain `TEMP VIEW`s: on the full database make them tables first, as each query re-runs the recursion.
-- **Not run on Databricks.** The SQL is verified on DuckDB (fixture, a seeded multi-league database, and the full database
+- **Databricks.** The recursive Elo did not finish there in 8 minutes (`docs/course5/`). The SQL is verified on DuckDB (fixture, a seeded multi-league database, and the full database
   on `intel`). `MAX RECURSION LEVEL` in the Elo query must cover the number of replay steps (`max(day)` of `elo_sides`).
 - Full-database numbers: `tests/test_full_data_c45.py`. The c3 baseline log loss check is `course3.baseline_log_losses`.
 

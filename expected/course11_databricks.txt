@@ -1,0 +1,75 @@
+== 1.2.1
+Returns are free for 30 days.
+Shipping takes two days.
+The warranty lasts two years.
+
+Support answers on weekdays.
+Gift cards never expire.
+
+== 1.2.4
+id  source      text
+--  ----------  -----------------------------
+1   policy.pdf  Returns are free for 30 days.
+2   policy.pdf  Shipping takes two days.
+3   policy.pdf  The warranty lasts two years.
+4   help.html   Support answers on weekdays.
+5   help.html   Gift cards never expire.
+
+== 2.3.9
+databricks-llama-4-maverick {'correctness/mean': 1.0, 'words/mean': 4.67}
+databricks-gemma-3-12b {'words/mean': 5.33, 'correctness/mean': 1.0}
+
+== 2.3.10
+Yes, returns are free for 30 days.
+AGENT shop_agent
+TOOL find_text
+CHAT_MODEL DatabricksCompletions
+
+== 3.4.3
+workspace.genai_exam_demo.shop_chain version 1
+['Yes, returns are free for 30 days.']
+
+== 3.4.4
+False 0 rows
+True 5 rows
+1 Returns are free for 30 days. 0.473
+3 The warranty lasts two years. 0.43
+
+== 3.4.6
+id  text                           topic
+--  -----------------------------  ----------
+1   Returns are free for 30 days.  Returns.
+2   Shipping takes two days.       Delivery.
+3   The warranty lasts two years.  Warranty.
+4   Support answers on weekdays.   Support.
+5   Gift cards never expire.       Giftcards.
+
+Paris.
+
+== 3.4.7
+['My order is a blue lamp.']
+workspace__genai_exam_demo__chunks_index
+1 Returns are free for 30 days.
+
+== 3.4.8
+2 checks passed
+production is version 1 | Answer in one sentence. Use only: Returns are free for 30 days.
+5 rows before, 6 rows in the index now
+
+== 3.5.1
+I am [EMAIL], call [PHONE] about order 1234.
+True | Mail ben@example.com -> Mail [EMAIL]
+True | Mail ada-l+shop@example.com -> Mail [EMAIL]
+True | Call (555) 010-0300 -> Call [PHONE]
+False | Call 555-0100 -> Call 555-0100
+True | Order 1234 is late -> Order 1234 is late
+True | Sent on 2026-12-31 -> Sent on 2026-12-31
+
+== 4.6.1
+correctness/mean 1.0
+relevance_to_query/mean 1.0
+safety/mean 1.0
+short_answer/mean 1.0
+
+== 4.6.4
+['Yes, returns are free for 30 days.']

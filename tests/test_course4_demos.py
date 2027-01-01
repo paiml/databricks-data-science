@@ -169,8 +169,8 @@ def test_report_has_a_table_a_name_a_list_and_the_limits(
     assert isinstance(winner, mvp.PlayerScore)
 
 
-def test_guide_covers_every_demo_and_says_it_was_not_run() -> None:
+def test_guide_covers_every_demo_and_says_where_it_ran() -> None:
     text = GUIDE.read_text()
-    assert "Not run on Databricks yet" in text
+    assert "Run on Databricks Free Edition on 31 December 2026" in text
     for lesson in [*CELLS, *COMMANDS]:
         assert f"### {lesson} " in text, lesson
