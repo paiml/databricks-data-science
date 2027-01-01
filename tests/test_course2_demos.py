@@ -119,8 +119,8 @@ def test_boxes_start_with_all_ratings_then_one_per_league(con: duckdb.DuckDBPyCo
     assert (boxes[0].q1, boxes[0].median, boxes[0].q3) == (p["p25"], p["p50"], p["p75"])
 
 
-def test_guide_covers_every_demo_and_says_it_was_not_run() -> None:
+def test_guide_covers_every_demo_and_says_where_it_ran() -> None:
     text = GUIDE.read_text()
-    assert "Not run on Databricks yet" in text
+    assert "Run on Databricks Free Edition on 31 December 2026" in text
     for lesson in DEMOS:
         assert f"### {lesson} " in text, lesson

@@ -1,9 +1,29 @@
 -- Databricks notebook source
 -- MAGIC %md
 -- MAGIC # Course 5: Sports Analytics on Databricks in SQL
--- MAGIC The Elo ranking and the MVP of Course 4, in SQL. The queries are sql/elo_dbx.sql and sql/mvp.sql.
+-- MAGIC The Elo ranking and the MVP of Course 4, in SQL. The queries are sql/elo_dbx.sql, run by DuckDB, and sql/mvp.sql.
 -- MAGIC
 -- MAGIC Data: European Soccer Database (ODbL 1.0). See the repo README. If your catalog is not `main`, change the paths.
+
+-- COMMAND ----------
+
+-- MAGIC %python
+-- MAGIC %pip install duckdb
+
+-- COMMAND ----------
+
+-- MAGIC %python
+-- MAGIC # DuckDB, for the recursive Elo query: it reads the same files. Databricks needs many minutes for that query
+-- MAGIC import os
+-- MAGIC import sys
+-- MAGIC from pathlib import Path
+-- MAGIC
+-- MAGIC sys.path.insert(0, str(Path(os.environ.get("DBX_DS_ROOT", Path.cwd().parent)) / "src"))
+-- MAGIC from dbx_ds import data
+-- MAGIC
+-- MAGIC duck = data.connect(Path(os.environ.get("DBX_DS_DATA", "/Volumes/main/default/soccer")))
+-- MAGIC duck.execute("SET enable_progress_bar = false")
+-- MAGIC ELO_COLUMNS = "season STRING, team_api_id BIGINT, rating DOUBLE"
 
 -- COMMAND ----------
 
@@ -35,142 +55,160 @@ ORDER BY actual DESC;
 
 -- COMMAND ----------
 
--- 1.2.4 replay a season: the first one in the data, one step per match date
-CREATE OR REPLACE TABLE first_season AS
-WITH RECURSIVE
-params(pid, k_factor, home_advantage, scale, initial_rating) AS (
-  VALUES (1, CAST(20.0 AS DOUBLE), CAST(100.0 AS DOUBLE), CAST(400.0 AS DOUBLE), CAST(1500.0 AS DOUBLE))
-),
-raw AS (
-  SELECT
-    match_api_id, season, date,
-    home_team_api_id AS home, away_team_api_id AS away,
-    CASE WHEN home_team_goal > away_team_goal THEN 1.0
-         WHEN home_team_goal = away_team_goal THEN 0.5
-         ELSE 0.0 END AS actual_home
-  FROM Match
-  WHERE home_team_goal IS NOT NULL AND away_team_goal IS NOT NULL AND season = (SELECT min(season) FROM Match)
-),
-repeat_dates AS (
-  SELECT DISTINCT date FROM (
-    SELECT date, home AS team FROM raw UNION ALL SELECT date, away FROM raw
-  ) t
-  GROUP BY date, team
-  HAVING count(*) > 1
-),
-played AS (
-  SELECT
-    match_api_id, season, home, away, actual_home,
-    dense_rank() OVER (ORDER BY raw.date, CASE WHEN r.date IS NOT NULL THEN match_api_id ELSE 0 END) AS day
-  FROM raw
-  LEFT JOIN repeat_dates r ON r.date = raw.date
-),
-sides AS (
-  SELECT match_api_id, season, day, home AS team, away AS opponent, 1 AS is_home, actual_home AS actual FROM played
-  UNION ALL
-  SELECT match_api_id, season, day, away AS team, home AS opponent, 0 AS is_home, actual_home AS actual FROM played
-),
-schedule AS (
-  SELECT d.day, t.team, coalesce(sd.opponent, t.team) AS opponent,
-         coalesce(sd.is_home, 1) AS is_home, coalesce(sd.actual, 0.0) AS actual,
-         CASE WHEN sd.team IS NULL THEN 0.0 ELSE 1.0 END AS plays
-  FROM (SELECT DISTINCT day FROM sides) d
-  CROSS JOIN (SELECT DISTINCT team FROM sides) t
-  LEFT JOIN sides sd ON sd.day = d.day AND sd.team = t.team
-),
-state(day, pid, team, rating) MAX RECURSION LEVEL 2000 AS (
-  SELECT 0, p.pid, t.team, p.initial_rating
-  FROM (SELECT DISTINCT team FROM sides) t CROSS JOIN params p
-  UNION ALL
-  SELECT
-    c.day, s.pid, s.team,
-    s.rating + c.plays * p.k_factor * CASE
-      WHEN c.is_home = 1 THEN c.actual - 1.0 / (1.0 + power(10.0, (o.rating - (s.rating + p.home_advantage)) / p.scale))
-      ELSE 1.0 / (1.0 + power(10.0, (s.rating - (o.rating + p.home_advantage)) / p.scale)) - c.actual
-    END
-  FROM state s
-  JOIN schedule c ON c.day = s.day + 1 AND c.team = s.team
-  JOIN state o ON o.day = s.day AND o.pid = s.pid AND o.team = c.opponent
-  JOIN params p ON p.pid = s.pid
-),
-season_last AS (
-  SELECT season, team, max(day) AS day FROM sides GROUP BY season, team
-)
-SELECT l.season, l.team AS team_api_id, st.rating
-FROM season_last l
-JOIN state st ON st.team = l.team AND st.day = l.day
-ORDER BY l.season, l.team;
+-- MAGIC %python
+-- MAGIC # 1.2.4 replay a season: the first one in the data, one step per match date. DuckDB runs the recursion
+-- MAGIC one_season = """
+-- MAGIC WITH RECURSIVE
+-- MAGIC params(pid, k_factor, home_advantage, scale, initial_rating) AS (
+-- MAGIC   VALUES (1, CAST(20.0 AS DOUBLE), CAST(100.0 AS DOUBLE), CAST(400.0 AS DOUBLE), CAST(1500.0 AS DOUBLE))
+-- MAGIC ),
+-- MAGIC raw AS (
+-- MAGIC   SELECT
+-- MAGIC     match_api_id, season, date,
+-- MAGIC     home_team_api_id AS home, away_team_api_id AS away,
+-- MAGIC     CASE WHEN home_team_goal > away_team_goal THEN 1.0
+-- MAGIC          WHEN home_team_goal = away_team_goal THEN 0.5
+-- MAGIC          ELSE 0.0 END AS actual_home
+-- MAGIC   FROM Match
+-- MAGIC   WHERE home_team_goal IS NOT NULL AND away_team_goal IS NOT NULL AND season = (SELECT min(season) FROM Match)
+-- MAGIC ),
+-- MAGIC repeat_dates AS (
+-- MAGIC   SELECT DISTINCT date FROM (
+-- MAGIC     SELECT date, home AS team FROM raw UNION ALL SELECT date, away FROM raw
+-- MAGIC   ) t
+-- MAGIC   GROUP BY date, team
+-- MAGIC   HAVING count(*) > 1
+-- MAGIC ),
+-- MAGIC played AS (
+-- MAGIC   SELECT
+-- MAGIC     match_api_id, season, home, away, actual_home,
+-- MAGIC     dense_rank() OVER (ORDER BY raw.date, CASE WHEN r.date IS NOT NULL THEN match_api_id ELSE 0 END) AS day
+-- MAGIC   FROM raw
+-- MAGIC   LEFT JOIN repeat_dates r ON r.date = raw.date
+-- MAGIC ),
+-- MAGIC sides AS (
+-- MAGIC   SELECT match_api_id, season, day, home AS team, away AS opponent, 1 AS is_home, actual_home AS actual FROM played
+-- MAGIC   UNION ALL
+-- MAGIC   SELECT match_api_id, season, day, away AS team, home AS opponent, 0 AS is_home, actual_home AS actual FROM played
+-- MAGIC ),
+-- MAGIC schedule AS (
+-- MAGIC   SELECT d.day, t.team, coalesce(sd.opponent, t.team) AS opponent,
+-- MAGIC          coalesce(sd.is_home, 1) AS is_home, coalesce(sd.actual, 0.0) AS actual,
+-- MAGIC          CASE WHEN sd.team IS NULL THEN 0.0 ELSE 1.0 END AS plays
+-- MAGIC   FROM (SELECT DISTINCT day FROM sides) d
+-- MAGIC   CROSS JOIN (SELECT DISTINCT team FROM sides) t
+-- MAGIC   LEFT JOIN sides sd ON sd.day = d.day AND sd.team = t.team
+-- MAGIC ),
+-- MAGIC state(day, pid, team, rating) AS (
+-- MAGIC   SELECT 0, p.pid, t.team, p.initial_rating
+-- MAGIC   FROM (SELECT DISTINCT team FROM sides) t CROSS JOIN params p
+-- MAGIC   UNION ALL
+-- MAGIC   SELECT
+-- MAGIC     c.day, s.pid, s.team,
+-- MAGIC     s.rating + c.plays * p.k_factor * CASE
+-- MAGIC       WHEN c.is_home = 1 THEN c.actual - 1.0 / (1.0 + power(10.0, (o.rating - (s.rating + p.home_advantage)) / p.scale))
+-- MAGIC       ELSE 1.0 / (1.0 + power(10.0, (s.rating - (o.rating + p.home_advantage)) / p.scale)) - c.actual
+-- MAGIC     END
+-- MAGIC   FROM state s
+-- MAGIC   JOIN schedule c ON c.day = s.day + 1 AND c.team = s.team
+-- MAGIC   JOIN state o ON o.day = s.day AND o.pid = s.pid AND o.team = c.opponent
+-- MAGIC   JOIN params p ON p.pid = s.pid
+-- MAGIC ),
+-- MAGIC season_last AS (
+-- MAGIC   SELECT season, team, max(day) AS day FROM sides GROUP BY season, team
+-- MAGIC )
+-- MAGIC SELECT l.season, l.team AS team_api_id, st.rating
+-- MAGIC FROM season_last l
+-- MAGIC JOIN state st ON st.team = l.team AND st.day = l.day
+-- MAGIC ORDER BY l.season, l.team
+-- MAGIC """
+-- MAGIC rows = duck.execute(one_season).fetchall()
+-- MAGIC spark.createDataFrame(rows, ELO_COLUMNS).write.mode("overwrite").saveAsTable("first_season")
+-- MAGIC print(len(rows), "teams rated")
+
+-- COMMAND ----------
+
+-- 1.2.4 the table at the end of that season
 SELECT t.team_long_name, round(e.rating, 1) AS rating
 FROM first_season e JOIN Team t ON t.team_api_id = e.team_api_id
 ORDER BY e.rating DESC, e.team_api_id LIMIT 5;
 
 -- COMMAND ----------
 
--- 1.3.2 run all leagues: every season, then the latest rating of each team
-CREATE OR REPLACE TABLE elo_table AS
-WITH RECURSIVE
-params(pid, k_factor, home_advantage, scale, initial_rating) AS (
-  VALUES (1, CAST(20.0 AS DOUBLE), CAST(100.0 AS DOUBLE), CAST(400.0 AS DOUBLE), CAST(1500.0 AS DOUBLE))
-),
-raw AS (
-  SELECT
-    match_api_id, season, date,
-    home_team_api_id AS home, away_team_api_id AS away,
-    CASE WHEN home_team_goal > away_team_goal THEN 1.0
-         WHEN home_team_goal = away_team_goal THEN 0.5
-         ELSE 0.0 END AS actual_home
-  FROM Match
-  WHERE home_team_goal IS NOT NULL AND away_team_goal IS NOT NULL
-),
-repeat_dates AS (
-  SELECT DISTINCT date FROM (
-    SELECT date, home AS team FROM raw UNION ALL SELECT date, away FROM raw
-  ) t
-  GROUP BY date, team
-  HAVING count(*) > 1
-),
-played AS (
-  SELECT
-    match_api_id, season, home, away, actual_home,
-    dense_rank() OVER (ORDER BY raw.date, CASE WHEN r.date IS NOT NULL THEN match_api_id ELSE 0 END) AS day
-  FROM raw
-  LEFT JOIN repeat_dates r ON r.date = raw.date
-),
-sides AS (
-  SELECT match_api_id, season, day, home AS team, away AS opponent, 1 AS is_home, actual_home AS actual FROM played
-  UNION ALL
-  SELECT match_api_id, season, day, away AS team, home AS opponent, 0 AS is_home, actual_home AS actual FROM played
-),
-schedule AS (
-  SELECT d.day, t.team, coalesce(sd.opponent, t.team) AS opponent,
-         coalesce(sd.is_home, 1) AS is_home, coalesce(sd.actual, 0.0) AS actual,
-         CASE WHEN sd.team IS NULL THEN 0.0 ELSE 1.0 END AS plays
-  FROM (SELECT DISTINCT day FROM sides) d
-  CROSS JOIN (SELECT DISTINCT team FROM sides) t
-  LEFT JOIN sides sd ON sd.day = d.day AND sd.team = t.team
-),
-state(day, pid, team, rating) MAX RECURSION LEVEL 2000 AS (
-  SELECT 0, p.pid, t.team, p.initial_rating
-  FROM (SELECT DISTINCT team FROM sides) t CROSS JOIN params p
-  UNION ALL
-  SELECT
-    c.day, s.pid, s.team,
-    s.rating + c.plays * p.k_factor * CASE
-      WHEN c.is_home = 1 THEN c.actual - 1.0 / (1.0 + power(10.0, (o.rating - (s.rating + p.home_advantage)) / p.scale))
-      ELSE 1.0 / (1.0 + power(10.0, (s.rating - (o.rating + p.home_advantage)) / p.scale)) - c.actual
-    END
-  FROM state s
-  JOIN schedule c ON c.day = s.day + 1 AND c.team = s.team
-  JOIN state o ON o.day = s.day AND o.pid = s.pid AND o.team = c.opponent
-  JOIN params p ON p.pid = s.pid
-),
-season_last AS (
-  SELECT season, team, max(day) AS day FROM sides GROUP BY season, team
-)
-SELECT l.season, l.team AS team_api_id, st.rating
-FROM season_last l
-JOIN state st ON st.team = l.team AND st.day = l.day
-ORDER BY l.season, l.team;
+-- MAGIC %python
+-- MAGIC # 1.3.2 run all leagues: every season, in DuckDB again
+-- MAGIC every_season = """
+-- MAGIC WITH RECURSIVE
+-- MAGIC params(pid, k_factor, home_advantage, scale, initial_rating) AS (
+-- MAGIC   VALUES (1, CAST(20.0 AS DOUBLE), CAST(100.0 AS DOUBLE), CAST(400.0 AS DOUBLE), CAST(1500.0 AS DOUBLE))
+-- MAGIC ),
+-- MAGIC raw AS (
+-- MAGIC   SELECT
+-- MAGIC     match_api_id, season, date,
+-- MAGIC     home_team_api_id AS home, away_team_api_id AS away,
+-- MAGIC     CASE WHEN home_team_goal > away_team_goal THEN 1.0
+-- MAGIC          WHEN home_team_goal = away_team_goal THEN 0.5
+-- MAGIC          ELSE 0.0 END AS actual_home
+-- MAGIC   FROM Match
+-- MAGIC   WHERE home_team_goal IS NOT NULL AND away_team_goal IS NOT NULL
+-- MAGIC ),
+-- MAGIC repeat_dates AS (
+-- MAGIC   SELECT DISTINCT date FROM (
+-- MAGIC     SELECT date, home AS team FROM raw UNION ALL SELECT date, away FROM raw
+-- MAGIC   ) t
+-- MAGIC   GROUP BY date, team
+-- MAGIC   HAVING count(*) > 1
+-- MAGIC ),
+-- MAGIC played AS (
+-- MAGIC   SELECT
+-- MAGIC     match_api_id, season, home, away, actual_home,
+-- MAGIC     dense_rank() OVER (ORDER BY raw.date, CASE WHEN r.date IS NOT NULL THEN match_api_id ELSE 0 END) AS day
+-- MAGIC   FROM raw
+-- MAGIC   LEFT JOIN repeat_dates r ON r.date = raw.date
+-- MAGIC ),
+-- MAGIC sides AS (
+-- MAGIC   SELECT match_api_id, season, day, home AS team, away AS opponent, 1 AS is_home, actual_home AS actual FROM played
+-- MAGIC   UNION ALL
+-- MAGIC   SELECT match_api_id, season, day, away AS team, home AS opponent, 0 AS is_home, actual_home AS actual FROM played
+-- MAGIC ),
+-- MAGIC schedule AS (
+-- MAGIC   SELECT d.day, t.team, coalesce(sd.opponent, t.team) AS opponent,
+-- MAGIC          coalesce(sd.is_home, 1) AS is_home, coalesce(sd.actual, 0.0) AS actual,
+-- MAGIC          CASE WHEN sd.team IS NULL THEN 0.0 ELSE 1.0 END AS plays
+-- MAGIC   FROM (SELECT DISTINCT day FROM sides) d
+-- MAGIC   CROSS JOIN (SELECT DISTINCT team FROM sides) t
+-- MAGIC   LEFT JOIN sides sd ON sd.day = d.day AND sd.team = t.team
+-- MAGIC ),
+-- MAGIC state(day, pid, team, rating) AS (
+-- MAGIC   SELECT 0, p.pid, t.team, p.initial_rating
+-- MAGIC   FROM (SELECT DISTINCT team FROM sides) t CROSS JOIN params p
+-- MAGIC   UNION ALL
+-- MAGIC   SELECT
+-- MAGIC     c.day, s.pid, s.team,
+-- MAGIC     s.rating + c.plays * p.k_factor * CASE
+-- MAGIC       WHEN c.is_home = 1 THEN c.actual - 1.0 / (1.0 + power(10.0, (o.rating - (s.rating + p.home_advantage)) / p.scale))
+-- MAGIC       ELSE 1.0 / (1.0 + power(10.0, (s.rating - (o.rating + p.home_advantage)) / p.scale)) - c.actual
+-- MAGIC     END
+-- MAGIC   FROM state s
+-- MAGIC   JOIN schedule c ON c.day = s.day + 1 AND c.team = s.team
+-- MAGIC   JOIN state o ON o.day = s.day AND o.pid = s.pid AND o.team = c.opponent
+-- MAGIC   JOIN params p ON p.pid = s.pid
+-- MAGIC ),
+-- MAGIC season_last AS (
+-- MAGIC   SELECT season, team, max(day) AS day FROM sides GROUP BY season, team
+-- MAGIC )
+-- MAGIC SELECT l.season, l.team AS team_api_id, st.rating
+-- MAGIC FROM season_last l
+-- MAGIC JOIN state st ON st.team = l.team AND st.day = l.day
+-- MAGIC ORDER BY l.season, l.team
+-- MAGIC """
+-- MAGIC rows = duck.execute(every_season).fetchall()
+-- MAGIC spark.createDataFrame(rows, ELO_COLUMNS).write.mode("overwrite").saveAsTable("elo_table")
+-- MAGIC print(len(rows), "team-seasons rated")
+
+-- COMMAND ----------
+
+-- 1.3.2 the latest rating of each team
 SELECT t.team_long_name, round(e.rating, 1) AS rating,
        (SELECT count(*) FROM elo_table) AS team_seasons, (SELECT count(DISTINCT team_api_id) FROM elo_table) AS teams
 FROM (SELECT *, row_number() OVER (PARTITION BY team_api_id ORDER BY season DESC) AS recency FROM elo_table) e
@@ -382,29 +420,19 @@ FROM player_table WHERE season = '2015/2016' AND is_adjacent ORDER BY score_rank
 
 -- COMMAND ----------
 
--- MAGIC %pip install duckdb
-
--- COMMAND ----------
-
 -- MAGIC %python
 -- MAGIC # 3.1.3 check against Python, step 1: run the Course 4 code and save its two tables
--- MAGIC import os
--- MAGIC import sys
 -- MAGIC from dataclasses import astuple
--- MAGIC from pathlib import Path
 -- MAGIC
--- MAGIC sys.path.insert(0, str(Path(os.environ.get("DBX_DS_ROOT", Path.cwd().parent)) / "src"))
--- MAGIC from dbx_ds import data, queries
+-- MAGIC from dbx_ds import queries
 -- MAGIC
--- MAGIC con = data.connect(Path(os.environ.get("DBX_DS_DATA", "/Volumes/main/default/soccer")))
--- MAGIC elo_rows = queries.python_elo(con)
--- MAGIC player_rows = [astuple(p) for p in queries.python_mvp(con)]
--- MAGIC elo_schema = "season STRING, team_api_id BIGINT, rating DOUBLE"
+-- MAGIC elo_rows = queries.python_elo(duck)
+-- MAGIC player_rows = [astuple(p) for p in queries.python_mvp(duck)]
 -- MAGIC player_schema = (
 -- MAGIC     "season STRING, player_api_id BIGINT, player_name STRING, overall_rating DOUBLE, appearances BIGINT, "
 -- MAGIC     "win_share DOUBLE, score DOUBLE, score_rank BIGINT, rating_rank BIGINT, is_mvp BOOLEAN, is_adjacent BOOLEAN"
 -- MAGIC )
--- MAGIC spark.createDataFrame(elo_rows, elo_schema).write.mode("overwrite").saveAsTable("py_elo")
+-- MAGIC spark.createDataFrame(elo_rows, ELO_COLUMNS).write.mode("overwrite").saveAsTable("py_elo")
 -- MAGIC spark.createDataFrame(player_rows, player_schema).write.mode("overwrite").saveAsTable("py_players")
 -- MAGIC print("Python rows:", len(elo_rows), "and", len(player_rows))
 

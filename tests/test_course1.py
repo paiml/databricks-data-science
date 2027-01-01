@@ -77,9 +77,9 @@ def test_notebook_carries_every_statement_of_the_sql_file() -> None:
         assert (label.split()[0], plain(sql)) in cells, label
 
 
-def test_guide_covers_every_demo_and_says_it_was_not_run() -> None:
+def test_guide_covers_every_demo_and_says_where_it_ran() -> None:
     text = GUIDE.read_text()
-    assert "Not run on Databricks yet" in text
+    assert "Run on Databricks Free Edition on 31 December 2026" in text
     for lesson in DEMOS:
         assert f"### {lesson} " in text, lesson
     for lesson in PAGE_ONLY | {"2.1.3", "2.1.5"}:

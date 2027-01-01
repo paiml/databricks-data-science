@@ -72,25 +72,50 @@ def test_full_output_carries_the_numbers_of_the_lessons() -> None:
             assert number in sections[lesson], (lesson, number)
 
 
+def bare(text: str) -> str:
+    """One line of SQL, without comments, the closing semicolon, or the clause DuckDB does not have."""
+    lines = "\n".join(map(sqldemo.strip_comments, text.splitlines()))
+    return sqldemo.for_duckdb(sqldemo.normalise(lines)).rstrip(";").strip()
+
+
+def elo_query(name: str) -> str:
+    """The text a notebook cell gives to DuckDB."""
+    (cell,) = [c.source for c in nbcells.parse(NOTEBOOK.read_text()) if f'{name} = """' in c.source]
+    assert f'\n"""\nrows = duck.execute({name}).fetchall()\n' in cell  # the text itself, not changed on the way
+    return bare(cell.split('"""')[1])
+
+
 def test_notebook_carries_the_two_queries_of_the_repo() -> None:
-    flat = sqldemo.normalise("\n".join(map(sqldemo.strip_comments, NOTEBOOK.read_text().splitlines())))
-    for name in ("elo_dbx.sql", "mvp.sql"):
-        text = "\n".join(map(sqldemo.strip_comments, (REPO / "sql" / name).read_text().splitlines()))
-        assert sqldemo.normalise(text).rstrip(";") in flat, name
+    assert elo_query("every_season") == bare((REPO / "sql" / "elo_dbx.sql").read_text())
+    assert bare((REPO / "sql" / "mvp.sql").read_text()) in bare(NOTEBOOK.read_text())
+
+
+def test_the_install_comes_before_duckdb_is_opened() -> None:
+    """An install restarts Python on Databricks, so `duck` made before it would be gone."""
+    text = NOTEBOOK.read_text()
+    assert text.index("%pip install") < text.index("duck = data.connect(")
+
+
+def test_databricks_itself_runs_no_recursion() -> None:
+    """One season took more than 8 minutes there."""
+    cells = [c for c in nbcells.parse(NOTEBOOK.read_text()) if re.search(r"\brecursive\b", c.source, re.I)]
+    code = [c for c in cells if c.kind != "md"]
+    assert [c.lesson for c in code if "WITH RECURSIVE" in c.source] == ["1.2.4", "1.3.2"]
+    assert all(c.kind == "python" and "spark.sql" not in c.source for c in code)
 
 
 def test_first_season_replay_is_the_repo_query_with_one_filter() -> None:
-    text = "\n".join(map(sqldemo.strip_comments, NOTEBOOK.read_text().splitlines()))
-    first = sqldemo.normalise(text.split("CREATE OR REPLACE TABLE first_season AS", 1)[1].split(";", 1)[0])
-    elo_sql = "\n".join(map(sqldemo.strip_comments, (REPO / "sql" / "elo_dbx.sql").read_text().splitlines()))
+    first = elo_query("one_season")
     only = " AND season = (SELECT min(season) FROM Match)"
     assert first.count(only) == 1
-    assert first.replace(only, "") == sqldemo.normalise(elo_sql).rstrip(";").strip()
+    assert first.replace(only, "") == elo_query("every_season")
 
 
 def test_tables_equal_python(con: duckdb.DuckDBPyConnection) -> None:
     source = data.connect(FIXTURE)
-    assert sorted(con.execute("SELECT * FROM elo_table").fetchall()) == queries.python_elo(source)
+    elo = queries.python_elo(source)
+    assert sorted(con.execute("SELECT * FROM elo_table").fetchall()) == elo
+    assert sorted(con.execute("SELECT * FROM first_season").fetchall()) == [r for r in elo if r[0] == elo[0][0]]
     assert queries.compare("p", con.table("player_table").fetchall(), con.table("py_players").fetchall())[3] == 0
 
 
@@ -140,9 +165,9 @@ def test_python_and_sql_courses_show_the_same_scores() -> None:
         assert score.rstrip("0") in sql, score
 
 
-def test_guide_covers_every_demo_and_says_it_was_not_run() -> None:
+def test_guide_covers_every_demo_and_says_where_it_ran() -> None:
     text = GUIDE.read_text()
-    assert "Not run on Databricks yet" in text
+    assert "Run on Databricks Free Edition on 31 December 2026" in text
     for lesson in DEMOS:
         assert f"### {lesson} " in text, lesson
 
@@ -152,6 +177,7 @@ def test_every_cell_reads_the_same_volume_without_an_extra_column() -> None:
     text = NOTEBOOK.read_text()
     assert "read_files" not in text
     assert set(re.findall(r"parquet\.`(.*?)/\w+\.parquet`", text)) == {"/Volumes/main/default/soccer"}
+    assert re.findall(r'"DBX_DS_DATA", "(.*?)"', text) == ["/Volumes/main/default/soccer"]
 
 
 def test_the_second_cell_says_whether_the_ratings_are_made_up() -> None:
@@ -210,3 +236,12 @@ def test_standings_rank_each_league_on_its_own(con: duckdb.DuckDBPyConnection) -
     assert len(rows) == 2
     for _, points, elo_ranks in rows:
         assert sorted(points) == sorted(elo_ranks) == list(range(1, len(points) + 1))
+
+
+def test_the_install_line_of_a_sql_notebook_sits_in_a_python_cell() -> None:
+    """Databricks reads a bare `%pip` cell of a SQL notebook as SQL and stops with a syntax error."""
+    text = NOTEBOOK.read_text()
+    assert "\n-- MAGIC %python\n-- MAGIC %pip install duckdb\n" in text
+    assert text.count("%pip") == 1
+    # the local runner skips this cell, so it must hold nothing else
+    assert [(c.kind, c.source) for c in nbcells.parse(text) if "%pip" in c.source] == [("pip", "%pip install duckdb")]

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Course 5: DuckDB runs the two recursive Elo queries (1.2.4 and 1.3.2) inside the notebook and saves the ratings as Databricks tables. Databricks itself had not finished one season after 8 minutes 40 seconds.
+- Fix: the install line of lesson 3.1.3 in the Course 5 notebook sits in a Python cell; Databricks read it as SQL and stopped. The run guides of courses 1 to 5 now carry the results from Databricks Free Edition.
 - Generative AI Engineer Associate: demos for document extraction, chunks, comparing two models, a traced agent, a packaged model, vector search, `ai_query`, memory, an MCP tool, prompt versions, masking, judges and a live endpoint, in `notebooks/course11_genai_associate.py`, with the output from Databricks Free Edition.
 - Machine Learning Associate: demos for summary statistics, a Spark ML pipeline, tuning with Optuna, MLflow runs, the model registry, the feature store and model serving, in `notebooks/course10_ml_associate.py`, with the output from Databricks Free Edition.
 - Scaffold, ODbL fixture, Elo and MVP in Python and SQL with a parity test, five course notebooks, CI gate.
@@ -15,7 +17,6 @@
 - Fix: the recursive Elo SQL runs on Spark. Spark refuses window functions over a recursive table and stops at 100 steps; each step now joins the ratings to themselves and the query sets `MAX RECURSION LEVEL`. The ratings are unchanged.
 - Fix: `elo_state` ends in `LIMIT ALL`, because several parameter pairs pass Spark's limit of 1,000,000 rows for a recursion; the views cast to `STRING`, as Spark refuses `VARCHAR` without a length.
 - Chart cells (matplotlib, deterministic SVG, `dbx_ds.charts`) for c2 2.1.2, 2.2.4, 2.3.2 and c3 1.3.4, 2.3.4.
-- Not yet verified on Databricks SQL / Free Edition (DuckDB only).
 - Courses 4 and 5: all-league current Elo table in Python (`course4.current_top`) and SQL (`demo_elo.sql` 3.1.1), full-data test pinning SL Benfica 1868.8 at #1 in both, and report parity (MVP and shortlist) between the two languages.
 - `make data` loads each table in one bulk read (seconds, not minutes); the exported tables are unchanged.
 - Fix: the standalone-statement test no longer fails when a sum lands on -0.0 instead of 0.0.

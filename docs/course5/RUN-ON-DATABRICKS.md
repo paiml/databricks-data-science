@@ -1,31 +1,32 @@
 # Course 5: run the demos on Databricks
 
-**Not run on Databricks yet.** The cells are checked on DuckDB: on the small sample in this repo, and on the full
-database. This line changes only after someone has followed this page in a real workspace.
+**Run on Databricks Free Edition on 31 December 2026**, by the author, with the full database: every lesson gave the numbers in
+the expected file. The catalog there is called `workspace`, not `main`. The tests check the cells on DuckDB.
 
-Notebook: `notebooks/course5_sports_analytics_sql.sql`. Works with Databricks Free Edition. It needs Databricks Runtime 17.0
-or later for `WITH RECURSIVE`. Attach serverless compute, not a SQL warehouse, because lesson 3.1.3 has a Python cell.
+Notebook: `notebooks/course5_sports_analytics_sql.sql`. Works with Databricks Free Edition. Attach serverless compute, not a SQL
+warehouse, because some cells are Python. The first cell installs `duckdb`, so the notebook needs the Python package index.
 
-## Before anything else: how long does the Elo take?
+## Who runs the Elo query
 
-**Run `docs/smoke/` first.** The Elo queries take one recursion step per match date: 203 for lesson 1.2.4 and 1,694 for
-lesson 1.3.2. On DuckDB the second takes about 15 seconds. On Databricks nobody has measured it, and on a local Apache Spark
-it was slow. If it does not finish in a few minutes, stop and report it. Lessons 1.3.5, 3.1.3 and 3.1.4 need its table.
+**DuckDB does, inside the notebook.** The recursion takes one step for each match date: 203 in lesson 1.2.4 and 1,694 in lesson
+1.3.2. On Free Edition the two cells took 3 and 10 seconds. Databricks' own engine had not finished the first after 8 minutes and
+40 seconds (check 7 of `docs/smoke/`), and we stopped it. The cells save the ratings as Databricks tables, and Databricks SQL does
+the rest. Say on screen that DuckDB runs this query.
 
-**The recursion limit.** Databricks stops a recursion after 100 steps. The queries say `MAX RECURSION LEVEL 2000`. It must be
-at least the number of steps. Databricks also stops a recursion at 1,000,000 rows; this one makes about 507,000.
+`sql/elo_dbx.sql` is the same query with `MAX RECURSION LEVEL 2000`, which Databricks needs because it stops a recursion after 100
+steps.
 
 ## Set up once
 
 1. Upload the Parquet files to a Volume (Course 1, lesson 2.1.5). If your catalog is not called `main`, change the paths in
-   the first cell and in lesson 3.1.3.
-2. Add this repo as a Git folder and open the notebook from there. Lesson 3.1.3 imports `src/dbx_ds`.
+   the DuckDB cell and in the cell that makes the tables.
+2. Add this repo as a Git folder and open the notebook from there. The DuckDB cell imports `src/dbx_ds`.
 3. Add a new cell at the top with a schema of your own: `CREATE SCHEMA IF NOT EXISTS soccer_course5; USE soccer_course5;`. The
-   cell after it replaces any table called `Match`, `Player`, `Player_Attributes`, `Team` or `League` in the current schema.
-   **`USE` lasts for one session.** Run that cell again each time you come back, and after `%pip install` in lesson 3.1.3.
+   cell that makes the tables replaces any table called `Match`, `Player`, `Player_Attributes`, `Team` or `League` in the current schema.
+   **`USE` and the DuckDB cells last for one session.** Run them again each time you come back.
    `SELECT current_schema()` shows where you are.
-4. Run the cells from top to bottom once. Three cells build tables that later cells read: 1.3.2 (`elo_table`),
-   1.3.5 (`standings`) and 2.1.3 (`player_table`).
+4. Run the cells from top to bottom once. Four lessons build tables that later cells read: 1.2.4 (`first_season`),
+   1.3.2 (`elo_table`), 1.3.5 (`standings`) and 2.1.3 (`player_table`).
 
 ## Which numbers you will see
 
@@ -45,10 +46,10 @@ Before any recording: the browser shows no email address, workspace address or t
 Forecast 0.64. Home win +7.2, draw -2.8, home loss -12.8.
 
 ### 1.2.4 Replay a season
-The first season in the data. Manchester United 1656.4, Liverpool 1649.9.
+Two cells: DuckDB makes the ratings, then SQL shows them. The first season in the data. 188 teams rated. Manchester United 1656.4, Liverpool 1649.9.
 
 ### 1.3.2 Run all leagues
-SL Benfica 1868.8. 1,481 team-seasons, 299 teams.
+Two cells: DuckDB makes the ratings, then SQL shows them. SL Benfica 1868.8. 1,481 team-seasons, 299 teams.
 
 ### 1.3.3 Home advantage
 11,917 home wins, 6,596 draws, 7,466 away wins. 45.9, 25.4 and 28.7 percent.
@@ -76,7 +77,7 @@ The same nine in score order. Flagged: in the top 20 on score, not the MVP, and
 either a gap of 10 or more places or at most 15 starts (Arjen Robben). Matuidi and Marchisio are equal in every input.
 
 ### 3.1.3 Check against Python
-Install `duckdb`, run the Python cell, then the SQL cell. 1,481 and 22,248 rows, 0 differing.
+Run the Python cell, then the SQL cell. 1,481 and 22,248 rows, 0 differing. For Elo this compares Python with the query DuckDB ran.
 
 ### 3.1.4 Write the report
 England's top five by Elo, Lionel Messi 89.35, and five names with the biggest gap.
