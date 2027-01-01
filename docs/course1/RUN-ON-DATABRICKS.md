@@ -57,7 +57,7 @@ so press it while the compute is still starting.
 
 ### 2.1.4 Cells in SQL and Python
 
-Two cells. The SQL cell answers 2, the Python cell prints `hello`.
+Three cells. The SQL cell answers 2, the Python cell prints `hello`, and the markdown cell turns into a heading and a sentence.
 
 ### 2.1.5 Upload files and create tables
 

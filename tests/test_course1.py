@@ -29,6 +29,12 @@ def test_every_demo_lesson_has_a_cell_or_is_a_page_walk() -> None:
     assert "" not in lessons, "a code cell has no lesson number"
 
 
+def test_the_cells_lesson_has_a_sql_a_python_and_a_markdown_cell() -> None:
+    cells = [c for c in nbcells.parse(NOTEBOOK.read_text()) if c.lesson == "2.1.4"]
+    assert [c.kind for c in cells] == ["sql", "python", "md"]
+    assert cells[2].source == "# 2.1.4 Two languages\nOne question, asked twice."
+
+
 def test_output_on_the_fixture_is_the_committed_output() -> None:
     assert _run(FIXTURE).text() == (REPO / "expected" / "course1_fixture.txt").read_text()
 
