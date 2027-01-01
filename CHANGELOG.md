@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- CI has a job `contracts`, and `gate` needs it: every tracked JSON file is one strict JSON document (`make json-check`), the contracts pass pv (`make contracts`), the repo passes the checks of pmat (`make comply`), and each of the three fails on a planted fault (`make test-ci-checks`). A third pmat check is off, CB-1700 (branch protection), because the token of a CI job may not read that setting; the owner checks it instead.
 - Contracts for the demos of the three certification courses. They say which outputs come from a run by hand on Databricks on 31 December 2026 and which five need a local Spark to be tested again.
 - Contracts for the demos of Courses 2 to 5. Two demos of Course 4 are terminal commands and have a kind of evidence of their own.
 - `contracts/demo-evidence-v1.yaml` and `contracts/course1-demos-v1.yaml`: each demo of Course 1 is listed once with its cell or guide section, its tests and the kind of its evidence. SHACL shapes check the form. `tests/test_demo_contracts.py` changes each demo in a copy of the repo and requires its test to fail; for a demo with tested output, the test must also run the cell; `tests/test_demo_faults.py` plants faults that must be refused. This stops mistakes, not a test written to deceive.

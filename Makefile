@@ -1,5 +1,5 @@
 # Makefile for databricks-data-science
-.PHONY: all install data fixture lint format typecheck test coverage gate clean help contracts video-gate-selftest
+.PHONY: all install data fixture lint format typecheck test coverage gate clean help contracts video-gate-selftest json-check comply test-ci-checks
 
 PYTHON ?= python3
 SRC := src tests notebooks
@@ -43,6 +43,20 @@ video-gate-selftest:
 PV ?= pv
 contracts:
 	bash scripts/contracts_check.sh "$(PV)"
+
+# The CI job `contracts` runs `contracts` and, of the three targets below, `json-check` and `comply`. The script of
+# the third, `test-ci-checks`, it starts without make. None of them is in `make gate`, which needs no pv, node or pmat.
+# Every tracked JSON file is one strict JSON document. Needs node.
+json-check:
+	sh scripts/json_check.sh
+
+# Needs pmat and a signed-in gh: CB-2100 reads on GitHub which checks are required.
+comply:
+	pmat comply check
+
+# Plants faults in a copy of the repo; json-check, contracts and comply must refuse them. Needs node, pv and pmat.
+test-ci-checks:
+	sh scripts/test_ci_checks.sh
 
 gate: lint typecheck coverage video-gate-selftest
 
