@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-PLATFORM = re.compile(r"coursera|\bedx\b|udemy|udacity|datacamp|pluralsight|linkedin\s+learning", re.I)
+PLATFORM = re.compile(r"\b(coursera|edx|udemy|udacity|datacamp|pluralsight|linkedin\s+learning)\b", re.I)
 
 
 def test_no_file_names_a_course_platform() -> None:
@@ -18,4 +18,4 @@ def test_no_file_names_a_course_platform() -> None:
 
 def test_the_pattern_finds_platform_names() -> None:
     assert all(PLATFORM.search(text) for text in ("on Coursera.", "an edX course", "LinkedIn\nLearning"))
-    assert not PLATFORM.search("indexed by team")
+    assert not any(PLATFORM.search(word) for word in ("audacity", "speedxyz"))
