@@ -7,7 +7,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from dbx_ds import data, dbxapi, elo, nbcells, queries, report
+from dbx_ds import allleague, data, dbxapi, elo, nbcells, queries, report
 
 DEFAULT_RAW = Path("data/raw/database.sqlite")
 DEFAULT_PARQUET = Path("data/parquet")
@@ -102,7 +102,7 @@ def _cmd_mvp(args: argparse.Namespace) -> None:
             continue
         shown[row.season] = shown.get(row.season, 0) + 1
         label = "MVP" if row.is_mvp else "adj"
-        print(f"{row.season}  {label}  {row.player_name}  score {row.score:.2f}")
+        print(f"{row.season}  {label}  {row.player_name}  score {allleague.shown_score(row):.2f}")
 
 
 def _cmd_parity(args: argparse.Namespace) -> None:

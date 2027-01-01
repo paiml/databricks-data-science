@@ -76,11 +76,16 @@ def test_parity_reads_the_sql_files_and_fails_loudly(
 ) -> None:
     """A wrong SQL side must show up as different rows and as a non-zero exit."""
     monkeypatch.setattr(queries, "sql_mvp", lambda con: queries.python_mvp(con)[1:])
+    with pytest.raises(SystemExit) as stop:
+        cli.main(["parity", "--data-dir", str(FIXTURE)])
+    assert stop.value.code == 1
+    assert [line.split()[-1] for line in capsys.readouterr().out.splitlines()[-2:]] == ["0", "1"]
+    monkeypatch.undo()
     monkeypatch.setattr(queries, "python_elo", lambda con: [])
     with pytest.raises(SystemExit) as stop:
         cli.main(["parity", "--data-dir", str(FIXTURE)])
     assert stop.value.code == 1
-    assert [line.split()[-1] for line in capsys.readouterr().out.splitlines()[-2:]] == ["40", "1"]
+    assert [line.split()[-1] for line in capsys.readouterr().out.splitlines()[-2:]] == ["40", "0"]
 
 
 def test_parity_counts_a_planted_difference(con: duckdb.DuckDBPyConnection) -> None:

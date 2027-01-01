@@ -186,7 +186,7 @@ rating 94, 31 starts, win share 78.49
 
 MVP-adjacent, biggest gap first
 Sami Khedira: score 85.70, rating 81, gap 145
-Thiago Alcantara: score 86.22, rating 83, gap 62
+Thiago Alcantara: score 86.23, rating 83, gap 62
 Douglas Costa: score 85.49, rating 83, gap 56
 Mario Goetze: score 86.98, rating 84, gap 43
 Blaise Matuidi: score 86.19, rating 84, gap 38

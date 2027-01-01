@@ -54,7 +54,7 @@ def parity(con: duckdb.DuckDBPyConnection) -> list[tuple[str, int, int, int]]:
 
 def python_mvp(con: duckdb.DuckDBPyConnection) -> list[mvp.PlayerScore]:
     attrs = con.execute(
-        "SELECT player_api_id, date, id, overall_rating FROM Player_Attributes "
+        "SELECT player_api_id, date, id, CAST(overall_rating AS DOUBLE) FROM Player_Attributes "
         "WHERE overall_rating IS NOT NULL AND date IS NOT NULL"
     ).fetchall()
     lineup_cols = [f"{s}_player_{i}" for s in ("home", "away") for i in range(1, 12)]

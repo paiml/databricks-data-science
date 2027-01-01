@@ -98,7 +98,7 @@ course4.print_table(["player", "score", "score rank", "rating rank"], allleague.
 
 # COMMAND ----------
 
-# 2.2.2 season windows: 1 August to 31 July for ratings; a match keeps the season label of its league
+# 2.2.2 season windows: 1 August to 31 July for player ratings; a match keeps the season label of its league
 print("2015-09-21 is in season", mvp.season_of("2015-09-21"))
 print("2016-05-25 is in season", mvp.season_of("2016-05-25"))
 print("matches from", first.date[:10], "to", max(r.date for r in results)[:10])

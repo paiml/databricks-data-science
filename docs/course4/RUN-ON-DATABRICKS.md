@@ -48,7 +48,7 @@ Names: `expected/course4_1.2.5.txt`.
 Home 45.9 percent. Error by home bonus: 0.1651, 0.1577, 0.1591, 0.1677.
 
 ### 2.1.3 Standardize by position
-Both inputs run from 0 to 100. Nothing is adjusted for position.
+The lesson keeps its title, but the score does not use position. Both inputs run from 0 to 100.
 
 ### 2.1.5 Rank the field
 3,003 players. Lionel Messi 89.35 is first.
