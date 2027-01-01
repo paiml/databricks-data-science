@@ -1,0 +1,76 @@
+# Evidence for the lesson demos: what each kind of evidence means, and the form every entry must have.
+# The entries are in demos/course*.json; the contract of each course says how pv reads them.
+
+metadata:
+  version: "1.0.0"
+  created: "2027-01-01"
+  author: "PAIML Engineering"
+  kind: pattern
+  description: "kinds of evidence for a demo: output_tested, page_steps; each has a class in ontology.yaml and a closed shape here"
+  references:
+    - "contracts/ontology.yaml (DemoSet and the kinds)"
+    - "tests/observe.py and tests/test_demo_contracts.py (the evidence exists, and the tests were seen to give the kind it says)"
+    - "CLASSIFICATION (kind: pattern, not kernel): shapes check the form of an entry; pytest checks it against the repo. Both stop mistakes and easy overclaims, not a test written to deceive."
+  depends_on: []
+
+# A closed shape refuses a field it does not list, so a page demo cannot name a cell. That the evidence exists, and that an
+# output_tested demo has a test that runs its cells, is checked by tests/test_demo_contracts.py, not by pv.
+# LIMIT: these checks stop honest mistakes and easy overclaims, not a test written on purpose to deceive.
+shapes:
+  - id: demo-set
+    targetClass: ont:DemoSet
+    closed: true
+    properties:
+      - {path: demo:course, minCount: 1, maxCount: 1, in: [1, 2, 3, 4, 5, 9, 10, 11]}
+      - {path: demo:output_tested, class: "ont:OutputTestedDemo"}
+      - {path: demo:page_steps, class: "ont:PageStepsDemo"}
+  - id: demo-output-tested
+    targetClass: ont:OutputTestedDemo
+    closed: true
+    properties:
+      - {path: demo:lesson, minCount: 1, maxCount: 1, pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+$"}
+      - {path: demo:tests, minCount: 1, pattern: "^tests/test_[a-z0-9_]+\\.py::test_[a-z0-9_]+$"}
+      - {path: demo:cell, minCount: 1, maxCount: 1, pattern: "^notebooks/course[0-9]+_[a-z_]+\\.(py|sql)#[0-9.]+$"}
+      - {path: demo:output, minCount: 1, maxCount: 1, pattern: "^expected/course[0-9]+_(fixture|databricks)\\.txt#[0-9.]+$"}
+      - {path: demo:note, maxCount: 1, pattern: "\\.$"}
+  - id: demo-page-steps
+    targetClass: ont:PageStepsDemo
+    closed: true
+    properties:
+      - {path: demo:lesson, minCount: 1, maxCount: 1, pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+$"}
+      - {path: demo:tests, minCount: 1, pattern: "^tests/test_[a-z0-9_]+\\.py::test_[a-z0-9_]+$"}
+      - {path: demo:section, minCount: 1, maxCount: 1, pattern: "^docs/course[0-9]+/RUN-ON-DATABRICKS\\.md#[0-9.]+$"}
+      - {path: demo:note, maxCount: 1, pattern: "\\.$"}
+
+equations:
+  evidence_is_what_it_says:
+    formula: "kind(demo) = what the tests of its course are seen to notice"
+    domain: "demo: an entry of demos/course*.json; a test notices a demo when it fails after the demo, or its expected output, is changed in a copy of the repo"
+    postconditions:
+      - "EXISTS: every cell, section, test and output that an entry names is in the repo"
+      - "HONEST: an entry says that output is tested only when one of its tests runs the cells or the command, fails when what they show is changed, and when the expected output is changed"
+      - "GONE: a cited test that was not seen to compare the output fails when the demo (its cells and recorded output, or its guide section when it has no cell) is emptied or taken from its lesson (one is enough)"
+      - "NOT_SKIPPED: a test that can be skipped counts only for local_spark_run"
+
+proof_obligations:
+  - type: invariant
+    property: "An entry claims no more than its tests were seen to give"
+    formal: "problems(copy, course, entry) == []"
+    applies_to: all
+
+falsification_tests:
+  - id: FALSIFY-EVIDENCE-001
+    rule: "An entry claims no more than its tests were seen to give"
+    prediction: "every demo, written as every other kind of evidence, is refused"
+    test: "pytest tests/test_demo_faults.py::test_no_demo_passes_as_another_kind"
+    if_fails: "A hand run is called a test"
+  - id: FALSIFY-EVIDENCE-003
+    rule: "A cited test is worth what it notices"
+    prediction: "a planted test that is skipped, compares nothing or only the number of lines, leaves out a lesson or a cell, or only reads the code is refused"
+    test: "pytest tests/test_demo_faults.py::test_a_weak_course_test_is_refused"
+    if_fails: "A weak test counts as evidence"
+  - id: FALSIFY-EVIDENCE-002
+    rule: "A contract names only tests that exist"
+    prediction: "every test named under falsification_tests, in every contract, is a test function in the repo"
+    test: "pytest tests/test_demo_contracts.py::test_every_falsification_test_of_every_contract_exists"
+    if_fails: "A contract is backed by a test that is not there"
