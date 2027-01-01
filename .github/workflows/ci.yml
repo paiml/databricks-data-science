@@ -46,13 +46,50 @@ jobs:
       - run: python3 -m pip install -e ".[dev]"
       - run: make coverage
 
+  # The contracts, the JSON files and the checks of pmat. Each step fails the job, and `gate` needs the job.
+  contracts:
+    name: contracts
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    steps:
+      # Full history: pv compares contracts.nt with origin/main, and pmat reads the commits.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # branch stable
+        with:
+          toolchain: 1.101.0
+      - name: install pv (exact version)
+        run: cargo install --locked aprender-contracts-cli --version 0.75.4
+      # A release binary, checked against the digest GitHub publishes for it.
+      - name: install pmat (exact version, checksum verified)
+        run: |
+          curl -fsSL -o /tmp/pmat.tar.gz https://github.com/paiml/paiml-mcp-agent-toolkit/releases/download/v3.75.1/pmat-v3.75.1-x86_64-unknown-linux-musl.tar.gz
+          echo "e9a036fbe907ee387a3650e41515964b054dd4a66c9ca32b99ffca09d254bbe0  /tmp/pmat.tar.gz" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf /tmp/pmat.tar.gz -C "$HOME/.local/bin" --strip-components=1 pmat-v3.75.1-x86_64-unknown-linux-musl/pmat
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/pmat" --version
+      - name: every tracked JSON file is one JSON document
+        run: make json-check
+      - name: the contracts keep to their vocabulary and SHACL shapes
+        run: make contracts
+      - name: each new check fails on a planted fault
+        run: make test-ci-checks
+      # CB-2100 reads on GitHub which checks are required. The token is the job's own, with the read access above.
+      - name: pmat comply check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: make comply
+
   gate:
     name: gate
     runs-on: ubuntu-24.04
     if: ${{ always() }}
-    needs: [lint, test]
+    needs: [lint, test, contracts]
     steps:
       - name: All jobs must succeed
         run: |
           test "${{ needs.lint.result }}" = success
           test "${{ needs.test.result }}" = success
+          test "${{ needs.contracts.result }}" = success

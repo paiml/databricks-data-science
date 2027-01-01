@@ -1,0 +1,155 @@
+#!/bin/sh
+# The CI-only checks can fail: json-check, contracts and comply each run on a copy of the repo, first as it is,
+# then with a fault planted. The command is the one the workflow runs. Needs node, pv and pmat. Run from the repo root.
+set -u
+fail=0
+bad() { fail=$((fail + 1)); echo "FAIL: $1"; }
+for t in node pv pmat; do command -v "$t" > /dev/null || { echo "FAIL: $t is not installed"; exit 1; }; done
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "${tmp:?}"' EXIT
+trap 'exit 1' INT TERM
+tree=$tmp/tree
+# A clone with its own index, the files as they are here, and the two things the checks read from the git setup.
+# The blank line added to a JSON file stands for an edit that is not committed: the copy is then not HEAD, and must still pass.
+git clone -q . "$tree" && git ls-files -z | tar --null -T - -cf - | tar -xf - -C "$tree" \
+  && git -C "$tree" update-ref refs/remotes/origin/main "$(git rev-parse origin/main)" \
+  && git -C "$tree" remote set-url origin "$(git remote get-url origin)" \
+  && echo >> "$tree/scripts/review_template.json" \
+  && git -C "$tree" add -A || { echo "FAIL: could not copy the repo"; exit 1; }
+start=$(git -C "$tree" write-tree)
+# No sign-in to GitHub here, so the name of the required check is given. The real comply step reads it from GitHub.
+run() { (cd "$tree" && PMAT_REQUIRED_STATUS_CHECKS=gate make "$1") > "$tmp/out" 2>&1; }
+# workflow DIR: one line per way in which a new check could be missing, skipped or ignored.
+workflow() {
+  w=$1/.github/workflows/ci.yml
+  for t in json-check contracts test-ci-checks comply; do
+    [ "$(job contracts "$w" | grep -cxF "        run: make $t")" -eq 1 ] || echo "the job contracts has no step that runs make $t"
+  done
+  grep -qE "continue-on-error|\|\|" "$w" && echo "ci.yml lets a step fail without failing the job"
+  # Only the job gate has a condition: it must run, and fail, when a job before it was skipped or cancelled.
+  always='    if: ${{ always() }}'
+  [ "$(grep -E "(^|[^A-Za-z0-9_-])(if|shell|defaults)[\"']? *:" "$w")" = "$always" ] && job gate "$w" | grep -qxF "$always" \
+    || echo "ci.yml has a condition or another shell, so a job or step could be skipped"
+  job gate "$w" | grep -qxF '    needs: [lint, test, contracts]' || echo "gate does not need every job"
+  # The script of gate, run with the results GitHub could put in it.
+  job gate "$w" | sed -n '/^        run: |$/,$p' | tail -n +2 > "$tmp/gate.sh"
+  results success success success || echo "gate fails when every job succeeded"
+  for r in failure cancelled skipped; do
+    results "$r" success success && echo "gate passes when lint is $r"
+    results success "$r" success && echo "gate passes when test is $r"
+    results success success "$r" && echo "gate passes when contracts is $r"
+  done
+  # With "|| true" in the recipe comply could not fail the step, nor report that. The command is not spelled out here:
+  # CB-2100 would take this script, which the gate runs too, for the step that runs comply.
+  sed -n "/^comply:/,/^$/p" "$1/Makefile" | tail -n +2 | tr -d "\n" | grep -qxE "$(printf "\t")pmat comply [c]heck" || echo "the comply recipe is not the bare command"
+  (cd "$1" && grep -rlE "comply ([c]heck|[s]tatus)" --include='*.sh' .) && echo "a script names the comply command, so CB-2100 could pass without the step"
+}
+# job NAME FILE: the lines of one job.
+job() { awk -v j="  $1:" '/^  [a-z]/ { on = ($0 == j) } on' "$2"; }
+# results LINT TEST CONTRACTS: run the script of gate as GitHub does, with these results in it.
+results() {
+  sed -e "s/\${{ needs.lint.result }}/$1/" -e "s/\${{ needs.test.result }}/$2/" -e "s/\${{ needs.contracts.result }}/$3/" "$tmp/gate.sh" > "$tmp/gate-now.sh"
+  bash -e "$tmp/gate-now.sh" > /dev/null 2>&1
+}
+# settings DIR: what .pmat.yaml says, comments left out, must be this and nothing else. A spelling that pmat reads and a
+# search would miss is then refused too.
+settings() {
+  grep -vE "^ *(#|$)" "$1/.pmat.yaml" | cmp -s - "$tmp/settings" || echo ".pmat.yaml says more or less than: CB-1204, CB-1700 and CB-1701 off, CB-1308 at L3"
+}
+cat > "$tmp/settings" <<'YAML'
+comply:
+  checks:
+    cb-1204:
+      enabled: false
+    cb-1700:
+      enabled: false
+    cb-1701:
+      enabled: false
+  thresholds:
+    min_verification_level: "L3"
+YAML
+
+# passes TARGET, and planted TARGET TEXT NAME FILE SED: with FILE edited, TARGET must fail and print TEXT.
+passes() { run "$1" || bad "$1 fails on the repo as it is: $(tail -n 3 "$tmp/out")"; }
+planted() {
+  cp "$tree/$4" "$tmp/save"
+  sed -i "$5" "$tree/$4"
+  cmp -s "$tree/$4" "$tmp/save" && bad "$3: the fault was not planted"
+  if run "$1"; then bad "$1 passes with a fault: $3"
+  elif ! grep -qF "$2" "$tmp/out"; then bad "$1 fails for another reason than: $3"
+  else echo "$1 refuses: $3"; fi
+  cp "$tmp/save" "$tree/$4"
+}
+
+# refused FUNCTION TEXT NAME FILE SED: with FILE edited, FUNCTION must print TEXT.
+refused() {
+  cp "$tree/$4" "$tmp/save"
+  sed -i "$5" "$tree/$4"
+  cmp -s "$tree/$4" "$tmp/save" && bad "$3: the fault was not planted"
+  if "$1" "$tree" | grep -qF "$2"; then echo "$1 refuses: $3"; else bad "$1 misses: $3"; fi
+  cp "$tmp/save" "$tree/$4"
+}
+for f in workflow settings; do out=$("$f" .); [ -z "$out" ] || bad "$out"; done
+yml=.github/workflows/ci.yml
+refused workflow "could be skipped" "if: false on a step" "$yml" "s/^\( *\)run: make json-check$/\1if: false\n&/"
+refused workflow "could be skipped" "if: false on the job contracts" "$yml" "s/^    name: contracts$/    if: false\n&/"
+refused workflow "could be skipped" "a quoted \"if\" : false on a step" "$yml" "s/^\( *\)run: make comply$/\1\"if\" : false\n&/"
+refused workflow "could be skipped" "gate without always()" "$yml" "/^    if: .*always()/d"
+refused workflow "without failing the job" "continue-on-error on a step" "$yml" "s/^\( *\)run: make comply$/\1continue-on-error: true\n&/"
+refused workflow "does not need every job" "gate does not wait for contracts" "$yml" "s/, contracts\]/]/"
+refused workflow "when contracts is skipped" "gate does not read the result of contracts" "$yml" "/needs.contracts.result/d"
+refused workflow "when contracts is skipped" "gate accepts a skipped job" "$yml" "s/\(.*needs.contracts.result }}\"\) = success/\1 != failure/"
+refused settings "more or less" "a third check with \"enabled\": false" .pmat.yaml "s/^  thresholds:/    cb-400:\n      \"enabled\": false\n&/"
+refused settings "more or less" "a third check with enabled : false" .pmat.yaml "s/^  thresholds:/    cb-400:\n      enabled : false\n&/"
+refused settings "more or less" "a third check with {enabled: no}" .pmat.yaml "s/^  thresholds:/    cb-400: {enabled: no}\n&/"
+refused settings "more or less" "CB-1308 at L1" .pmat.yaml "s/L3/L1/"
+
+# json NAME FILE BYTES: with a tracked FILE of these printf BYTES, json-check must fail and name the file.
+json() {
+  printf "$3" > "$tree/$2"; git -C "$tree" add -A
+  if run json-check; then bad "json-check passes with a fault: $1"
+  elif ! grep -qF "json: $2: " "$tmp/out"; then bad "json-check fails for another reason than: $1"
+  else echo "json-check refuses: $1"; fi
+  rm -f "$tree/$2"; git -C "$tree" add -A
+}
+passes json-check
+json "a comma after the last value" x.json '{"a": 1,}'
+json "an empty file" x.json ''
+json "two documents in one file" x.json '{} {}'
+for n in NaN Infinity -Infinity inf +1 01 .5 1.; do json "$n for a number" x.json "{\"a\": $n}"; done
+json "a byte that is not UTF-8" x.json '{"a": "\377"}'
+json "a byte order mark" x.json '\357\273\277{}'
+json "a fault in a file named -h.json" -h.json '{'
+json "a fault in a file named -V.json" -V.json '{'
+json "a fault in a file with a space in its name" 'a b.json' '{'
+echo "{" > "$tree/broken.txt"
+for to in nowhere broken.txt; do
+  ln -s "$to" "$tree/link.json"; git -C "$tree" add -A
+  if run json-check; then bad "json-check passes with a link to $to"; else echo "json-check refuses: a link to $to"; fi
+  rm "$tree/link.json"
+done
+rm "$tree/broken.txt"
+# Good files with hard names pass, and each is read.
+printf '{}' > "$tree/-h.json"; printf '[1.5e3, "é"]' > "$tree/a b.json"; printf 0 > "$tree/$(printf 'a\nb').json"; git -C "$tree" add -A
+passes json-check
+[ "$(grep -c 'json OK: ' "$tmp/out")" -eq "$(($(git ls-files '*.json' | wc -l) + 3))" ] || bad "json-check does not read every file with a hard name"
+# Nothing to check, or nothing to check it with, is not a pass.
+git -C "$tree" rm -q --cached -- ':(icase)*.json'
+if run json-check || ! grep -q 'no tracked JSON' "$tmp/out"; then bad "json-check passes with no tracked JSON file"; else echo "json-check refuses: no tracked JSON file"; fi
+git -C "$tree" clean -fdq && git -C "$tree" read-tree --reset -u "$start"
+git -C "$tree" diff --quiet HEAD -- scripts/review_template.json && bad "putting the JSON files back lost an edit that is not committed"
+mkdir "$tmp/bin"; for t in sh git mktemp rm; do ln -s "$(command -v "$t")" "$tmp/bin/$t"; done
+if (cd "$tree" && PATH="$tmp/bin" sh scripts/json_check.sh) > "$tmp/out" 2>&1 || ! grep -q 'node is not installed' "$tmp/out"
+then bad "json-check does not say that node is missing"; else echo "json-check refuses: a machine without node"; fi
+
+passes contracts
+planted contracts 'sigma FAIL' "an entity type the vocabulary does not have" contracts/course1-demos-v1.yaml 's/^entity: {type: json/&x/'
+planted contracts 'shapes FAIL' "a contract kind the shape does not allow" contracts/elo-parity-v1.yaml 's/^  kind: pattern/  kind: other/'
+planted contracts 'contracts.nt/shapes.ttl are stale' "contracts.nt edited by hand" contracts/contracts.nt '$a # edited'
+
+passes comply
+planted comply '✗ CB-1308: ' "a contract with no falsification test" contracts/elo-parity-v1.yaml '/^falsification_tests:/,$d'
+planted comply '✗ CB-2100: ' "a gate without the comply step" "$yml" '/- name: pmat [c]omply/,/run: make/d'
+
+if [ "$fail" -ne 0 ]; then echo "ci checks: $fail failure(s)"; exit 1; fi
+echo "ci checks: every planted fault is refused"

@@ -11,3 +11,5 @@ dist/
 # `make data` downloads the full database here (about 300 MB, never committed)
 data/raw/
 data/parquet/
+# pv writes its notes here
+.pv/
