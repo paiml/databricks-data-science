@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Course 4, lesson 1.3.6: a Rust program, `crates/valencia-big-o`, in which five functions count their steps while the data grows from 10 to 100,000 records, with a page that shows the same numbers. CI has a job `rust` and `gate` needs it. A demo may now be a `cargo run` command; the checks for it are those for `python -m`.
 - CI has a job `contracts`, and `gate` needs it: every tracked JSON file is one strict JSON document (`make json-check`), the contracts pass pv (`make contracts`), the repo passes the checks of pmat (`make comply`), and each of the three fails on a planted fault (`make test-ci-checks`). A third pmat check is off, CB-1700 (branch protection), because the token of a CI job may not read that setting; the owner checks it instead.
 - Contracts for the demos of the three certification courses. They say which outputs come from a run by hand on Databricks on 31 December 2026 and which five need a local Spark to be tested again.
 - Contracts for the demos of Courses 2 to 5. Two demos of Course 4 are terminal commands and have a kind of evidence of their own.

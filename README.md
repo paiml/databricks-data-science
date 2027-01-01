@@ -128,17 +128,19 @@ src/dbx_ds/    elo.py, mvp.py, data.py, queries.py, cli.py
 sql/           elo.sql, mvp.sql (DuckDB-verified)
 notebooks/     one Databricks-importable notebook per course
 data/fixture/  committed Parquet fixture (ODbL)
+crates/        one Rust program: five functions that count their steps (Course 4, lesson 1.3.6)
 tests/         100% line and branch coverage, SQL/Python parity
 assets/        banner.svg
 ```
 
 ## Quality gates
 
-`make gate` runs `ruff`, `mypy --strict` and `pytest` with `fail_under = 100` on line and branch coverage. It also
+`make gate` runs `ruff`, `mypy --strict` and `pytest` with `fail_under = 100` on line and branch coverage. One test runs the Rust program in `crates/`, so it needs cargo. It also
 runs the self-test of the video check (`make video-gate-selftest`), which CI does not. CI (`ci / gate`) runs the other
 three on pinned versions. It also checks the contracts with pv (`make contracts`), every JSON
 file (`make json-check`) and the repo with pmat (`make comply`; `.pmat.yaml` names the three checks that are off, and
-why). Every CI step can fail the build; pmat's warnings do not.
+why). The CI job `rust` checks the Rust program: format, clippy, tests
+with 100% line coverage, licences and known security holes (`cargo deny`), and its page in a real browser. Every CI step can fail the build; pmat's warnings do not.
 
 ## License
 

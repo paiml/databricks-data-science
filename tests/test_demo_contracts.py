@@ -253,13 +253,13 @@ def evidence_problems(course: Course, kind: str, demo: Demo) -> list[str]:
 
 
 def command_problems(course: Course, demo: Demo) -> list[str]:
-    """Each `python -m` command that the guide shows for a demo is one that a cited test starts."""
+    """Each `python -m` or `cargo run` command that the guide shows for a demo is one that a cited test starts."""
     lesson = demo["lesson"]
     (section,) = re.findall(rf"^### {re.escape(lesson)} .*\n((?:(?!##).*\n?)*)", course.text(course.guide), re.M) or [
         ""
     ]
     started = [c for test in demo["tests"] for c in course.copy.look((test,), lesson).commands]
-    shown = re.findall(r"`(python -m [^`]+)`", section)
+    shown = re.findall(r"`((?:python -m|cargo run) [^`]+)`", section)
     found = [f"{lesson}: no cited test starts `{c}`" for c in shown if not any(s.startswith(c) for s in started)]
     return found if shown else [f"{lesson}: the guide shows no command"]
 

@@ -3,7 +3,7 @@
 Two things are not run again for each change, because that would take minutes. Both keep their real results:
 - `nbcells.run`: a notebook runs once as it is and once with a line added to every cell. A changed copy gets the
   outputs of its changed cells from the second run and the rest from the first.
-- a command started with this Python: it runs once; `told` replaces a part of its output.
+- a command started with this Python, or with cargo: it runs once; `told` replaces a part of its output.
 A cell that ends with a line of VALUES or MIDDLES shows its real output with one value changed, the last one or one in
 the middle, so its number of lines stays.
 The session of a notebook is closed with everything else a look opened, so a run has no `namespace` here: a test that
@@ -83,6 +83,7 @@ class Copy:
             shutil.copy(REPO / name, root / name)
         (root / "src").symlink_to(REPO / "src")
         (root / "data").symlink_to(REPO / "data")
+        (root / "crates").symlink_to(REPO / "crates")
         self._seen: dict[Any, Seen] = {}
         self._runs: dict[Any, nbcells.Run] = {}
         self._commands: dict[Any, Any] = {}
@@ -216,10 +217,10 @@ class Copy:
 
     def _in_terminal(self, seen: Seen, told: Told) -> Callable[..., Any]:
         def run(cmd: list[str], *args: Any, **kwargs: Any) -> Any:
-            if cmd[0] != sys.executable:
+            if cmd[0] not in (sys.executable, "cargo"):
                 return self._start(cmd, *args, **kwargs)
             seen.ran.add("command")
-            seen.commands.append(" ".join(["python", *cmd[1:]]))
+            seen.commands.append(" ".join(["cargo" if cmd[0] == "cargo" else "python", *cmd[1:]]))
             if tuple(cmd) not in self._commands:
                 self._commands[tuple(cmd)] = self._start(cmd, *args, **kwargs)
             done = self._commands[tuple(cmd)]

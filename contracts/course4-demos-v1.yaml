@@ -1,4 +1,4 @@
-# Course 4, Sports Analytics in Python: its 13 demos, each with its cell or guide section, its tests and its evidence.
+# Course 4, Sports Analytics in Python: its 14 demos, each with its cell or guide section, its tests and its evidence.
 # pv reads the list in contracts/demos/course4.json; the shapes are in demo-evidence-v1.yaml.
 
 metadata:
@@ -6,7 +6,7 @@ metadata:
   created: "2027-01-01"
   author: "PAIML Engineering"
   kind: pattern
-  description: "13 demos: 11 whose cells a test runs and whose output it compares; 2 whose terminal command a test runs and whose output it compares"
+  description: "14 demos: 11 whose cells a test runs and whose output it compares; 3 whose terminal command a test runs and whose output it compares"
   references:
     - "contracts/demos/course4.json"
     - "notebooks/course4_sports_analytics_python.py"
