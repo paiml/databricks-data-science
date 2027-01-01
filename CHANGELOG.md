@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Course 1: the run guide says that the markdown cell of lesson 2.1.4 has not been run on Databricks yet, and the test checks that it sits right after the Python cell.
+- `AGENTS.md` is a copy of `CLAUDE.md`, so every coding agent reads the same rules. A test keeps the two files equal.
 - Course 1: lesson 2.1.4 has a markdown cell, a heading and a sentence, next to its SQL and Python cells.
 - Data Engineer Associate: the run guide says what to hide on every job page, and the tests read the sales cell, every `%sql` table name and every filter and mask in the notebook. The README lists the certification demos.
 - Course 5: DuckDB runs the two recursive Elo queries (1.2.4 and 1.3.2) inside the notebook and saves the ratings as Databricks tables. Databricks itself had not finished one season after 8 minutes 40 seconds.

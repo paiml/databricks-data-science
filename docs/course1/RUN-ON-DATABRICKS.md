@@ -1,7 +1,7 @@
 # Course 1: run the demos on Databricks
 
-**Run on Databricks Free Edition on 31 December 2026**, by the author, with the full database: every cell ran, and every lesson
-gave the numbers in the expected file. The catalog there is called `workspace`, not `main`. The tests check the cells on DuckDB.
+**Run on Databricks Free Edition on 31 December 2026**, by the author, with the full database: every cell ran but one, and every
+lesson gave the numbers in the expected file. The markdown cell of lesson 2.1.4 was added on 1 January 2027 and has not been run there. The catalog there is called `workspace`, not `main`. The tests check the cells on DuckDB.
 
 Notebook: `notebooks/course1_databricks_from_zero.py`. Works with Databricks Free Edition; nothing to install.
 
