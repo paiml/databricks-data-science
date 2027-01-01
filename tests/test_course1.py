@@ -30,9 +30,12 @@ def test_every_demo_lesson_has_a_cell_or_is_a_page_walk() -> None:
 
 
 def test_the_cells_lesson_has_a_sql_a_python_and_a_markdown_cell() -> None:
-    cells = [c for c in nbcells.parse(NOTEBOOK.read_text()) if c.lesson == "2.1.4"]
-    assert [c.kind for c in cells] == ["sql", "python", "md"]
-    assert cells[2].source == "# 2.1.4 Two languages\nOne question, asked twice."
+    """In the notebook too: nothing stands between the three cells."""
+    cells = nbcells.parse(NOTEBOOK.read_text())
+    first = [c.lesson for c in cells].index("2.1.4")
+    assert [(c.lesson, c.kind) for c in cells[first : first + 3]] == [("2.1.4", k) for k in ("sql", "python", "md")]
+    assert [c.lesson for c in cells].count("2.1.4") == 3
+    assert cells[first + 2].source == "# 2.1.4 Two languages\nOne question, asked twice."
 
 
 def test_output_on_the_fixture_is_the_committed_output() -> None:
@@ -86,6 +89,7 @@ def test_notebook_carries_every_statement_of_the_sql_file() -> None:
 def test_guide_covers_every_demo_and_says_where_it_ran() -> None:
     text = GUIDE.read_text()
     assert "Run on Databricks Free Edition on 31 December 2026" in text
+    assert "The markdown cell of lesson 2.1.4 was added on 1 January 2027 and has not been run there" in text
     for lesson in DEMOS:
         assert f"### {lesson} " in text, lesson
     for lesson in PAGE_ONLY | {"2.1.3", "2.1.5"}:
