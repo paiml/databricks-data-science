@@ -34,7 +34,7 @@ DEMOS = {
     1: test_course1.DEMOS,
     2: test_course2_demos.DEMOS,
     3: test_course3_demos.DEMOS,
-    4: [*test_course4_demos.CELLS, *test_course4_demos.COMMANDS],
+    4: [*test_course4_demos.CELLS, *test_course4_demos.COMMANDS, *test_course4_demos.RUST],
     5: test_course5_demos.DEMOS,
     9: test_course9_demos.DEMOS,
     10: test_course10_demos.DEMOS,

@@ -19,6 +19,9 @@ git clone -q . "$tree" && git ls-files -z | tar --null -T - -cf - | tar -xf - -C
 start=$(git -C "$tree" write-tree)
 # No sign-in to GitHub here, so the name of the required check is given. The real comply step reads it from GitHub.
 run() { (cd "$tree" && PMAT_REQUIRED_STATUS_CHECKS=gate make "$1") > "$tmp/out" 2>&1; }
+# The two Rust commands that a person could take out without another check noticing.
+deny="cargo deny --manifest-path crates/valencia-big-o/Cargo.toml check"
+lines="cargo llvm-cov --locked --fail-under-lines 100 --ignore-filename-regex '(src/bin/capture|src/browser|build)\.rs$'"
 # workflow DIR: one line per way in which a new check could be missing, skipped or ignored.
 workflow() {
   w=$1/.github/workflows/ci.yml
@@ -26,20 +29,24 @@ workflow() {
     [ "$(job contracts "$w" | grep -cxF "        run: make $t")" -eq 1 ] || echo "the job contracts has no step that runs make $t"
   done
   job contracts "$w" | grep -qxF "        run: sh scripts/test_ci_checks.sh" || echo "the job contracts does not run this test"
+  for c in "$deny" "$lines"; do
+    [ "$(job rust "$w" | grep -cxF "        run: $c")" -eq 1 ] || echo "the job rust has no step that runs $c"
+  done
   grep -qE "continue-on-error|\|\|" "$w" && echo "ci.yml lets a step fail without failing the job"
   grep -q "MAKEFLAGS" "$w" && echo "ci.yml tells make how to run with MAKEFLAGS, so a target could do nothing"
   # Only the job gate has a condition: it must run, and fail, when a job before it was skipped or cancelled.
   always='    if: ${{ always() }}'
   [ "$(grep -E "(^|[^A-Za-z0-9_-])(if|shell|defaults)[\"']? *:" "$w")" = "$always" ] && job gate "$w" | grep -qxF "$always" \
     || echo "ci.yml has a condition or another shell, so a job or step could be skipped"
-  job gate "$w" | grep -qxF '    needs: [lint, test, contracts]' || echo "gate does not need every job"
+  job gate "$w" | grep -qxF '    needs: [lint, test, contracts, rust]' || echo "gate does not need every job"
   # The script of gate, run with the results GitHub could put in it.
   job gate "$w" | sed -n '/^        run: |$/,$p' | tail -n +2 > "$tmp/gate.sh"
-  results success success success || echo "gate fails when every job succeeded"
+  results success success success success || echo "gate fails when every job succeeded"
   for r in failure cancelled skipped; do
-    results "$r" success success && echo "gate passes when lint is $r"
-    results success "$r" success && echo "gate passes when test is $r"
-    results success success "$r" && echo "gate passes when contracts is $r"
+    results "$r" success success success && echo "gate passes when lint is $r"
+    results success "$r" success success && echo "gate passes when test is $r"
+    results success success "$r" success && echo "gate passes when contracts is $r"
+    results success success success "$r" && echo "gate passes when rust is $r"
   done
   # With "|| true" in the recipe comply could not fail the step, nor report that. The command is not spelled out here:
   # CB-2100 would take this script, which the gate runs too, for the step that runs comply.
@@ -48,9 +55,10 @@ workflow() {
 }
 # job NAME FILE: the lines of one job.
 job() { awk -v j="  $1:" '/^  [a-z]/ { on = ($0 == j) } on' "$2"; }
-# results LINT TEST CONTRACTS: run the script of gate as GitHub does, with these results in it.
+# results LINT TEST CONTRACTS RUST: run the script of gate as GitHub does, with these results in it.
 results() {
-  sed -e "s/\${{ needs.lint.result }}/$1/" -e "s/\${{ needs.test.result }}/$2/" -e "s/\${{ needs.contracts.result }}/$3/" "$tmp/gate.sh" > "$tmp/gate-now.sh"
+  sed -e "s/\${{ needs.lint.result }}/$1/" -e "s/\${{ needs.test.result }}/$2/" -e "s/\${{ needs.contracts.result }}/$3/" \
+    -e "s/\${{ needs.rust.result }}/$4/" "$tmp/gate.sh" > "$tmp/gate-now.sh"
   bash -e "$tmp/gate-now.sh" > /dev/null 2>&1
 }
 # settings DIR: what .pmat.yaml says, comments left out, must be this and nothing else. A spelling that pmat reads and a
@@ -99,9 +107,13 @@ refused workflow "could be skipped" "a quoted \"if\" : false on a step" "$yml" "
 refused workflow "could be skipped" "gate without always()" "$yml" "/^    if: .*always()/d"
 refused workflow "without failing the job" "continue-on-error on a step" "$yml" "s/^\( *\)run: make comply$/\1continue-on-error: true\n&/"
 refused workflow "tells make" "MAKEFLAGS: -n, with which make runs nothing" "$yml" "s/^permissions:/env:\n  MAKEFLAGS: -n\n&/"
-refused workflow "does not need every job" "gate does not wait for contracts" "$yml" "s/, contracts\]/]/"
+refused workflow "does not need every job" "gate does not wait for contracts" "$yml" "s/, contracts, /, /"
 refused workflow "when contracts is skipped" "gate does not read the result of contracts" "$yml" "/needs.contracts.result/d"
 refused workflow "when contracts is skipped" "gate accepts a skipped job" "$yml" "s/\(.*needs.contracts.result }}\"\) = success/\1 != failure/"
+refused workflow "does not need every job" "gate does not wait for rust" "$yml" "s/, rust\]/]/"
+refused workflow "when rust is skipped" "gate does not read the result of rust" "$yml" "/needs.rust.result/d"
+refused workflow "no step that runs cargo deny" "the job rust without cargo deny" "$yml" "/run: cargo deny /d"
+refused workflow "no step that runs cargo llvm-cov" "coverage below 100% accepted" "$yml" "s/fail-under-lines 100/fail-under-lines 90/"
 refused settings "more or less" "a third check with \"enabled\": false" .pmat.yaml "s/^  thresholds:/    cb-400:\n      \"enabled\": false\n&/"
 refused settings "more or less" "a third check with enabled : false" .pmat.yaml "s/^  thresholds:/    cb-400:\n      enabled : false\n&/"
 refused settings "more or less" "a third check with {enabled: no}" .pmat.yaml "s/^  thresholds:/    cb-400: {enabled: no}\n&/"

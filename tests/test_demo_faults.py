@@ -12,7 +12,7 @@ from typing import Any
 import duckdb
 import pytest
 
-from tests import observe
+from tests import observe, test_course4_demos
 from tests import test_demo_contracts as rules
 from tests.conftest import REPO
 
@@ -269,6 +269,7 @@ def some_names(lines: str) -> str:
         (4, "1.2.5", "assert names == ", 'assert "added" not in ', "seen to give command_tested"),
         (4, "1.2.5", "assert names == ", "assert len(names) > 1 or names == ", "seen to give command_tested"),
         (4, "1.2.5", NAMES, NAMES.replace("==", "in"), "seen to give command_tested"),
+        (4, "1.3.6", "assert shown == ", "assert len(shown) > 1 or shown == ", "seen to give command_tested"),
         (4, "1.2.5", NAMES, lines_only(NAMES), "seen to give command_tested"),
         (4, "1.2.5", NAMES, f"{lines_only(NAMES)} and names == {LISTED!r}", "seen to give command_tested"),
         (4, "1.2.5", NAMES, f"{lines_only(NAMES)} and {FILE} == {LISTED!r}", "seen to give command_tested"),
@@ -347,6 +348,14 @@ def test_a_guide_with_another_command_is_refused(copy: observe.Copy, new: str, s
     text = course.text(course.guide)
     with copy.planted((course.guide, text.replace("python -m pytest tests/test_elo.py -v", new))):
         assert rules.demo_problems(course, *demos(4)["1.2.5"]) == said
+
+
+def test_a_guide_with_another_rust_command_is_refused(copy: observe.Copy) -> None:
+    course = rules.Course(copy, 4)
+    shown = test_course4_demos.RUST["1.3.6"]
+    other = shown.replace("scaling", "year")
+    with copy.planted((course.guide, course.text(course.guide).replace(shown, other))):
+        assert rules.demo_problems(course, *demos(4)["1.3.6"]) == [f"1.3.6: no cited test starts `{other}`"]
 
 
 @pytest.mark.parametrize(
