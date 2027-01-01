@@ -15,6 +15,8 @@ NOTEBOOK = REPO / "notebooks" / "course9_data_engineer.py"
 GUIDE = REPO / "docs" / "course9" / "RUN-ON-DATABRICKS.md"
 EXPECTED = REPO / "expected" / "course9_spark.txt"
 DEMOS = ["1.2.2", "1.2.5", "1.2.7", "2.3.1", "2.3.3", "2.3.4", "2.3.5", "2.3.8"]
+DEMOS += ["3.4.1", "3.4.4", "3.4.5", "3.5.1", "4.6.1", "4.6.2", "4.7.2", "4.7.3"]
+PAGE_ONLY = {"3.4.1", "3.5.1", "4.6.1", "4.6.2"}  # clicks in the Databricks pages, no cell
 ON_SPARK = ["1.2.7", "2.3.1", "2.3.3", "2.3.4", "2.3.5"]
 CELLS = nbcells.parse(NOTEBOOK.read_text())
 
@@ -24,7 +26,7 @@ def source(lesson: str) -> str:
 
 
 def test_every_lesson_has_cells_in_order_and_python_cells_parse() -> None:
-    assert list(dict.fromkeys(cell.lesson for cell in CELLS if cell.lesson)) == DEMOS
+    assert list(dict.fromkeys(cell.lesson for cell in CELLS if cell.lesson)) == [d for d in DEMOS if d not in PAGE_ONLY]
     for cell in CELLS:
         if cell.kind == "python":
             ast.parse(cell.source)
@@ -46,8 +48,9 @@ def test_copy_into_runs_the_same_statement_three_times() -> None:
 
 
 def test_only_the_demo_schema_is_dropped() -> None:
-    drops = re.findall(r"DROP \w+ (?:IF EXISTS )?(\S+)", NOTEBOOK.read_text())
-    assert drops == ["workspace.de_exam_demo"]
+    drops = r"DROP (?!ROW FILTER\b|MASK\b)(?:MATERIALIZED )?\w+ (?:IF EXISTS )?(\S+)"
+    assert re.findall(drops, NOTEBOOK.read_text()) == ["workspace.de_exam_demo"]
+    assert re.findall(drops, "DROP DATABASE IF EXISTS a.b CASCADE; DROP MATERIALIZED VIEW c.d") == ["a.b", "c.d"]
 
 
 def test_setup_names_the_catalog_and_the_guide_names_the_right_cells() -> None:
@@ -88,6 +91,29 @@ def test_the_numbers_of_the_sales_follow_from_the_data() -> None:
     north = [i % 7 for i in range(2, 10001, 2) if i % 10]
     assert (len(amounts), sum(amounts) / len(amounts)) == (9000, pytest.approx(2.9994, abs=1e-4))
     assert (len(north), sum(north) / len(north)) == (4000, pytest.approx(2.9993, abs=1e-4))
+
+
+def test_every_grant_rule_and_mask_is_taken_back() -> None:
+    grant, revoke = (re.findall(rf"{verb} (.+?) (?:TO|FROM) `(.+?)`", source("4.7.2")) for verb in ("GRANT", "REVOKE"))
+    assert grant == revoke and len(grant) == 1
+    rules = source("4.7.3")
+    for put, take in (("SET ROW FILTER", "DROP ROW FILTER"), ("SET MASK", "DROP MASK")):
+        on, off = (re.findall(rf"ALTER TABLE (.*?) ?{rule}", rules) for rule in (put, take))
+        assert on == off and len(on) == 1
+        assert rules.index(put) < rules.index(take)
+
+
+def test_cells_that_need_databricks_say_so_and_use_only_the_demo_schema() -> None:
+    for lesson in ("3.4.4", "3.4.5", "4.7.2", "4.7.3"):
+        for cell in CELLS:
+            if cell.lesson == lesson:
+                assert "(Databricks only)" in cell.source, cell.source
+                assert set(re.findall(r"workspace\.(\w+)", cell.source)) <= {"de_exam_demo"}
+
+
+def test_the_table_with_addresses_uses_example_addresses() -> None:
+    addresses = re.findall(r"[\w.]+@([\w.]+)", NOTEBOOK.read_text())
+    assert addresses and set(addresses) == {"example.com"}
 
 
 def test_each_lesson_runs_in_a_new_session() -> None:

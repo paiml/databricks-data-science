@@ -348,3 +348,87 @@ display(sales.select("amount").summary())
 # MAGIC %sql
 # MAGIC -- 2.3.8 still two rows (Databricks only)
 # MAGIC SELECT * FROM workspace.de_exam_demo.prices ORDER BY product_id;
+
+# COMMAND ----------
+
+# Setup for the job lessons 3.4.1, 3.4.4, 3.4.5, 4.6.1 and 4.6.2: a folder and a table to watch (Databricks only)
+spark.createDataFrame([("start",)], "value STRING").write.mode("overwrite").text(f"{RAW}/incoming")
+spark.sql("CREATE OR REPLACE TABLE workspace.de_exam_demo.watched (id INT)")
+
+# COMMAND ----------
+
+# 3.4.4 a new file lands in the watched folder (Databricks only)
+spark.createDataFrame([("new file",)], "value STRING").write.mode("append").text(f"{RAW}/incoming")
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC -- 3.4.5 a new row in the watched table (Databricks only)
+# MAGIC INSERT INTO workspace.de_exam_demo.watched VALUES (1);
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC -- 4.7.2 a table to share (Databricks only)
+# MAGIC CREATE OR REPLACE TABLE workspace.de_exam_demo.team_orders AS
+# MAGIC SELECT 1 AS order_id, 'north' AS region, 'ada@example.com' AS email
+# MAGIC UNION ALL SELECT 2, 'south', 'ben@example.com';
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC -- 4.7.2 give one privilege to one group (Databricks only)
+# MAGIC GRANT SELECT ON TABLE workspace.de_exam_demo.team_orders TO `account users`;
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC -- 4.7.2 the group is in the list (Databricks only)
+# MAGIC SHOW GRANTS ON TABLE workspace.de_exam_demo.team_orders;
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC -- 4.7.2 take it back (Databricks only)
+# MAGIC REVOKE SELECT ON TABLE workspace.de_exam_demo.team_orders FROM `account users`;
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC -- 4.7.2 the group is gone from the list (Databricks only)
+# MAGIC SHOW GRANTS ON TABLE workspace.de_exam_demo.team_orders;
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC -- 4.7.3 before: two rows, both addresses (Databricks only)
+# MAGIC SELECT * FROM workspace.de_exam_demo.team_orders ORDER BY order_id;
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC -- 4.7.3 two rules for people outside the group demo_admins (Databricks only)
+# MAGIC CREATE OR REPLACE FUNCTION workspace.de_exam_demo.north_only(region STRING)
+# MAGIC RETURN is_account_group_member('demo_admins') OR region = 'north';
+# MAGIC CREATE OR REPLACE FUNCTION workspace.de_exam_demo.hide_email(email STRING)
+# MAGIC RETURN CASE WHEN is_account_group_member('demo_admins') THEN email ELSE '***' END;
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC -- 4.7.3 attach them to the table (Databricks only)
+# MAGIC ALTER TABLE workspace.de_exam_demo.team_orders SET ROW FILTER workspace.de_exam_demo.north_only ON (region);
+# MAGIC ALTER TABLE workspace.de_exam_demo.team_orders ALTER COLUMN email SET MASK workspace.de_exam_demo.hide_email;
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC -- 4.7.3 after: one row, address hidden (Databricks only)
+# MAGIC SELECT * FROM workspace.de_exam_demo.team_orders ORDER BY order_id;
+
+# COMMAND ----------
+
+# MAGIC %sql
+# MAGIC -- 4.7.3 take both off again (Databricks only)
+# MAGIC ALTER TABLE workspace.de_exam_demo.team_orders DROP ROW FILTER;
+# MAGIC ALTER TABLE workspace.de_exam_demo.team_orders ALTER COLUMN email DROP MASK;

@@ -1,8 +1,10 @@
 # Data Engineer Associate: run the demos on Databricks
 
-**Not run on Databricks yet.** Cells marked "Databricks only" are not in the tests. The others gave the output in
-`expected/course9_spark.txt` on a local Apache Spark 4.2.1, with local folders in place of volumes. This line changes only after someone has followed this page
-in a real workspace.
+**Run on Databricks Free Edition on 31 December 2026**, by the author: the demos gave the results under "Check".
+**Not run on Databricks yet:** 3.5.1, which needs a Git sign-in, and the 60-second run of 4.6.1.
+
+The tests do not run cells marked "Databricks only". The others gave the output in `expected/course9_spark.txt` on a local
+Apache Spark 4.2.1, with local folders in place of volumes and Spark's own file query in place of `read_files`.
 
 Notebook: `notebooks/course9_data_engineer.py`. All data is made up and written by the notebook.
 
@@ -12,7 +14,8 @@ Notebook: `notebooks/course9_data_engineer.py`. All data is made up and written 
 2. Run the first code cell, below the title. **It deletes the schema `de_exam_demo` and everything in it**, then makes it again, empty.
 3. Run the second code cell. It holds the folder name and one helper.
 
-Before any recording: the browser shows no email address, workspace address or token.
+Before any recording: the browser shows no email address, workspace address or token. Job pages, the notebook picker and the
+Workspace page all show your email address.
 
 ## Demos
 
@@ -24,7 +27,7 @@ the last run.
 
 ### 1.2.5 JDBC, ODBC and REST ingestion
 A web request, then the reply lands as a file in the volume and as a table. The address is a public page of the Python package
-index and needs no key. **Try this one early:** Free Edition allows only some web addresses, and we have not checked this one.
+index and needs no key. Free Edition allows only some web addresses; this one worked.
 **Check:** status 200, then two rows: `six-1.16.0-py2.py3-none-any.whl` with 11053 and `six-1.16.0.tar.gz` with 34041.
 **Reset:** none; both writes replace what is there.
 
@@ -59,6 +62,80 @@ eight rows. The approximate count is not printed, because it can differ between 
 One cell must fail, so run these cells one at a time and not with Run all.
 **Check:** the good row goes in, the negative price is refused with an error that names the rule, and the table still has two rows.
 **Reset:** run the first cell of this lesson; it makes the table again, without rules.
+
+### 3.4.1 Task types and the DAG
+Page demo. The job made here is used by 3.4.4, 3.4.5, 4.6.1 and 4.6.2, so keep it until the end.
+1. Make a small notebook called `step` with one Python cell: `print("ok")`.
+2. Jobs, Create job. Name it `exam-demo`. Task `ingest`: type Notebook, notebook `step`.
+3. Add task `clean`: Notebook, `step`, Depends on `ingest`. Add task `report`: Notebook, `step`, Depends on `clean`.
+4. Open the task type list and point at SQL, Dashboard and Pipeline. Do not save a new type.
+5. Run now, then open the run in Graph view.
+
+**Check:** three boxes, two arrows, no loop; all three succeed.
+**Reset:** none yet. The last take of 4.6.2 deletes the job.
+
+### 3.4.4 Scheduled and file arrival triggers
+Page demo with one cell.
+1. Run the first two code cells of the notebook, then the setup cell for the job lessons.
+2. In the job, Add trigger, Scheduled. Show the choices and cancel.
+3. Add trigger, File arrival. Location: `/Volumes/workspace/de_exam_demo/raw/incoming/`. Save.
+4. Wait until the trigger says "Last evaluated". Then run the 3.4.4 cell and wait on the Runs tab. It took about a minute.
+
+**Check:** a new run starts without a click, and its Launched column says "By file arrival". Cut the wait in the edit.
+**Reset:** delete the trigger.
+
+### 3.4.5 Table update triggers
+Page demo with one cell.
+1. If the table `watched` is not there, run the setup cell for the job lessons.
+2. In the job, Add trigger, Table update. Table: `workspace.de_exam_demo.watched`. Save.
+3. Wait until the trigger says "Last evaluated". Then run the 3.4.5 cell and wait on the Runs tab.
+
+**Check:** a new run starts without a click, and its Launched column says "By table update".
+**Reset:** delete the trigger.
+
+### 3.5.1 Git folders and pull requests
+Page demo. Use a public practice repository with nothing private in it. Connect it before recording: the sign-in and the Git
+credential are never on screen.
+1. Open the Git folder, then the Git dialog. Create Branch, name `demo-change`, base `main`, Create.
+2. Edit one line of a file. Open the Git dialog: the changed line is shown.
+3. Write a commit message, then Commit & Push.
+4. Switch back to `main` in the branch list. The pull request is opened on the Git provider's site, not here.
+
+**Check:** the branch list shows `demo-change`, and the commit is on the Git provider's site. That site shows the owner and the
+author: hide both.
+**Reset:** delete the branch `demo-change` on the Git provider's site and in the Git dialog.
+
+### 4.6.1 Job run history and baselines
+Page demo. Before recording, run the job from 3.4.1 at least five times. For one longer bar, change `step` to
+`import time; time.sleep(60)`, run once, and change it back.
+1. Open the job, Runs tab. In the matrix each column is a run: the bar is its total time, the squares below are its tasks.
+2. Point at the longer bar. Read its duration in the list below the matrix.
+
+**Check:** one bar is clearly longer than the others, and the list shows start time, duration and status.
+**Reset:** none.
+
+### 4.6.2 Monitoring pipeline health in the Jobs UI
+Page demo. Before recording, make a second notebook `broken` with the cell `raise ValueError("planted")`, set it on task `clean`,
+run the job once, and set `clean` back to `step`.
+1. Runs tab: count the failed runs and all runs.
+2. Open the failed run, Graph view. Follow the arrows back from `report` to `clean`.
+3. Click `clean` and read the error. Then open the Timeline view.
+
+**Check:** `ingest` succeeded, `clean` failed with "planted", `report` says "Upstream failed". Serverless compute tries `clean`
+again by itself, so it shows two attempts and the run takes about a minute and a half.
+**Reset:** delete the job and both notebooks after the last take.
+
+### 4.7.2 GRANT, REVOKE and DENY
+`account users` is the group of everyone in the account. DENY has no cell: in Unity Catalog the statement does not apply, so the lesson explains it.
+SELECT alone does not let the group read: it also needs USE CATALOG and USE SCHEMA.
+
+**Check:** the group holds SELECT in the first list and is not in the second. The list can show an email address: hide it.
+**Reset:** run the first cell of this lesson, then the REVOKE cell.
+
+### 4.7.3 Column masking and row-level security
+Run the first cell of 4.7.2 first. The rules name a group, `demo_admins`, that must not contain you.
+**Check:** before, two rows and two addresses. After, only the north row, and `***` in place of the address.
+**Reset:** run the last cell of this lesson.
 
 ## Check it on a local Spark
 
