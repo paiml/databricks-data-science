@@ -16,18 +16,6 @@
         sh:class <https://ont.paiml.dev/v1alpha1/OutputTestedDemo> ;
     ] ;
     sh:property [
-        sh:path <https://ont.paiml.dev/v1alpha1/demo/command_tested> ;
-        sh:class <https://ont.paiml.dev/v1alpha1/CommandTestedDemo> ;
-    ] ;
-    sh:property [
-        sh:path <https://ont.paiml.dev/v1alpha1/demo/local_spark_run> ;
-        sh:class <https://ont.paiml.dev/v1alpha1/LocalSparkDemo> ;
-    ] ;
-    sh:property [
-        sh:path <https://ont.paiml.dev/v1alpha1/demo/hand_run> ;
-        sh:class <https://ont.paiml.dev/v1alpha1/HandRunDemo> ;
-    ] ;
-    sh:property [
         sh:path <https://ont.paiml.dev/v1alpha1/demo/page_steps> ;
         sh:class <https://ont.paiml.dev/v1alpha1/PageStepsDemo> ;
     ] ;

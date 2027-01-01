@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from dbx_ds import data
+from tests import observe
 
 REPO = Path(__file__).resolve().parents[1]
 FIXTURE = REPO / "data" / "fixture"
@@ -34,6 +35,12 @@ def _insert_match(db: sqlite3.Connection, row_id: int, league: int, season: str,
         f"INSERT INTO Match ({', '.join(MATCH_COLS)}) VALUES ({', '.join('?' for _ in MATCH_COLS)})",
         [values[c] for c in MATCH_COLS],
     )
+
+
+@pytest.fixture(scope="session")
+def copy(tmp_path_factory: pytest.TempPathFactory) -> observe.Copy:
+    """One copy of the repo for all tests, so that nothing is looked at twice."""
+    return observe.Copy(tmp_path_factory.mktemp("repo"))
 
 
 @pytest.fixture()

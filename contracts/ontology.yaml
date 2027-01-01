@@ -76,9 +76,6 @@ concepts:
   # The lesson demos, read by extract:json from contracts/demos/course*.json. Shapes: demo-evidence-v1.yaml.
   DemoSet: {doc: "the demos of one course, grouped by the kind of their evidence"}
   OutputTestedDemo: {doc: "a demo whose cells a test runs on DuckDB or plain Python, comparing the output with a committed file"}
-  CommandTestedDemo: {doc: "a demo that is a terminal command; a test runs it and compares what it prints with a committed file"}
-  LocalSparkDemo: {doc: "a demo whose cells a test runs on a local Apache Spark when one is installed; CI has none, so there the test is skipped"}
-  HandRunDemo: {doc: "a demo whose output comes from a run by hand on Databricks; the tests read its cells or compare its recorded output, and do not run it in full"}
   PageStepsDemo: {doc: "a demo with no notebook cell, made of steps in the Databricks pages; no test follows the steps"}
 
 roles:
