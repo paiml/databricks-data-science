@@ -1,0 +1,38 @@
+# Course 3, Data Science From Zero: its 13 demos, each with its cell or guide section, its tests and its evidence.
+# pv reads the list in contracts/demos/course3.json; the shapes are in demo-evidence-v1.yaml.
+
+metadata:
+  version: "1.0.0"
+  created: "2027-01-01"
+  author: "PAIML Engineering"
+  kind: pattern
+  description: "13 demos: 13 whose cells a test runs and whose output it compares"
+  references:
+    - "contracts/demos/course3.json"
+    - "notebooks/course3_data_science_from_zero.py"
+    - "docs/course3/RUN-ON-DATABRICKS.md"
+    - "tests/test_course3_demos.py"
+  depends_on: ["demo-evidence-v1"]
+
+entity: {type: json, ref: contracts/demos/course3.json}
+vocabulary: {prefix: demo, root_class: "ont:DemoSet", nested: {output_tested: "ont:OutputTestedDemo"}}
+
+equations:
+  every_demo_once:
+    formula: "listed(course3) = demos(course3)"
+    domain: "listed: the lessons in contracts/demos/course3.json, with repeats; demos: the lessons of the course test and of the run guide"
+    postconditions:
+      - "ONCE: no demo is missing and none is listed twice"
+
+proof_obligations:
+  - type: equivalence
+    property: "The contract lists the demos of course 3, each once"
+    formal: "sorted(listed(course3)) == sorted(demos(course3))"
+    applies_to: all
+
+falsification_tests:
+  - id: FALSIFY-DEMOS-C3-001
+    rule: "The contract lists the demos of course 3, each once, with evidence that exists"
+    prediction: "no demo is missing or listed twice, and every cell, section, test and output it names is there"
+    test: "pytest tests/test_demo_contracts.py::test_every_demo_is_in_the_contract_once_with_evidence_that_exists[3]"
+    if_fails: "A demo has no evidence, or the contract names evidence that is not there"

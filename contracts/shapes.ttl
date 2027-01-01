@@ -66,6 +66,39 @@
     ] ;
 .
 
+<https://ont.paiml.dev/v1alpha1/shape/demo-command-tested> a sh:NodeShape ;
+    sh:targetClass <https://ont.paiml.dev/v1alpha1/CommandTestedDemo> ;
+    sh:closed true ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/lesson> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern "^[0-9]+\\.[0-9]+\\.[0-9]+$" ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/tests> ;
+        sh:minCount 1 ;
+        sh:pattern "^tests/test_[a-z0-9_]+\\.py::test_[a-z0-9_]+$" ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/section> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern "^docs/course[0-9]+/RUN-ON-DATABRICKS\\.md#[0-9.]+$" ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/output> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern "^expected/course[0-9]+_[0-9.]+\\.txt$" ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/note> ;
+        sh:maxCount 1 ;
+        sh:pattern "\\.$" ;
+    ] ;
+.
+
 <https://ont.paiml.dev/v1alpha1/shape/demo-page-steps> a sh:NodeShape ;
     sh:targetClass <https://ont.paiml.dev/v1alpha1/PageStepsDemo> ;
     sh:closed true ;

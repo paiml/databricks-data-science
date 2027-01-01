@@ -35,6 +35,15 @@ shapes:
       - {path: demo:cell, minCount: 1, maxCount: 1, pattern: "^notebooks/course[0-9]+_[a-z_]+\\.(py|sql)#[0-9.]+$"}
       - {path: demo:output, minCount: 1, maxCount: 1, pattern: "^expected/course[0-9]+_(fixture|databricks)\\.txt#[0-9.]+$"}
       - {path: demo:note, maxCount: 1, pattern: "\\.$"}
+  - id: demo-command-tested
+    targetClass: ont:CommandTestedDemo
+    closed: true
+    properties:
+      - {path: demo:lesson, minCount: 1, maxCount: 1, pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+$"}
+      - {path: demo:tests, minCount: 1, pattern: "^tests/test_[a-z0-9_]+\\.py::test_[a-z0-9_]+$"}
+      - {path: demo:section, minCount: 1, maxCount: 1, pattern: "^docs/course[0-9]+/RUN-ON-DATABRICKS\\.md#[0-9.]+$"}
+      - {path: demo:output, minCount: 1, maxCount: 1, pattern: "^expected/course[0-9]+_[0-9.]+\\.txt$"}
+      - {path: demo:note, maxCount: 1, pattern: "\\.$"}
   - id: demo-page-steps
     targetClass: ont:PageStepsDemo
     closed: true

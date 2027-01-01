@@ -14,11 +14,15 @@ from typing import Any
 import pytest
 
 from dbx_ds import nbcells
-from tests import test_course1
+from tests import test_course1, test_course2_demos, test_course3_demos, test_course4_demos, test_course5_demos
 from tests.conftest import REPO
 
 DEMOS = {
     1: test_course1.DEMOS,
+    2: test_course2_demos.DEMOS,
+    3: test_course3_demos.DEMOS,
+    4: [*test_course4_demos.CELLS, *test_course4_demos.COMMANDS],
+    5: test_course5_demos.DEMOS,
 }
 KINDS = ("output_tested", "command_tested", "local_spark_run", "hand_run", "page_steps")
 CONTRACTS = REPO / "contracts"

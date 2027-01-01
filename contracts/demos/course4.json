@@ -1,0 +1,20 @@
+{
+  "course": 4,
+  "output_tested": [
+    {"lesson": "1.1.5", "cell": "notebooks/course4_sports_analytics_python.py#1.1.5", "tests": ["tests/test_course4_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course4_fixture.txt#1.1.5"},
+    {"lesson": "1.2.2", "cell": "notebooks/course4_sports_analytics_python.py#1.2.2", "tests": ["tests/test_course4_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course4_fixture.txt#1.2.2"},
+    {"lesson": "1.3.2", "cell": "notebooks/course4_sports_analytics_python.py#1.3.2", "tests": ["tests/test_course4_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course4_fixture.txt#1.3.2"},
+    {"lesson": "1.3.3", "cell": "notebooks/course4_sports_analytics_python.py#1.3.3", "tests": ["tests/test_course4_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course4_fixture.txt#1.3.3"},
+    {"lesson": "2.1.3", "cell": "notebooks/course4_sports_analytics_python.py#2.1.3", "tests": ["tests/test_course4_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course4_fixture.txt#2.1.3"},
+    {"lesson": "2.1.5", "cell": "notebooks/course4_sports_analytics_python.py#2.1.5", "tests": ["tests/test_course4_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course4_fixture.txt#2.1.5"},
+    {"lesson": "2.2.2", "cell": "notebooks/course4_sports_analytics_python.py#2.2.2", "tests": ["tests/test_course4_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course4_fixture.txt#2.2.2"},
+    {"lesson": "2.2.3", "cell": "notebooks/course4_sports_analytics_python.py#2.2.3", "tests": ["tests/test_course4_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course4_fixture.txt#2.2.3"},
+    {"lesson": "2.3.3", "cell": "notebooks/course4_sports_analytics_python.py#2.3.3", "tests": ["tests/test_course4_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course4_fixture.txt#2.3.3"},
+    {"lesson": "2.3.5", "cell": "notebooks/course4_sports_analytics_python.py#2.3.5", "tests": ["tests/test_course4_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course4_fixture.txt#2.3.5"},
+    {"lesson": "3.1.4", "cell": "notebooks/course4_sports_analytics_python.py#3.1.4", "tests": ["tests/test_course4_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course4_fixture.txt#3.1.4"}
+  ],
+  "command_tested": [
+    {"lesson": "1.2.5", "section": "docs/course4/RUN-ON-DATABRICKS.md#1.2.5", "tests": ["tests/test_course4_demos.py::test_terminal_demo_shows_the_committed_test_names"], "output": "expected/course4_1.2.5.txt"},
+    {"lesson": "3.1.3", "section": "docs/course4/RUN-ON-DATABRICKS.md#3.1.3", "tests": ["tests/test_course4_demos.py::test_terminal_demo_shows_the_committed_test_names", "tests/test_course4_demos.py::test_parity_command_on_the_fixture"], "output": "expected/course4_3.1.3.txt", "note": "The second command runs on the fixture; its full-database output is checked only where that database is built."}
+  ]
+}
