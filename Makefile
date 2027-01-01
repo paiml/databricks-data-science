@@ -44,8 +44,8 @@ PV ?= pv
 contracts:
 	bash scripts/contracts_check.sh "$(PV)"
 
-# The CI job `contracts` runs the three targets below and `contracts`. They are not in `make gate`, which needs no pv,
-# node or pmat.
+# The CI job `contracts` runs `contracts` and, of the three targets below, `json-check` and `comply`. The script of
+# the third, `test-ci-checks`, it starts without make. None of them is in `make gate`, which needs no pv, node or pmat.
 # Every tracked JSON file is one strict JSON document. Needs node.
 json-check:
 	sh scripts/json_check.sh

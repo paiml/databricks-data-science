@@ -3,7 +3,8 @@
 The demos come from the course tests and the run guides. What a cited test is worth is watched, not read: `observe`
 changes the demo in a copy of the repo and the test must fail. That stops honest mistakes and easy overclaims, not a
 test written on purpose to deceive. pv checks the form of an entry with the shapes of
-demo-evidence-v1.yaml, in a CI job of its own. This file checks the form as well, so `make gate` needs no pv.
+demo-evidence-v1.yaml, in a CI job of its own. This file checks the form as well,
+so `make gate` needs no pv, but leaves out the rules for `note`, which only pv checks: at most one, ending in a full stop.
 """
 
 import ast
