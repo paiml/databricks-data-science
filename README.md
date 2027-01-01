@@ -34,6 +34,7 @@ and the same two answers, in Python and in SQL, so the two sets of numbers must 
 ```bash
 make install        # pip install -e ".[dev]"
 make gate           # lint, mypy, tests with 100% line and branch coverage
+make gate-rust      # the Rust program in crates/ (needs cargo)
 dbx-ds elo          # top 10 teams on the committed fixture
 dbx-ds mvp          # MVP and MVP-adjacent players per season
 ```
@@ -135,12 +136,12 @@ assets/        banner.svg
 
 ## Quality gates
 
-`make gate` runs `ruff`, `mypy --strict` and `pytest` with `fail_under = 100` on line and branch coverage. One test runs the Rust program in `crates/`, so it needs cargo. It also
+`make gate` runs `ruff`, `mypy --strict` and `pytest` with `fail_under = 100` on line and branch coverage. It also
 runs the self-test of the video check (`make video-gate-selftest`), which CI does not. CI (`ci / gate`) runs the other
 three on pinned versions. It also checks the contracts with pv (`make contracts`), every JSON
-file (`make json-check`) and the repo with pmat (`make comply`; `.pmat.yaml` names the three checks that are off, and
-why). The CI job `rust` checks the Rust program: format, clippy, tests
-with 100% line coverage, licences and known security holes (`cargo deny`), and its page in a real browser. Every CI step can fail the build; pmat's warnings do not.
+file (`make json-check`) and the repo with pmat (`make comply`; `.pmat.yaml` names the two checks that are off, and
+why). `make gate` needs no cargo and leaves the Rust program out. `make gate-rust` checks that: format, clippy, tests
+with 100% line coverage, licences and known security holes (`cargo deny`), and the demo command. `make browser-rust` checks its page in a real browser. CI runs both, and `gate` needs them. Every CI step can fail the build; pmat's warnings do not.
 
 ## License
 

@@ -26,11 +26,13 @@ workflow() {
     [ "$(job contracts "$w" | grep -cxF "        run: make $t")" -eq 1 ] || echo "the job contracts has no step that runs make $t"
   done
   job contracts "$w" | grep -qxF "        run: sh scripts/test_ci_checks.sh" || echo "the job contracts does not run this test"
-  for c in "make gate-rust" "sh scripts/browser_test.sh"; do
+  for c in "make gate-rust" "make browser-rust"; do
     [ "$(job rust "$w" | grep -cxF "        run: $c")" -eq 1 ] || echo "the job rust has no step that runs $c"
   done
-  recipe gate-rust "$1/Makefile" | cmp -s - "$tmp/gate-rust" || echo "make gate-rust runs more or less than it must"
-  grep -vE "^(#|\.PHONY)|$(printf "\t")" "$1/Makefile" | grep -qE "gate-rust.*gate-rust|^[^:]*[^:a-z-]gate-rust|^gate-rust[^:]" && echo "the Makefile has another rule for gate-rust"
+  for t in gate-rust browser-rust; do
+    recipe "$t" "$1/Makefile" | cmp -s - "$tmp/$t" || echo "make $t runs more or less than it must"
+  done
+  grep -vE "^(#|\.PHONY)|$(printf "\t")" "$1/Makefile" | grep -qE "^[^:=]*[^:=a-z-](gate|browser)-rust|^(gate|browser)-rust([^:]|:.)" && echo "the Makefile has another rule for a Rust target"
   grep -qE "^ *(override |export )*(\.(IGNORE|SHELLFLAGS|ONESHELL)|SHELL|MAKEFLAGS)" "$1/Makefile" && echo "the Makefile changes how make runs commands"
   recipe gate "$1/Makefile" | grep -qF "the Rust part was NOT checked" || echo "make gate does not say that it leaves the Rust part out"
   grep -qE "continue-on-error|\|\|" "$w" && echo "ci.yml lets a step fail without failing the job"
@@ -88,6 +90,13 @@ gate-rust:
 	cargo llvm-cov --locked --manifest-path crates/valencia-big-o/Cargo.toml --fail-under-lines 100 --ignore-filename-regex '(src/bin/capture|src/browser|build)\.rs$$'
 	$(PYTHON) -m pytest -q -m rust
 MAKE
+cat > "$tmp/browser-rust" <<'MAKE'
+browser-rust:
+	cargo build --locked --release --lib --target wasm32-unknown-unknown --target-dir crates/valencia-big-o/target --manifest-path crates/valencia-big-o/Cargo.toml
+	wasm-bindgen --target web --no-typescript --out-dir crates/valencia-big-o/target/page crates/valencia-big-o/target/wasm32-unknown-unknown/release/valencia_big_o.wasm
+	cp crates/valencia-big-o/web/index.html crates/valencia-big-o/target/page/
+	PAGE_DIR=$(CURDIR)/crates/valencia-big-o/target/page cargo test --locked --manifest-path crates/valencia-big-o/Cargo.toml --test browser -- --ignored --test-threads 2
+MAKE
 
 # passes TARGET, and planted TARGET TEXT NAME FILE SED: with FILE edited, TARGET must fail and print TEXT.
 passes() { run "$1" || bad "$1 fails on the repo as it is: $(tail -n 3 "$tmp/out")"; }
@@ -128,7 +137,7 @@ refused workflow "could be skipped" "if: false on the job rust" "$yml" "s/^    n
 refused workflow "no step that runs make gate-rust" "the whole job rust is gone" "$yml" "/^  rust:/,/^$/d"
 refused workflow "no step that runs make gate-rust" "the job rust without make gate-rust" "$yml" "/run: make gate-rust$/d"
 refused workflow "no step that runs make gate-rust" "make gate-rust that only prints" "$yml" "s/run: make gate-rust$/run: make -n gate-rust/"
-refused workflow "no step that runs sh scripts/browser_test.sh" "the job rust without the browser" "$yml" "/run: sh scripts.browser_test.sh$/d"
+refused workflow "no step that runs make browser-rust" "the job rust without the browser" "$yml" "/run: make browser-rust$/d"
 refused workflow "without failing the job" "continue-on-error on make gate-rust" "$yml" "s/^\( *\)run: make gate-rust$/\1continue-on-error: true\n&/"
 refused workflow "tells make" "PYTHON: true, with which no test runs" "$yml" "s/^permissions:/env:\n  PYTHON: true\n&/"
 for l in fmt "clippy.*targets" "clippy.*wasm32" deny llvm-cov; do
@@ -137,6 +146,7 @@ done
 refused workflow "more or less than it must" "make gate-rust without the demo" Makefile "/pytest -q -m rust/d"
 refused workflow "more or less than it must" "90% of the lines are enough" Makefile "s/fail-under-lines 100/fail-under-lines 90/"
 refused workflow "more or less than it must" "a command of make gate-rust may fail" Makefile "s/^\tcargo deny/\t-cargo deny/"
+refused workflow "browser-rust runs more or less" "the browser test without its tests" Makefile "s/ --ignored --test-threads 2//"
 refused workflow "another rule" "a second rule for gate-rust" Makefile "\$a gate-rust coverage2:\n\t@true"
 refused workflow "another rule" "gate-rust in a rule with another target" Makefile "\$a nothing gate-rust:\n\t@true"
 refused workflow "how make runs commands" ".IGNORE, with which nothing fails" Makefile "\$a .IGNORE:"
