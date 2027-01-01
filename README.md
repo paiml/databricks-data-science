@@ -16,7 +16,7 @@
   Databricks | Statistics | Data Science | Python | SQL
 </p>
 
-Demo repository for the **Data Science on Databricks** specialization on Coursera. Every course uses the same data
+Demo repository for the **Data Science on Databricks** specialization. Every course uses the same data
 and the same two answers, in Python and in SQL, so the two sets of numbers must match.
 
 ## Courses
