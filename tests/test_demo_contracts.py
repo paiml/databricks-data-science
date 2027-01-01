@@ -1,7 +1,8 @@
 """The contracts list every lesson demo once, with evidence that is there and is of the kind it says.
 
 The demos come from the course tests and the run guides. What a cited test is worth is watched, not read: `observe`
-changes the demo in a copy of the repo and the test must fail. CI runs this file and does not run pv, so the form of an
+changes the demo in a copy of the repo and the test must fail. That stops honest mistakes and easy overclaims, not a
+test written on purpose to deceive. CI runs this file and does not run pv, so the form of an
 entry, which the shapes of demo-evidence-v1.yaml check too, is checked here as well.
 """
 
@@ -110,33 +111,41 @@ class Course:
     def gives(self, lesson: str, name: str, tests: tuple[str, ...]) -> str:
         """The kind of evidence a test was seen to give for a lesson; empty when it gives none."""
 
-        def fails(*edits: tuple[str, str], silent: bool = False) -> bool:
-            return self.copy.look(tests, lesson, edits, silent).outcomes.get(name) == "failed"
+        def fails(*edits: tuple[str, str], told: observe.Told = None) -> bool:
+            return self.copy.look(tests, lesson, edits, told).outcomes.get(name) == "failed"
 
-        ran = self.copy.look(tests, lesson).ran
+        seen = self.copy.look(tests, lesson)
         if self.cells(lesson):
-            kind = "local_spark_run" if "spark" in ran else "output_tested"
-            return kind if self.compares(lesson, kind, fails) else ""
-        output = self.expected(lesson)
-        heard = "command" in ran and bool(self.text(output)) and fails(silent=True)
-        return "command_tested" if heard and fails((output, self.text(output) + "added\n")) else ""
+            kind = "local_spark_run" if "spark" in seen.ran else "output_tested"
+            return kind if self.compares(lesson, kind, fails, seen.cells) else ""
+        output, text = self.expected(lesson), self.text(self.expected(lesson))
+        line = text.strip().rpartition("\n")[2]
+        if not line or not fails(told=(line, observe.another_value(line))):
+            return ""
+        changed = (f"{text}added\n", observe.another_value(text))
+        return "command_tested" if "command" in seen.ran and all(fails((output, new)) for new in changed) else ""
 
-    def compares(self, lesson: str, kind: str, fails: Callable[..., bool]) -> bool:
-        """The test fails when the expected output is changed, and when a cell shows something else."""
-        output = str(self.output(lesson, kind)).partition("#")[0]
-        if not self.text(output) or not fails((output, observe.add_to_section(self.text(output), lesson))):
-            return False
-        text = self.text(self.notebook)
+    def compares(self, lesson: str, kind: str, fails: Callable[..., bool], ran: list[str]) -> bool:
+        """The test ran the cells, and fails when they show something else or the expected output is changed."""
+        output, text = str(self.output(lesson, kind)).partition("#")[0], self.text(self.notebook)
+        kept = self.text(output)
         # A test that fails for a comment too reads the cell; it does not compare what the cell shows.
-        if fails((self.notebook, observe.add_to_cells(text, observe.COMMENTS, lambda *_: True))):
+        if not kept or fails((self.notebook, observe.add_to_cells(text, observe.COMMENTS, lambda *_: True))):
             return False
-        loud = [observe.add_to_cells(text, observe.PRINTS, lambda i, _, n=n: i == n) for n in self.cells(lesson)]
+
+        def watched(n: int) -> bool:
+            changed = [observe.add_to_cells(text, new, lambda i, _: i == n) for new in (observe.PRINTS, observe.VALUES)]
+            source = observe.parsed(text)[n].source
+            return any(source in code for code in ran) and all(fails((self.notebook, new)) for new in changed)
+
         needed = any if kind == "local_spark_run" else all  # its cells marked "Databricks only" do not run
-        return needed(fails((self.notebook, changed)) for changed in loud)
+        changed = (change(kept, lesson) for change in (observe.add_to_section, observe.change_section))
+        return needed(map(watched, self.cells(lesson))) and all(fails((output, new)) for new in changed)
 
     def notices(self, lesson: str, name: str, tests: tuple[str, ...]) -> bool:
-        """The test fails when the demo is taken out of the notebook, the guide and the expected files, or is empty."""
-        names = [self.guide, *(self.expected(what) for what in ("fixture", "spark", "databricks"))]
+        """The test fails when the demo is gone or empty: its cells and recorded output, or else its guide section."""
+        recorded = [self.expected(what) for what in ("fixture", "spark", "databricks")]
+        names = recorded if self.cells(lesson) else [self.guide]
         for cells, section in (
             (observe.hollow_cells, observe.hollow_section),
             (observe.rename_cells, observe.drop_section),
@@ -150,12 +159,12 @@ class Course:
 
 @cache
 def reach(text: str, name: str) -> str:
-    """The text of a test, of the helpers and fixtures it names in its file, and of the marks of the whole file."""
+    """The text of a test, of the helpers and fixtures it names in its file, and of what skips the whole file."""
     nodes = ast.parse(text).body
     found = {n.name: ast.unparse(n) for n in nodes if isinstance(n, ast.FunctionDef)}
     if not name.startswith("test_") or name not in found:
         return ""
-    marks = [line for line in map(ast.unparse, nodes) if line.startswith("pytestmark")]
+    marks = [line for line in map(ast.unparse, nodes) if re.match(r"pytestmark|(\w+ = )?pytest\.", line)]
     helpers = [helper for other, helper in found.items() if re.search(rf"\b{other}\b", found[name])]
     return "\n".join([*marks, *helpers])
 
@@ -181,6 +190,12 @@ def form_problems(course: Course, kind: str, demo: Demo) -> list[str]:
     if demo.get("ran_on", "2026-12-31") != "2026-12-31":
         found.append(f"{lesson}: the run was on 2026-12-31")
     return found
+
+
+def output_problems(course: Course, demo: Demo) -> list[str]:
+    file, _, section = str(demo.get("output", "")).partition("#")
+    there = section in course.sections(file) if section else course.text(file) or not file
+    return [] if there else [f"{demo['lesson']}: no such output: {demo['output']}"]
 
 
 def evidence_problems(course: Course, kind: str, demo: Demo) -> list[str]:
@@ -228,7 +243,7 @@ def cell_problems(course: Course) -> list[str]:
 def demo_problems(course: Course, kind: str, demo: Demo) -> list[str]:
     real = course.kind(demo["lesson"])
     found = [f"{demo['lesson']}: is {real}, not {kind}"] * (real != kind)
-    found += form_problems(course, kind, demo) + evidence_problems(course, kind, demo)
+    found += form_problems(course, kind, demo) + output_problems(course, demo) + evidence_problems(course, kind, demo)
     return found + (command_problems(course, demo) if kind == "command_tested" else [])
 
 
@@ -299,8 +314,8 @@ FORM = re.compile(r'  (?:- id: \S+|  (?:rule|prediction|if_fails): ".+"|  test: 
 
 def falsification_problems(text: str) -> list[str]:
     """Strict on form: a line written in another way is refused, not passed over."""
-    block = "".join(re.findall(r"^falsification_tests:\n((?:(?: .*)?\n)+)", text, re.M))
-    lines = [line for line in block.splitlines() if line]
+    block = "".join(re.findall(r"^falsification_tests:\n(.*?)(?=^\w+:|\Z)", text, re.M | re.S))
+    lines = [line for line in block.splitlines() if line.strip() and not line.startswith("#")]
     named = [form[1] for form in map(FORM.fullmatch, lines) if form and form[1]]
     found = [] if lines else ["no falsification tests"]
     found += [f"not understood: {line.strip()}" for line in lines if not FORM.fullmatch(line)]
@@ -314,7 +329,7 @@ def solid(test: str) -> bool:
     text = reach((REPO / name).read_text(), function) if (REPO / name).is_file() else ""
     return (
         bool(text)
-        and not re.search(r"mark\.skip|mark\.xfail|pytest\.skip|importorskip", text)
+        and not re.search(r"(mark|pytest)\.(skip|xfail)|importorskip", text)
         and (not case or (case.removesuffix("]") in map(str, DEMOS) and "parametrize('course', DEMOS)" in text))
     )
 
