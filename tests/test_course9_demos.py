@@ -14,7 +14,8 @@ REPO = Path(__file__).parent.parent
 NOTEBOOK = REPO / "notebooks" / "course9_data_engineer.py"
 GUIDE = REPO / "docs" / "course9" / "RUN-ON-DATABRICKS.md"
 EXPECTED = REPO / "expected" / "course9_spark.txt"
-DEMOS = ["1.2.2", "1.2.5", "1.2.7"]
+DEMOS = ["1.2.2", "1.2.5", "1.2.7", "2.3.1", "2.3.3", "2.3.4", "2.3.5", "2.3.8"]
+ON_SPARK = ["1.2.7", "2.3.1", "2.3.3", "2.3.4", "2.3.5"]
 CELLS = nbcells.parse(NOTEBOOK.read_text())
 
 
@@ -61,7 +62,7 @@ def test_setup_names_the_catalog_and_the_guide_names_the_right_cells() -> None:
 
 def test_expected_output_shows_two_orders_as_three_items() -> None:
     shown = nbcells.sections(EXPECTED.read_text())
-    assert list(shown) == ["1.2.7"]
+    assert list(shown) == ON_SPARK
     assert re.findall(r"^(\d)\s+(\w+)\s+([A-Z]\d)\s+(\d)$", shown["1.2.7"], re.M) == [
         ("1", "Ada", "A1", "2"),
         ("1", "Ada", "B2", "1"),
@@ -69,9 +70,68 @@ def test_expected_output_shows_two_orders_as_three_items() -> None:
     ]
 
 
+def test_expected_output_carries_what_the_lessons_promise() -> None:
+    shown = {lesson: re.sub(r" +", " ", text) for lesson, text in nbcells.sections(EXPECTED.read_text()).items()}
+    for lesson, lines in {
+        "2.3.1": ["rows 3", "rows without an id 0", "2 0.0 2026-01-05 10:30:00", "4 0.0 2026-01-06 11:45:00"],
+        "2.3.3": ["1 Ada Berg 10.0", "3 null"],
+        "2.3.4": ["rows 1000", "different orders 880", "paid 120", "open 760"],
+        "2.3.5": ["north 5000 4000 2.9993", "2.9994 2.9994", "exact 5000", "count 9000"],
+    }.items():
+        for line in lines:
+            assert line in shown[lesson].splitlines(), (lesson, line)
+    assert shown["2.3.4"].count("rows 880") == 2
+
+
+def test_the_numbers_of_the_sales_follow_from_the_data() -> None:
+    amounts = [i % 7 for i in range(1, 10001) if i % 10]
+    north = [i % 7 for i in range(2, 10001, 2) if i % 10]
+    assert (len(amounts), sum(amounts) / len(amounts)) == (9000, pytest.approx(2.9994, abs=1e-4))
+    assert (len(north), sum(north) / len(north)) == (4000, pytest.approx(2.9993, abs=1e-4))
+
+
+def test_each_lesson_runs_in_a_new_session() -> None:
+    """Every name a lesson's Python cells use comes from its own setup, its own cells or the two setup cells."""
+    known = {"spark", "display", "print", "abs", "range"}
+    code = [cell for cell in CELLS if cell.kind == "python"]
+    for cell in code[:2]:
+        known |= _names(cell.source, ast.Store)
+    for lesson in ("2.3.1", "2.3.3", "2.3.4", "2.3.5"):
+        own = [c.source for c in code if c.lesson == lesson or c.source.lstrip().startswith(f"# Setup for {lesson}")]
+        assert len(own) > 1, lesson
+        made = set(known)
+        for text in own:
+            made |= _names(text, ast.Store)
+            assert _names(text, ast.Load) <= made, (lesson, _names(text, ast.Load) - made)
+
+
+def _names(source: str, kind: type) -> set[str]:
+    nodes = list(ast.walk(ast.parse(source)))
+    found = {n.id for n in nodes if isinstance(n, ast.Name) and isinstance(n.ctx, kind)}
+    if kind is ast.Store:
+        found |= {a.asname or a.name for n in nodes if isinstance(n, ast.Import | ast.ImportFrom) for a in n.names}
+        found |= {n.name for n in nodes if isinstance(n, ast.FunctionDef)}
+    return found
+
+
+def test_every_table_is_written_inside_the_demo_schema() -> None:
+    text = NOTEBOOK.read_text()
+    tables = re.findall(r"""(?:saveAsTable|spark\.table)\(["']([^"']+)""", text)
+    assert [t for t in tables if t != "clean_orders" and not t.startswith("workspace.de_exam_demo.")] == []
+
+
+def test_a_cell_that_must_fail_says_so() -> None:
+    failing = [cell.source for cell in CELLS if "-1.0" in cell.source]
+    assert len(failing) == 1 and "THIS CELL MUST FAIL" in failing[0]
+
+
 @pytest.mark.skipif(shutil.which("java") is None, reason="Spark needs Java")
 def test_output_on_real_spark_is_the_committed_output(tmp_path: Path) -> None:
     sql = pytest.importorskip("pyspark.sql", reason="pyspark is not installed: run by hand, see docs/course9")
     build = sql.SparkSession.builder.master("local[2]").config("spark.ui.enabled", "false")
+    build = build.config("spark.sql.shuffle.partitions", "2")
+    build = build.config(
+        "spark.sql.parquet.compression.codec", "uncompressed"
+    )  # snappy needs a temp folder it can run from
     spark = build.config("spark.sql.warehouse.dir", str(tmp_path / "warehouse")).getOrCreate()
     assert spark_nb.run(NOTEBOOK, spark, tmp_path / "raw") == EXPECTED.read_text()
