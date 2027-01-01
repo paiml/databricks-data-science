@@ -392,6 +392,29 @@ def test_a_wrong_contract_is_refused(old: str, new: str, said: str) -> None:
     assert any(said in p for p in rules.contract_problems(1, text.replace(old, new), rules.listed(1)))
 
 
+RUST_TEST = "cargo test --manifest-path crates/valencia-big-o/Cargo.toml --test {} -- --exact {}"
+
+
+@pytest.mark.parametrize(
+    ("test", "said"),
+    [
+        (RUST_TEST.format("complexity", "counts_grow_as_their_classes_say"), ""),
+        (RUST_TEST.format("complexity", "a_test_that_is_not_there"), "no such test"),
+        (RUST_TEST.format("complexity", "counts_grow"), "no such test"),
+        (RUST_TEST.format("complexity", "records"), "no such test"),  # a function, and no test
+        (RUST_TEST.format("nothing", "counts_grow_as_their_classes_say"), "no such test"),
+        (RUST_TEST.format("browser", "every_control_works_with_the_mouse"), "no such test"),
+        (RUST_TEST.format("complexity", "counts_grow_as_their_classes_say").replace("big-o/", "other/"), "no such test"),
+        ("cargo test --test complexity", "not understood"),
+        (RUST_TEST.format("complexity", "counts_grow_as_their_classes_say") + " --ignored", "not understood"),
+    ],
+)
+def test_a_rust_falsification_test_exists_and_is_not_ignored(test: str, said: str) -> None:
+    text = f'falsification_tests:\n  - id: F-1\n    rule: "r"\n    test: "{test}"\n'
+    found = rules.falsification_problems(text)
+    assert any(said in problem for problem in found) if said else found == []
+
+
 def test_a_kind_without_a_closed_shape_is_refused() -> None:
     evidence, ontology = ((rules.CONTRACTS / n).read_text() for n in ("demo-evidence-v1.yaml", "ontology.yaml"))
     opened = evidence.replace("targetClass: ont:PageStepsDemo\n    closed: true", "targetClass: ont:PageStepsDemo")
