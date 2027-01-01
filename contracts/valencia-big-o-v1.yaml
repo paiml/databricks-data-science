@@ -43,12 +43,22 @@ proof_obligations:
 
 falsification_tests:
   - id: FALSIFY-BIGO-001
-    rule: "A bad input is refused with the text of its precondition"
-    prediction: "unsorted samples, a single record and a day without a number give the contract's own sentence as the error"
-    test: "cargo test --test contract"
-    if_fails: "The code does not check what the contract demands"
+    rule: "Samples that do not rise are refused"
+    prediction: "the error is the sentence RISING"
+    test: "cargo test --manifest-path crates/valencia-big-o/Cargo.toml --test contract -- --exact unsorted_samples_are_refused_with_the_sentence_of_the_contract"
+    if_fails: "The search runs on data it cannot search"
   - id: FALSIFY-BIGO-002
-    rule: "The counts of the exact algorithms are exact"
-    prediction: "the counter equals n(n-1)/2"
-    test: "cargo test --test complexity"
+    rule: "A single record is refused"
+    prediction: "the error is the sentence TWO_RECORDS"
+    test: "cargo test --manifest-path crates/valencia-big-o/Cargo.toml --test contract -- --exact a_single_record_is_refused_with_the_sentence_of_the_contract"
+    if_fails: "A pair is found where there is none"
+  - id: FALSIFY-BIGO-003
+    rule: "A day without a number is refused"
+    prediction: "the error is the sentence FINITE"
+    test: "cargo test --manifest-path crates/valencia-big-o/Cargo.toml --test contract -- --exact a_day_without_a_number_is_refused_with_the_sentence_of_the_contract"
+    if_fails: "A day without daylight data wins or hides the closest pair"
+  - id: FALSIFY-BIGO-004
+    rule: "The count of the all-pairs search is exact"
+    prediction: "four records give 4 * 3 / 2 = 6 comparisons"
+    test: "cargo test --manifest-path crates/valencia-big-o/Cargo.toml --test complexity -- --exact all_pairs_finds_the_closest_two"
     if_fails: "The counter counts something else"

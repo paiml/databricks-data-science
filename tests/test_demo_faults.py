@@ -393,20 +393,24 @@ def test_a_wrong_contract_is_refused(old: str, new: str, said: str) -> None:
 
 
 RUST_TEST = "cargo test --manifest-path crates/valencia-big-o/Cargo.toml --test {} -- --exact {}"
+GOOD_RUST = RUST_TEST.format("complexity", "counts_grow_as_their_classes_say")
 
 
 @pytest.mark.parametrize(
     ("test", "said"),
     [
-        (RUST_TEST.format("complexity", "counts_grow_as_their_classes_say"), ""),
+        (GOOD_RUST, ""),
         (RUST_TEST.format("complexity", "a_test_that_is_not_there"), "no such test"),
         (RUST_TEST.format("complexity", "counts_grow"), "no such test"),
         (RUST_TEST.format("complexity", "records"), "no such test"),  # a function, and no test
         (RUST_TEST.format("nothing", "counts_grow_as_their_classes_say"), "no such test"),
         (RUST_TEST.format("browser", "every_control_works_with_the_mouse"), "no such test"),
-        (RUST_TEST.format("complexity", "counts_grow_as_their_classes_say").replace("big-o/", "other/"), "no such test"),
+        (
+            GOOD_RUST.replace("big-o/", "other/"),
+            "no such test",
+        ),
         ("cargo test --test complexity", "not understood"),
-        (RUST_TEST.format("complexity", "counts_grow_as_their_classes_say") + " --ignored", "not understood"),
+        (GOOD_RUST + " --ignored", "not understood"),
     ],
 )
 def test_a_rust_falsification_test_exists_and_is_not_ignored(test: str, said: str) -> None:

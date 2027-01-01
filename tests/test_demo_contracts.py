@@ -349,14 +349,15 @@ def test_every_kind_in_use_and_no_other_has_a_closed_shape_and_a_class() -> None
 # The tests that the contracts name as falsification tests
 
 
-FORM = re.compile(r'  (?:- id: \S+|  (?:rule|prediction|if_fails): ".+"|  test: "pytest (\S+)")')
+CARGO = r"cargo test --manifest-path (crates/[\w-]+)/Cargo\.toml --test (\w+) -- --exact (\w+)"
+FORM = re.compile(rf'  (?:- id: \S+|  (?:rule|prediction|if_fails): ".+"|  test: "(?:pytest (\S+)|({CARGO}))")')
 
 
 def falsification_problems(text: str) -> list[str]:
     """Strict on form: a line written in another way is refused, not passed over."""
     block = "".join(re.findall(r"^falsification_tests:\n(.*?)(?=^\w+:|\Z)", text, re.M | re.S))
     lines = [line for line in block.splitlines() if line.strip() and not line.strip().startswith("#")]
-    named = [form[1] for form in map(FORM.fullmatch, lines) if form and form[1]]
+    named = [form[1] or form[2] for form in map(FORM.fullmatch, lines) if form and (form[1] or form[2])]
     found = [] if lines else ["no falsification tests"]
     found += [f"not understood: {line.strip()}" for line in lines if not FORM.fullmatch(line)]
     found += [] if len(named) == sum(line.startswith("  - id: ") for line in lines) else ["an entry without one test"]
@@ -364,6 +365,8 @@ def falsification_problems(text: str) -> list[str]:
 
 
 def solid(test: str) -> bool:
+    if test.startswith("cargo "):
+        return solid_in_rust(test)
     name, _, rest = test.partition("::")
     function, _, case = rest.partition("[")
     text = reach((REPO / name).read_text(), function) if (REPO / name).is_file() else ""
@@ -372,6 +375,13 @@ def solid(test: str) -> bool:
         and not names_a_skip(ast.parse(text))
         and (not case or (case.removesuffix("]") in map(str, DEMOS) and "parametrize('course', DEMOS)" in text))
     )
+
+
+def solid_in_rust(test: str) -> bool:
+    """One test of the crate, by its whole name, and not an ignored one: `#[test]` is the only line above it."""
+    ((crate, file, name),) = re.findall(CARGO, test)
+    path = REPO / crate / "tests" / f"{file}.rs"
+    return path.is_file() and bool(re.search(rf"(?:^|\n\n|///.*\n)#\[test\]\nfn {name}\(\) \{{", path.read_text()))
 
 
 def test_every_falsification_test_of_every_contract_exists() -> None:
