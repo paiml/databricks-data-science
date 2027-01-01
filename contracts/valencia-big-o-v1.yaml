@@ -1,0 +1,54 @@
+# The counted algorithms of crates/valencia-big-o: what each one needs, and what its operation count is.
+# build.rs of the crate reads the preconditions here. The code refuses a bad input with the text below.
+
+metadata:
+  version: "1.0.0"
+  created: "2027-01-01"
+  author: "PAIML Engineering"
+  kind: pattern
+  description: "operation_counts: lookup 1, binary search at most floor(log2 n) + 1, scan n, all pairs n(n-1)/2; the sort count is measured"
+  references:
+    - "crates/valencia-big-o/src/complexity_bench.rs"
+    - "crates/valencia-big-o/build.rs (reads the preconditions)"
+    - "crates/valencia-big-o/tests/contract.rs"
+    - "CLASSIFICATION (kind: pattern, not kernel): the obligations are enforced by cargo test, not by bounded model checking."
+  depends_on: []
+
+equations:
+  binary_search:
+    formula: "ops(n) <= floor(log2 n) + 1"
+    domain: "samples of daylight in one spring"
+    preconditions:
+      - "RISING: each daylight value is larger than the one before"
+    postconditions:
+      - "FIRST: the result is the first sample with at least 12 hours"
+  all_pairs:
+    formula: "ops(n) = n (n - 1) / 2"
+    domain: "n daily records"
+    preconditions:
+      - "TWO_RECORDS: there are at least two records"
+      - "FINITE: each daylight value is a finite number"
+    postconditions:
+      - "CLOSEST: no other pair differs less"
+
+proof_obligations:
+  - type: invariant
+    property: "A bad input is refused with the text of its precondition"
+    formal: "not rising(s) => search refuses s; n < 2 or a value is not finite => all_pairs refuses"
+    applies_to: all
+  - type: invariant
+    property: "The counts of the exact algorithms are exact"
+    formal: "ops(all_pairs, n) == n * (n - 1) / 2"
+    applies_to: all
+
+falsification_tests:
+  - id: FALSIFY-BIGO-001
+    rule: "A bad input is refused with the text of its precondition"
+    prediction: "unsorted samples, a single record and a day without a number give the contract's own sentence as the error"
+    test: "cargo test --test contract"
+    if_fails: "The code does not check what the contract demands"
+  - id: FALSIFY-BIGO-002
+    rule: "The counts of the exact algorithms are exact"
+    prediction: "the counter equals n(n-1)/2"
+    test: "cargo test --test complexity"
+    if_fails: "The counter counts something else"

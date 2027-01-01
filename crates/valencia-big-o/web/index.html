@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why some code slows down</title>
+<link rel="icon" href="data:,">
+<style>
+body { margin: 0; background: #fff; color: #22302f; font: 700 1rem Inter, sans-serif; }
+canvas { display: block; margin: 0 auto; width: min(100vw, calc((100vh - 7.5rem) * 16 / 9)); aspect-ratio: 16 / 9; }
+#controls { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; max-width: 80rem; margin: 0 auto; padding: .6rem 1rem; }
+#controls > * { display: flex; gap: .5rem; align-items: center; }
+button { font: inherit; color: #fff; background: #1f6fb2; border: 0; border-radius: .3rem; padding: .5rem .8rem; cursor: pointer; }
+#play { min-width: 5rem; justify-content: center; }
+input { accent-color: #1f6fb2; margin: 0; min-width: 0; }
+input:disabled, input:disabled + output { opacity: .4; }
+.line { flex: 1 1 20rem; }
+#time { flex: 1; }
+#records { min-width: 4.2rem; }
+:focus-visible { outline: 3px solid #e4472b; outline-offset: 2px; }
+#problem { margin: 2rem; overflow-x: auto; font-family: monospace; }
+[hidden] { display: none !important; }
+body.film canvas { width: 1920px; height: 1080px; margin: 0; }
+@media (max-width: 40rem) { canvas { width: 100vw; } }
+</style>
+</head>
+<body>
+<canvas width="1920" height="1080" role="img"></canvas>
+<pre id="problem" hidden></pre>
+<div id="controls">
+<button id="play">Play</button>
+<div class="line"><input id="time" type="range" min="0" max="10799" step="1" value="0" aria-label="Time"><output id="clock">0:00</output></div>
+<div>
+<button id="act1">Year</button>
+<button id="act2">Shapes</button>
+<button id="act3">Code</button>
+<button id="act4">Soccer</button>
+</div>
+<label>Records <input id="size" type="range" min="0" max="4" step="1" value="4"><output id="records">100,000</output></label>
+</div>
+<script type="module">import start from "./valencia_big_o.js"; start();</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# Supply-chain policy for the Rust code in crates/valencia-big-o. Run here, in the root:
+#   cargo deny --manifest-path crates/valencia-big-o/Cargo.toml check
+# That form works with cargo-deny 0.19 and 0.20; they want `--config` in different places.
+# All four families are stated, and none only warns.
+[advisories]
+version = 2
+yanked = "deny"
+
+[licenses]
+version = 2
+allow = ["Apache-2.0", "MIT", "Unicode-3.0"]
+unused-allowed-license = "allow"
+
+[bans]
+multiple-versions = "deny"
+wildcards = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

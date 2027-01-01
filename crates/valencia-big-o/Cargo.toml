@@ -1,0 +1,67 @@
+[package]
+name = "valencia-big-o"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+default-run = "valencia-big-o"
+description = "Valencia 2027 daylight and measured Big-O operation counts: the core, without rendering"
+
+[lib]
+name = "valencia_big_o"
+crate-type = ["rlib", "cdylib"]
+
+[[bin]]
+name = "valencia-big-o"
+path = "src/main.rs"
+
+# Saves frames of the page as PNG, with a headless Chrome. Not part of the page.
+[[bin]]
+name = "capture"
+path = "src/bin/capture.rs"
+
+[dependencies]
+glam = "=0.32.1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.118"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies.web-sys]
+version = "=0.3.95"
+features = [
+    "CanvasRenderingContext2d",
+    "Document",
+    "Event",
+    "EventTarget",
+    "DomStringMap",
+    "Element",
+    "FontFace",
+    "FontFaceSet",
+    "HtmlButtonElement",
+    "HtmlCanvasElement",
+    "HtmlElement",
+    "HtmlInputElement",
+    "KeyboardEvent",
+    "Location",
+    "Performance",
+    "TextMetrics",
+    "WebGl2RenderingContext",
+    "WebGlBuffer",
+    "WebGlFramebuffer",
+    "WebGlProgram",
+    "WebGlRenderbuffer",
+    "WebGlShader",
+    "WebGlTexture",
+    "WebGlUniformLocation",
+    "WebGlVertexArrayObject",
+    "WebglDebugRendererInfo",
+    "Window",
+    "console",
+]
+
+[profile.release]
+opt-level = 3
+
+# The tests run the all-pairs search at n = 100,000: five billion comparisons.
+[profile.test]
+opt-level = 3
