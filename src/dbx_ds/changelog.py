@@ -19,8 +19,9 @@ class Change:
 
 @dataclass
 class ChangeLog:
-    """Append-only list of cleaning steps."""
+    """Append-only list of cleaning steps, dated when `day` is given."""
 
+    day: str = ""
     entries: list[Change] = field(default_factory=list)
 
     def record(self, step: str, rows_before: int, rows_after: int, reason: str) -> Change:
@@ -28,11 +29,12 @@ class ChangeLog:
         self.entries.append(change)
         return change
 
-    def rows(self) -> list[tuple[str, int, int, int, str]]:
-        return [(c.step, c.rows_before, c.rows_after, c.rows_changed, c.reason) for c in self.entries]
+    def rows(self) -> list[tuple[str | int, ...]]:
+        dated = (self.day,) if self.day else ()
+        return [(c.step, c.rows_before, c.rows_after, c.rows_changed, c.reason, *dated) for c in self.entries]
 
     def columns(self) -> list[str]:
-        return ["step", "rows_before", "rows_after", "rows_dropped", "reason"]
+        return ["step", "rows_before", "rows_after", "rows_dropped", "reason"] + ["date"] * bool(self.day)
 
 
 def drop_nulls(values: list[float | None], step: str, reason: str, log: ChangeLog) -> list[float]:

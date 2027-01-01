@@ -27,6 +27,16 @@ def test_python_notebook_runs(path: Path, monkeypatch: pytest.MonkeyPatch, capsy
     assert capsys.readouterr().out.strip()
 
 
+@pytest.mark.parametrize("name", ["course2_statistics_from_zero", "course3_data_science_from_zero"])
+def test_the_notebook_says_first_whether_the_ratings_are_made_up(
+    name: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("DBX_DS_ROOT", str(REPO))
+    monkeypatch.setenv("DBX_DS_DATA", str(FIXTURE))
+    runpy.run_path(str(REPO / "notebooks" / f"{name}.py"))
+    assert capsys.readouterr().out.splitlines()[0] == "Small sample: every player rating here is made up."
+
+
 def test_sql_notebook_cells_run() -> None:
     text = (REPO / "notebooks" / "course5_sports_analytics_sql.sql").read_text()
     cells = [c.strip() for c in text.split("-- COMMAND ----------")[1:]]

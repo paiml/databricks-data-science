@@ -1,0 +1,222 @@
+== 1.1.3
+matches       760
+home_win = 1  329
+share         0.4329
+
+== 1.2.3
+most rows on one id      1
+ids that repeat          0
+dates that do not parse  0
+first day                2014-08-16
+last day                 2016-05-17
+
+== 1.2.4
+column            min  max
+----------------  ---  ---
+home_team_goal    0    8
+away_team_goal    0    6
+overall_rating    50   90
+distinct seasons  2    2
+home win       0.4329
+draw           0.2632
+away win       0.3039
+sum of shares  1
+
+== 1.2.5
+step                      rows_before  rows_after  rows_dropped  reason                                        date
+------------------------  -----------  ----------  ------------  --------------------------------------------  ----------
+drop null overall_rating  5738         5738        0             a rating we do not have cannot be summarised  YYYY-MM-DD
+
+== 1.3.2
+match    home form  away form  home split  away split  home rest  away rest  elo gap
+-------  ---------  ---------  ----------  ----------  ---------  ---------  -------
+1723982                                                10         10         100
+1723984                                                10         10         100
+1723986                                                10         10         100
+1723988                                                10         10         100
+1723989                                                10         10         100
+1723990                                                10         10         100
+1723991                                                10         10         100
+1723985                                                10         10         100
+
+== 1.3.3
+goals per match at home  1.483
+goals per match away     1.15
+match    home side scores at home  away side concedes away
+-------  ------------------------  -----------------------
+1987599  1                         0.8
+1987601  1.4                       0.8
+1987602  2.4                       1.6
+1987603  1                         1.6
+1987604  1.2                       1
+1987605  1                         0.8
+1987606  0.8                       1.6
+1987600  1.2                       1.4
+averages of up to five earlier matches there
+matches with no history at the venue: 40
+
+== 1.3.4
+home rest days  matches  home win rate
+--------------  -------  -------------
+2               17       0.3529
+3               55       0.4909
+4               56       0.5
+5               32       0.5938
+6               88       0.4091
+7               232      0.3922
+8               87       0.4023
+9               21       0.5238
+10              172      0.4419
+chart Home win rate by rest days
+
+== 1.3.5
+leaky     1
+clean     0.5789
+baseline  0.4329
+
+== 2.1.3
+last training season  2014/2015
+train rows            380
+test rows             380
+
+== 2.1.4
+always say         right
+-----------------  ------
+home will not win  0.5671
+home will win      0.4329
+
+== 2.1.5
+goal_diff (leak)  ######################################## 0.793
+elo_gap           ############## 0.278
+form_gap          ########## 0.192
+split_gap         ######## 0.167
+rest_gap          ### 0.065
+
+== 2.2.2
+players       643
+r squared     0.9526
+intercept     -0.5712
+potential     0.966
+finishing     -0.005107
+sprint_speed  1.323e-05
+reactions     -0.008298
+
+== 2.2.3
+intercept     70.57
+potential     11.46
+finishing     -0.08826
+sprint_speed  0.0002306
+reactions     -0.1341
+
+== 2.2.4
+mean        0
+sd          2.556
+min         -4.897
+max         4.727
+within_2sd  1
+-6  ####### 29
+-4  #################################### 144
+-2  ######################################## 158
++0  ################################## 134
++2  ###################################### 151
++4  ####### 27
+
+== 2.2.5
+player            rating  model says  residual
+----------------  ------  ----------  --------
+Massadio Haidara  51      55.9        -4.897
+Xherdan Shaqiri   51      55.69       -4.688
+Marcus Rashford   51      55.66       -4.663
+Christian Fuchs   53      57.59       -4.591
+Brown Ideye       55      59.55       -4.547
+Aiden McGeady     56      60.52       -4.519
+Joleon Lescott    54      58.51       -4.512
+Jose Enrique      58      62.51       -4.508
+Mauro Zarate      59      63.5        -4.499
+Carlton Cole      50      54.5        -4.497
+
+== 2.3.2
+score  probability
+-----  -----------
+-4     0.01799
+-2     0.1192
+0      0.5
+2      0.8808
+4      0.982
+input      weight
+---------  -------
+bias       -0.2068
+elo_gap    0.456
+form_gap   0.1489
+split_gap  0.05645
+rest_gap   0.07595
+match    score     probability  call
+-------  --------  -----------  --------
+1987033  0.2261    0.5563       home win
+1987034  0.6167    0.6495       home win
+1987035  -0.3761   0.4071       no
+1987036  -0.1984   0.4506       no
+1987037  -0.01885  0.4953       no
+
+== 2.3.3
+home win or not, accuracy  0.6421
+always no, accuracy        0.5868
+how sure  loss if right  loss if wrong
+--------  -------------  -------------
+0.51      0.6733         0.7133
+0.75      0.2877         1.386
+0.99      0.01005        4.605
+log loss, three results  1.07
+log loss, plain rates    1.089
+
+== 2.3.4
+home win from  mean predicted  observed  matches
+-------------  --------------  --------  -------
+0              0.07934         0         5
+0.1            0.1613          0.3478    23
+0.2            0.2515          0.2063    63
+0.3            0.3508          0.4348    69
+0.4            0.4504          0.325     80
+0.5            0.5484          0.5       66
+0.6            0.6479          0.5918    49
+0.7            0.7372          0.7273    22
+0.8            0.8292          0.6667    3
+chart Chance of a home win: calibration on the test seasons
+
+== 2.3.5
+home, draw or away                 accuracy  log loss
+---------------------------------  --------  --------
+baseline: picks home, plain rates  0.4132    1.089
+model                              0.4447    1.07
+test matches           380
+gain, points           3.158
+typical error, points  2.565
+
+== 3.1.2
+# Capstone plan
+- **Question:** Can we predict the home win before kickoff better than the baseline?
+- **Target:** home_win (1 if home goals > away goals, else 0); the model gives home / draw / away odds
+- **Metric:** accuracy and log loss
+- **Baseline to beat:** the training shares of home, draw and away; it picks home every time
+- **Split:** train up to 2014/2015, test on the seasons after it
+- **Inputs:** Elo gap, form gap, split gap, rest gap (all known before kickoff)
+- **Leakage check:** no input uses the final score
+- **Bar:** beat the baseline by two points
+- **Date:** YYYY-MM-DD
+
+== 3.1.3
+matches                 760
+home form               20
+away form               20
+home split              40
+away split              40
+matches with any blank  40
+matches dropped: 0. A blank counts as 0 points for that side.
+
+== 3.1.4
+train rows  380
+test rows   380
+coef elo_gap    0.2851
+coef form_gap   0.1006
+coef split_gap  0.04677
+coef rest_gap   0.04448
