@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Contracts for the demos of the three certification courses. They say which outputs come from a run by hand on Databricks on 31 December 2026 and which five need a local Spark to be tested again.
 - Contracts for the demos of Courses 2 to 5. Two demos of Course 4 are terminal commands and have a kind of evidence of their own.
 - `contracts/demo-evidence-v1.yaml` and `contracts/course1-demos-v1.yaml`: each demo of Course 1 is listed once with its cell or guide section, its tests and the kind of its evidence. SHACL shapes check the form; `tests/test_demo_contracts.py` checks that the evidence exists.
 - `.pmat.yaml`: `pmat comply check` skips CB-1204 (a Rust build script) and CB-1701 (`cargo deny`), because the repo has no Rust. Nothing checks the Python dependencies for security holes or licences automatically. CB-1308 stays on and asks for L3, falsification tests.

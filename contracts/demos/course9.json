@@ -1,0 +1,25 @@
+{
+  "course": 9,
+  "local_spark_run": [
+    {"lesson": "1.2.7", "cell": "notebooks/course9_data_engineer.py#1.2.7", "tests": ["tests/test_course9_demos.py::test_output_on_real_spark_is_the_committed_output", "tests/test_course9_demos.py::test_expected_output_shows_two_orders_as_three_items"], "output": "expected/course9_spark.txt#1.2.7", "note": "The two VARIANT cells run on Databricks only, by hand."},
+    {"lesson": "2.3.1", "cell": "notebooks/course9_data_engineer.py#2.3.1", "tests": ["tests/test_course9_demos.py::test_output_on_real_spark_is_the_committed_output", "tests/test_course9_demos.py::test_expected_output_carries_what_the_lessons_promise"], "output": "expected/course9_spark.txt#2.3.1"},
+    {"lesson": "2.3.3", "cell": "notebooks/course9_data_engineer.py#2.3.3", "tests": ["tests/test_course9_demos.py::test_output_on_real_spark_is_the_committed_output", "tests/test_course9_demos.py::test_expected_output_carries_what_the_lessons_promise"], "output": "expected/course9_spark.txt#2.3.3"},
+    {"lesson": "2.3.4", "cell": "notebooks/course9_data_engineer.py#2.3.4", "tests": ["tests/test_course9_demos.py::test_output_on_real_spark_is_the_committed_output", "tests/test_course9_demos.py::test_expected_output_carries_what_the_lessons_promise"], "output": "expected/course9_spark.txt#2.3.4"},
+    {"lesson": "2.3.5", "cell": "notebooks/course9_data_engineer.py#2.3.5", "tests": ["tests/test_course9_demos.py::test_output_on_real_spark_is_the_committed_output", "tests/test_course9_demos.py::test_expected_output_carries_what_the_lessons_promise", "tests/test_course9_demos.py::test_the_numbers_of_the_sales_follow_from_the_data"], "output": "expected/course9_spark.txt#2.3.5", "note": "A test recomputes the sums in DuckDB."}
+  ],
+  "hand_run": [
+    {"lesson": "1.2.2", "cell": "notebooks/course9_data_engineer.py#1.2.2", "tests": ["tests/test_course9_demos.py::test_copy_into_runs_the_same_statement_three_times"], "output": "docs/course9/RUN-ON-DATABRICKS.md#1.2.2", "ran_on": "2026-12-31"},
+    {"lesson": "1.2.5", "cell": "notebooks/course9_data_engineer.py#1.2.5", "tests": ["tests/test_course9_demos.py::test_every_lesson_has_cells_in_order_and_python_cells_parse"], "output": "docs/course9/RUN-ON-DATABRICKS.md#1.2.5", "ran_on": "2026-12-31", "note": "The tests read only the syntax and the names of these cells."},
+    {"lesson": "2.3.8", "cell": "notebooks/course9_data_engineer.py#2.3.8", "tests": ["tests/test_course9_demos.py::test_a_cell_that_must_fail_says_so"], "output": "docs/course9/RUN-ON-DATABRICKS.md#2.3.8", "ran_on": "2026-12-31"},
+    {"lesson": "3.4.4", "cell": "notebooks/course9_data_engineer.py#3.4.4", "tests": ["tests/test_course9_demos.py::test_cells_that_need_databricks_say_so_and_use_only_the_demo_schema"], "output": "docs/course9/RUN-ON-DATABRICKS.md#3.4.4", "ran_on": "2026-12-31", "note": "No test follows the page steps for the trigger."},
+    {"lesson": "3.4.5", "cell": "notebooks/course9_data_engineer.py#3.4.5", "tests": ["tests/test_course9_demos.py::test_cells_that_need_databricks_say_so_and_use_only_the_demo_schema"], "output": "docs/course9/RUN-ON-DATABRICKS.md#3.4.5", "ran_on": "2026-12-31", "note": "No test follows the page steps for the trigger."},
+    {"lesson": "4.7.2", "cell": "notebooks/course9_data_engineer.py#4.7.2", "tests": ["tests/test_course9_demos.py::test_every_grant_rule_and_mask_is_taken_back"], "output": "docs/course9/RUN-ON-DATABRICKS.md#4.7.2", "ran_on": "2026-12-31"},
+    {"lesson": "4.7.3", "cell": "notebooks/course9_data_engineer.py#4.7.3", "tests": ["tests/test_course9_demos.py::test_every_grant_rule_and_mask_is_taken_back", "tests/test_course9_demos.py::test_the_table_with_addresses_uses_example_addresses"], "output": "docs/course9/RUN-ON-DATABRICKS.md#4.7.3", "ran_on": "2026-12-31"}
+  ],
+  "page_steps": [
+    {"lesson": "3.4.1", "section": "docs/course9/RUN-ON-DATABRICKS.md#3.4.1", "tests": ["tests/test_course9_demos.py::test_every_lesson_on_the_job_page_says_what_to_hide"]},
+    {"lesson": "3.5.1", "section": "docs/course9/RUN-ON-DATABRICKS.md#3.5.1", "tests": ["tests/test_course9_demos.py::test_the_git_commands_make_a_branch_and_the_reset_removes_it"], "note": "A test runs the Git commands of the guide in a local folder; it does not open the Git dialog."},
+    {"lesson": "4.6.1", "section": "docs/course9/RUN-ON-DATABRICKS.md#4.6.1", "tests": ["tests/test_course9_demos.py::test_every_lesson_on_the_job_page_says_what_to_hide"]},
+    {"lesson": "4.6.2", "section": "docs/course9/RUN-ON-DATABRICKS.md#4.6.2", "tests": ["tests/test_course9_demos.py::test_every_lesson_on_the_job_page_says_what_to_hide"]}
+  ]
+}

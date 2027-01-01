@@ -14,7 +14,16 @@ from typing import Any
 import pytest
 
 from dbx_ds import nbcells
-from tests import test_course1, test_course2_demos, test_course3_demos, test_course4_demos, test_course5_demos
+from tests import (
+    test_course1,
+    test_course2_demos,
+    test_course3_demos,
+    test_course4_demos,
+    test_course5_demos,
+    test_course9_demos,
+    test_course10_demos,
+    test_course11_demos,
+)
 from tests.conftest import REPO
 
 DEMOS = {
@@ -23,6 +32,9 @@ DEMOS = {
     3: test_course3_demos.DEMOS,
     4: [*test_course4_demos.CELLS, *test_course4_demos.COMMANDS],
     5: test_course5_demos.DEMOS,
+    9: test_course9_demos.DEMOS,
+    10: test_course10_demos.DEMOS,
+    11: test_course11_demos.DEMOS,
 }
 KINDS = ("output_tested", "command_tested", "local_spark_run", "hand_run", "page_steps")
 CONTRACTS = REPO / "contracts"
@@ -139,6 +151,12 @@ def test_the_run_guide_has_the_same_demos(course: int) -> None:
     assert sorted(guide(course)) == sorted(DEMOS[course])
 
 
+def test_every_course_with_a_run_guide_has_a_contract() -> None:
+    guides = {path.parent.name for path in (REPO / "docs").glob("course*/RUN-ON-DATABRICKS.md")}
+    assert guides == {f"course{course}" for course in DEMOS}
+    assert {path.stem for path in (CONTRACTS / "demos").iterdir()} == guides
+
+
 @pytest.mark.parametrize("course", DEMOS)
 def test_the_contract_names_its_list_and_gives_its_counts(course: int) -> None:
     text = (CONTRACTS / f"course{course}-demos-v1.yaml").read_text()
@@ -181,6 +199,14 @@ def _planted(change: str) -> list[str]:
         kind, wrong = PLANTED[change]
         entry[kind][0].update(wrong)
     return problems(1, entry)
+
+
+def test_a_hand_run_demo_cannot_be_called_tested() -> None:
+    for course in (9, 10, 11):
+        entry = listed(course)
+        moved = [demo["lesson"] for demo in entry.pop("hand_run")]
+        entry["output_tested"] = [*entry.get("output_tested", []), *listed(course)["hand_run"]]
+        assert problems(course, entry) == [f"{lesson}: the tests do not give output_tested" for lesson in moved]
 
 
 @pytest.mark.parametrize(
