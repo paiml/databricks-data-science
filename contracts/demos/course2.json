@@ -1,0 +1,18 @@
+{
+  "course": 2,
+  "output_tested": [
+    {"lesson": "1.1.3", "cell": "notebooks/course2_statistics_from_zero.py#1.1.3", "tests": ["tests/test_course2_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course2_fixture.txt#1.1.3"},
+    {"lesson": "1.1.4", "cell": "notebooks/course2_statistics_from_zero.py#1.1.4", "tests": ["tests/test_course2_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course2_fixture.txt#1.1.4"},
+    {"lesson": "1.2.2", "cell": "notebooks/course2_statistics_from_zero.py#1.2.2", "tests": ["tests/test_course2_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course2_fixture.txt#1.2.2", "note": "The output file holds the title of the chart, not its drawing."},
+    {"lesson": "1.2.4", "cell": "notebooks/course2_statistics_from_zero.py#1.2.4", "tests": ["tests/test_course2_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course2_fixture.txt#1.2.4"},
+    {"lesson": "1.2.5", "cell": "notebooks/course2_statistics_from_zero.py#1.2.5", "tests": ["tests/test_course2_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course2_fixture.txt#1.2.5"},
+    {"lesson": "1.3.4", "cell": "notebooks/course2_statistics_from_zero.py#1.3.4", "tests": ["tests/test_course2_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course2_fixture.txt#1.3.4", "note": "The output file holds the title of the chart, not its drawing."},
+    {"lesson": "1.3.5", "cell": "notebooks/course2_statistics_from_zero.py#1.3.5", "tests": ["tests/test_course2_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course2_fixture.txt#1.3.5"},
+    {"lesson": "2.1.3", "cell": "notebooks/course2_statistics_from_zero.py#2.1.3", "tests": ["tests/test_course2_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course2_fixture.txt#2.1.3"},
+    {"lesson": "2.1.4", "cell": "notebooks/course2_statistics_from_zero.py#2.1.4", "tests": ["tests/test_course2_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course2_fixture.txt#2.1.4"},
+    {"lesson": "2.1.5", "cell": "notebooks/course2_statistics_from_zero.py#2.1.5", "tests": ["tests/test_course2_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course2_fixture.txt#2.1.5"},
+    {"lesson": "2.2.4", "cell": "notebooks/course2_statistics_from_zero.py#2.2.4", "tests": ["tests/test_course2_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course2_fixture.txt#2.2.4", "note": "The output file holds the title of the chart, not its drawing."},
+    {"lesson": "2.3.3", "cell": "notebooks/course2_statistics_from_zero.py#2.3.3", "tests": ["tests/test_course2_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course2_fixture.txt#2.3.3"},
+    {"lesson": "2.3.4", "cell": "notebooks/course2_statistics_from_zero.py#2.3.4", "tests": ["tests/test_course2_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course2_fixture.txt#2.3.4"}
+  ]
+}

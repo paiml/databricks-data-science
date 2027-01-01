@@ -1,0 +1,18 @@
+{
+  "course": 3,
+  "output_tested": [
+    {"lesson": "1.1.3", "cell": "notebooks/course3_data_science_from_zero.py#1.1.3", "tests": ["tests/test_course3_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course3_fixture.txt#1.1.3"},
+    {"lesson": "1.2.4", "cell": "notebooks/course3_data_science_from_zero.py#1.2.4", "tests": ["tests/test_course3_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course3_fixture.txt#1.2.4"},
+    {"lesson": "1.2.5", "cell": "notebooks/course3_data_science_from_zero.py#1.2.5", "tests": ["tests/test_course3_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course3_fixture.txt#1.2.5", "note": "The output file masks today's date."},
+    {"lesson": "1.3.3", "cell": "notebooks/course3_data_science_from_zero.py#1.3.3", "tests": ["tests/test_course3_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course3_fixture.txt#1.3.3"},
+    {"lesson": "2.1.4", "cell": "notebooks/course3_data_science_from_zero.py#2.1.4", "tests": ["tests/test_course3_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course3_fixture.txt#2.1.4"},
+    {"lesson": "2.1.5", "cell": "notebooks/course3_data_science_from_zero.py#2.1.5", "tests": ["tests/test_course3_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course3_fixture.txt#2.1.5"},
+    {"lesson": "2.2.3", "cell": "notebooks/course3_data_science_from_zero.py#2.2.3", "tests": ["tests/test_course3_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course3_fixture.txt#2.2.3"},
+    {"lesson": "2.2.5", "cell": "notebooks/course3_data_science_from_zero.py#2.2.5", "tests": ["tests/test_course3_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course3_fixture.txt#2.2.5"},
+    {"lesson": "2.3.2", "cell": "notebooks/course3_data_science_from_zero.py#2.3.2", "tests": ["tests/test_course3_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course3_fixture.txt#2.3.2"},
+    {"lesson": "2.3.3", "cell": "notebooks/course3_data_science_from_zero.py#2.3.3", "tests": ["tests/test_course3_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course3_fixture.txt#2.3.3"},
+    {"lesson": "2.3.5", "cell": "notebooks/course3_data_science_from_zero.py#2.3.5", "tests": ["tests/test_course3_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course3_fixture.txt#2.3.5"},
+    {"lesson": "3.1.2", "cell": "notebooks/course3_data_science_from_zero.py#3.1.2", "tests": ["tests/test_course3_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course3_fixture.txt#3.1.2", "note": "The output file masks today's date."},
+    {"lesson": "3.1.3", "cell": "notebooks/course3_data_science_from_zero.py#3.1.3", "tests": ["tests/test_course3_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course3_fixture.txt#3.1.3"}
+  ]
+}

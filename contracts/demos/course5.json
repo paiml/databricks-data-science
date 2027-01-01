@@ -1,0 +1,18 @@
+{
+  "course": 5,
+  "output_tested": [
+    {"lesson": "1.1.5", "cell": "notebooks/course5_sports_analytics_sql.sql#1.1.5", "tests": ["tests/test_course5_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course5_fixture.txt#1.1.5"},
+    {"lesson": "1.2.4", "cell": "notebooks/course5_sports_analytics_sql.sql#1.2.4", "tests": ["tests/test_course5_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course5_fixture.txt#1.2.4"},
+    {"lesson": "1.3.2", "cell": "notebooks/course5_sports_analytics_sql.sql#1.3.2", "tests": ["tests/test_course5_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course5_fixture.txt#1.3.2"},
+    {"lesson": "1.3.3", "cell": "notebooks/course5_sports_analytics_sql.sql#1.3.3", "tests": ["tests/test_course5_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course5_fixture.txt#1.3.3"},
+    {"lesson": "1.3.5", "cell": "notebooks/course5_sports_analytics_sql.sql#1.3.5", "tests": ["tests/test_course5_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course5_fixture.txt#1.3.5"},
+    {"lesson": "2.1.3", "cell": "notebooks/course5_sports_analytics_sql.sql#2.1.3", "tests": ["tests/test_course5_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course5_fixture.txt#2.1.3"},
+    {"lesson": "2.1.5", "cell": "notebooks/course5_sports_analytics_sql.sql#2.1.5", "tests": ["tests/test_course5_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course5_fixture.txt#2.1.5"},
+    {"lesson": "2.2.2", "cell": "notebooks/course5_sports_analytics_sql.sql#2.2.2", "tests": ["tests/test_course5_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course5_fixture.txt#2.2.2"},
+    {"lesson": "2.2.4", "cell": "notebooks/course5_sports_analytics_sql.sql#2.2.4", "tests": ["tests/test_course5_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course5_fixture.txt#2.2.4"},
+    {"lesson": "2.3.3", "cell": "notebooks/course5_sports_analytics_sql.sql#2.3.3", "tests": ["tests/test_course5_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course5_fixture.txt#2.3.3"},
+    {"lesson": "2.3.4", "cell": "notebooks/course5_sports_analytics_sql.sql#2.3.4", "tests": ["tests/test_course5_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course5_fixture.txt#2.3.4"},
+    {"lesson": "3.1.3", "cell": "notebooks/course5_sports_analytics_sql.sql#3.1.3", "tests": ["tests/test_course5_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course5_fixture.txt#3.1.3"},
+    {"lesson": "3.1.4", "cell": "notebooks/course5_sports_analytics_sql.sql#3.1.4", "tests": ["tests/test_course5_demos.py::test_output_on_the_fixture_is_the_committed_output"], "output": "expected/course5_fixture.txt#3.1.4"}
+  ]
+}

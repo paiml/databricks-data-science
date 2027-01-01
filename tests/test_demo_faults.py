@@ -53,6 +53,7 @@ ENTRIES: list[tuple[int, str, dict[str, Any], str]] = [  # course, lesson, the c
         {"tests": [f"{COURSE_1}::test_python_answers_equal_the_sql_answers"]},
         "does not notice when the demo",
     ),
+    (4, "1.2.5", {"output": "expected/course4_3.1.3.txt"}, "its output is"),
 ]
 
 
@@ -241,6 +242,51 @@ def test_a_weak_course_test_is_refused(copy: observe.Copy, lesson: str, change: 
     assert ("does not pass" in said or "skip" in said) == any("does not pass" in problem for problem in found)
 
 
+FILE = '(REPO / "expected" / f"course4_{lesson}.txt").read_text()'
+NAMES = f"assert names == {FILE}"
+LISTED = (REPO / "expected" / "course4_1.2.5.txt").read_text()
+
+
+def lines_only(line: str) -> str:
+    """Compare the number of lines and nothing else."""
+    return line.replace(" == ", '.count("\\n") == ') + '.count("\\n")'
+
+
+def some_names(lines: str) -> str:
+    """Compare the number of lines and these lines."""
+    return f"{lines_only(NAMES)} and names.splitlines()[{lines}] == {FILE}.splitlines()[{lines}]"
+
+
+@pytest.mark.parametrize(
+    ("number", "lesson", "old", "new", "said"),
+    [
+        (4, "1.2.5", "assert names == ", 'assert "added" not in ', "seen to give command_tested"),
+        (4, "1.2.5", "assert names == ", "assert len(names) > 1 or names == ", "seen to give command_tested"),
+        (4, "1.2.5", NAMES, NAMES.replace("==", "in"), "seen to give command_tested"),
+        (4, "1.2.5", NAMES, lines_only(NAMES), "seen to give command_tested"),
+        (4, "1.2.5", NAMES, f"{lines_only(NAMES)} and names == {LISTED!r}", "seen to give command_tested"),
+        (4, "1.2.5", NAMES, f"{lines_only(NAMES)} and {FILE} == {LISTED!r}", "seen to give command_tested"),
+        (4, "1.2.5", NAMES, f"if names.strip():\n        {NAMES}", "seen to give command_tested"),
+        (4, "1.2.5", NAMES, f"assert {FILE} in names", "seen to give command_tested"),
+        (4, "1.2.5", NAMES, some_names("-1:"), "seen to give command_tested"),
+        (4, "1.2.5", NAMES, f"{some_names('-1:')} and {FILE} == {LISTED!r}", "seen to give command_tested"),
+        (4, "1.2.5", NAMES, f"{some_names(':-1')} and {FILE} == {LISTED!r}", "seen to give command_tested"),
+        (4, "1.2.5", NAMES, f"{some_names(':1')} and names == {LISTED!r}", "seen to give command_tested"),
+        (4, "1.2.5", NAMES, f"{some_names('1:')} and names == {LISTED!r}", "seen to give command_tested"),
+    ],
+)
+def test_a_weak_command_or_spark_test_is_refused(
+    copy: observe.Copy, number: int, lesson: str, old: str, new: str, said: str
+) -> None:
+    course = rules.Course(copy, number)
+    text = course.text(course.tests)
+    assert text.count(old) == 1
+    with copy.planted((course.tests, text.replace(old, new))):
+        found = rules.demo_problems(course, *demos(number)[lesson])
+    assert any(said in problem for problem in found) if said else found == []
+    assert not any("does not pass" in problem for problem in found)
+
+
 # A demo that the contract does not know
 
 
@@ -259,9 +305,27 @@ def test_a_new_cell_or_output_needs_an_entry(copy: observe.Copy, monkeypatch: py
 
 
 @pytest.mark.parametrize(
+    ("new", "said"),
+    [
+        (
+            "python -m pytest tests/test_mvp.py -v",
+            ["1.2.5: no cited test starts `python -m pytest tests/test_mvp.py -v`"],
+        ),
+        ("make test", ["1.2.5: the guide shows no command"]),
+    ],
+)
+def test_a_guide_with_another_command_is_refused(copy: observe.Copy, new: str, said: list[str]) -> None:
+    course = rules.Course(copy, 4)
+    text = course.text(course.guide)
+    with copy.planted((course.guide, text.replace("python -m pytest tests/test_elo.py -v", new))):
+        assert rules.demo_problems(course, *demos(4)["1.2.5"]) == said
+
+
+@pytest.mark.parametrize(
     ("number", "lesson", "what"),
     [
         (1, "2.1.3", "fixture"),
+        (4, "1.2.5", "1.2.5"),
     ],
 )
 def test_an_output_that_is_gone_is_refused(copy: observe.Copy, number: int, lesson: str, what: str) -> None:

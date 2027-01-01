@@ -19,13 +19,25 @@ import pytest
 from tests import (
     observe,
     test_course1,
+    test_course2_demos,
+    test_course3_demos,
+    test_course4_demos,
+    test_course5_demos,
 )
 from tests.conftest import REPO
 
 DEMOS = {
     1: test_course1.DEMOS,
+    2: test_course2_demos.DEMOS,
+    3: test_course3_demos.DEMOS,
+    4: [*test_course4_demos.CELLS, *test_course4_demos.COMMANDS],
+    5: test_course5_demos.DEMOS,
 }
-NO_DEMO: dict[int, list[str]] = {}  # lessons with a cell that are not filmed; a new cell is a demo or goes here
+NO_DEMO = {  # lessons with a cell that are not filmed; a new cell is a demo or goes here
+    2: "1.1.5 1.2.3 1.3.2 1.3.3 2.1.2 2.2.3 2.2.5 2.3.2 2.3.5 3.1.4".split(),
+    3: "1.2.3 1.3.2 1.3.4 1.3.5 2.1.3 2.2.2 2.2.4 2.3.4 3.1.4".split(),
+    4: "1.3.4 1.3.5 2.2.4".split(),
+}
 KINDS = {  # kind: its class in the ontology, and the fields of an entry beside `lesson`, `tests` and a `note`
     "output_tested": ("OutputTestedDemo", {"cell", "output"}),
     "command_tested": ("CommandTestedDemo", {"section", "output"}),
