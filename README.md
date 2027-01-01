@@ -102,11 +102,11 @@ score = 0.7 * rating + 0.3 * win_share
 the Python output (ratings to 1e-9, ranks and flags exactly); `tests/test_c5_sql.py` and `tests/test_same_day.py` do the
 same for `sql/elo_dbx.sql` and the Course 5 views, including a team playing twice on one date.
 
-**Not yet run on Databricks SQL itself.** The SQL is verified on DuckDB only. A
-SQLite parity run is not possible: SQLite refuses window functions in the recursive step that `sql/elo_dbx.sql` and the
-`elo_state` view need, and has no MAP for `sql/elo.sql`. Before the first Databricks run, raise its recursion-depth limit
-to cover the number of replay steps (`max(day)` of `elo_sides`), then run `sql/demo_parity.sql` against Python tables written to the
-warehouse. See `CHANGELOG.md`.
+**Not yet run on Databricks SQL itself.** The SQL is checked on DuckDB. The recursive Elo (`sql/elo_dbx.sql`) was also run by
+hand on Apache Spark 4.2.1 with the fixture, with the same ratings. Spark refuses window functions and aggregates over a recursive
+table and stops a recursion at 100 steps; the query avoids the first and raises the second with `MAX RECURSION LEVEL 2000`
+(the full database needs 1,694 steps: `SELECT max(day) FROM elo_sides`). DuckDB has no such clause, so local runs drop it
+(`sqldemo.for_duckdb`). A SQLite parity run is not possible: `sql/elo.sql` needs a MAP. See `CHANGELOG.md`.
 
 ## Databricks Free Edition: upload path
 
@@ -114,7 +114,9 @@ warehouse. See `CHANGELOG.md`.
 2. In Databricks: Catalog, your schema, Create, Volume (for example `main.default.soccer`).
 3. Upload `data/parquet/*.parquet` (or `data/fixture/*.parquet` **and `data/fixture/NOTICE.txt`**: the ODbL notice travels with every copy) to the Volume.
 4. Add this repo as a Git folder, open a notebook from `notebooks/`, set `DBX_DS_DATA=/Volumes/main/default/soccer`.
-5. For Course 5, run the first cell, which makes temp views over the Volume files; the Elo and MVP SQL then run as is.
+5. For Course 5, run the first cell, which makes temp views over the Volume files; save the Elo and MVP views as tables with new names before you query
+   them, because each query on a plain view replays every match. The tuning cells (1.3.4) need the plain views: a saved table does not
+   follow new parameter pairs. Saved that way, the MVP SQL ran on Apache Spark 4.2.1 with the small sample; not yet on Databricks.
 
 ## Project structure
 
@@ -138,7 +140,7 @@ Code: Apache-2.0 (see [LICENSE](LICENSE)). Data: ODbL 1.0, contents (c) original
 
 ## Demo code for courses 1 to 5
 
-Run guides: `docs/course1/`, `docs/course2/` and `docs/course3/`. Expected output of each lesson: `expected/`. Course 1 is a native notebook.
+Run guides: `docs/course1/` to `docs/course4/`. Expected output of each lesson: `expected/`. Course 1 is a native notebook.
 For courses 2 to 5 each lesson demo lives in the package; the notebooks only call it.
 
 | Course | Notebook | Code | SQL twin (course 5) |
@@ -146,7 +148,7 @@ For courses 2 to 5 each lesson demo lives in the package; the notebooks only cal
 | 1 Databricks from zero | `notebooks/course1_databricks_from_zero.py` | the notebook itself, run locally by `nbcells` | `sql/demo_course1.sql` |
 | 2 Statistics from zero | `notebooks/course2_statistics_from_zero.py` | `course2`, `stats`, `load`, `changelog` | `sql/demo_stats.sql` |
 | 3 Data science from zero | `notebooks/course3_data_science_from_zero.py` | `course3`, `features`, `models` | `sql/demo_features.sql` |
-| 4 Sports analytics (Python) | `notebooks/course4_sports_analytics_python.py` | `course4`, `eloplus`, `mvpplus` | `sql/demo_elo.sql`, `sql/demo_mvp.sql` |
+| 4 Sports analytics (Python) | `notebooks/course4_sports_analytics_python.py` | `course4`, `allleague`, `eloplus`, `mvp`, `queries` | `sql/elo_dbx.sql`, `sql/mvp.sql` |
 | 5 Sports analytics (SQL) | `notebooks/course5_sports_analytics_sql.sql` | `sql/elo_dbx.sql`, `sql/c5_views.sql` | the views plus the two demo files, `sql/demo_parity.sql` |
 
 Seeds are fixed (`course2.SIMULATION_SEED`, `course2.RESAMPLE_SEED`). Tests check Python against SQL on a seeded
@@ -168,7 +170,7 @@ synthetic database (`tests/synth.py`). Numbers from the full database are in `te
 - **Standings check** orders by points, goal difference, goals for, team id; Spearman is `1 - 6 sum(d^2) / (n (n^2 - 1))` on those ranks.
 - **Python against SQL.** `src/dbx_ds/course4.py` writes `py_elo` and `py_mvp`; `sql/demo_parity.sql` counts differing rows (0).
   The views are plain `TEMP VIEW`s: on the full database make them tables first, as each query re-runs the recursion.
-- **Not run on Databricks.** Everything is verified on DuckDB only (fixture, a seeded multi-league database, and the full database
-  on `intel`). The recursion-depth limit of Databricks SQL must cover the number of replay steps (`max(day)` of `elo_sides`) before the Elo is run on the full data.
+- **Not run on Databricks.** The SQL is verified on DuckDB (fixture, a seeded multi-league database, and the full database
+  on `intel`). `MAX RECURSION LEVEL` in the Elo query must cover the number of replay steps (`max(day)` of `elo_sides`).
 - Full-database numbers: `tests/test_full_data_c45.py`. The c3 baseline log loss check is `course3.baseline_log_losses`.
 

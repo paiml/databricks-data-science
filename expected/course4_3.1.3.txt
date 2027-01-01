@@ -1,0 +1,8 @@
+tests/test_parity.py::test_fixture_is_two_premier_league_seasons PASSED
+tests/test_parity.py::test_elo_sql_equals_python PASSED
+tests/test_parity.py::test_mvp_sql_equals_python PASSED
+tests/test_parity.py::test_one_mvp_per_season_and_adjacent_exist PASSED
+tests/test_parity.py::test_constant_match_rejects_a_longer_number[120.0] PASSED
+tests/test_parity.py::test_constant_match_rejects_a_longer_number[0.20.0] PASSED
+tests/test_parity.py::test_constant_match_rejects_a_longer_number[20.05] PASSED
+tests/test_parity.py::test_sql_constants_equal_python_constants PASSED

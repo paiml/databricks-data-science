@@ -1,0 +1,11 @@
+tests/test_elo.py::test_expected_home_equal_teams_favours_home PASSED
+tests/test_elo.py::test_expected_home_even_when_away_is_home_advantage_better PASSED
+tests/test_elo.py::test_actual_home_win_draw_loss PASSED
+tests/test_elo.py::test_single_home_win_by_hand PASSED
+tests/test_elo.py::test_draw_moves_rating_towards_the_away_side PASSED
+tests/test_elo.py::test_rating_points_are_conserved PASSED
+tests/test_elo.py::test_input_order_never_matters PASSED
+tests/test_elo.py::test_same_day_matches_break_ties_on_match_api_id PASSED
+tests/test_elo.py::test_ratings_carry_across_seasons PASSED
+tests/test_elo.py::test_current_table_uses_latest_season_and_breaks_ties_on_id PASSED
+tests/test_elo.py::test_current_table_ignores_an_older_season_seen_later PASSED

@@ -128,7 +128,6 @@ Games = Sequence[eloplus.Game]
 Floats = Sequence[float]
 Ints = Sequence[int]
 Scores = Sequence[PlusScore]
-TopRow = tuple[PlusScore, float, int]
 
 
 @dataclass
@@ -242,12 +241,6 @@ def score_leagues(games: Sequence[eloplus.Game], ratings: Ratings, names: Names)
     return out
 
 
-def qualified_counts(scores: Sequence[PlusScore]) -> list[tuple[str, int]]:
-    """Qualified players per season (all leagues together)."""
-    counts = Counter(s.season for s in scores)
-    return sorted(counts.items())
-
-
 def mvp_per_season(scores: Sequence[PlusScore], league_id: int | None = None) -> list[PlusScore]:
     """The rank-1 player of every season (of every league, or of one league)."""
     return [s for s in scores if s.is_mvp and (league_id is None or s.league_id == league_id)]
@@ -262,18 +255,6 @@ def shortlist(scores: Sequence[PlusScore], league_id: int, season: str) -> list[
 def shortlist_by_gap(scores: Sequence[PlusScore], league_id: int, season: str, n: int = 5) -> list[PlusScore]:
     """Capstone alternative: the n adjacent players with the biggest gap (ties: better score rank)."""
     return sorted(shortlist(scores, league_id, season), key=lambda s: (-s.gap, s.score_rank))[:n]
-
-
-def top_with_team_elo(scores: Scores, ratings: Ratings, league_id: int, season: str, n: int = 6) -> list[TopRow]:
-    """Top n by score with their team's season-end Elo and that Elo's rank inside the league-season."""
-    in_league = {s.team_api_id for s in scores if s.league_id == league_id and s.season == season}
-    table = sorted(
-        ((team, ratings[(season, team)]) for team in in_league if (season, team) in ratings),
-        key=lambda x: (-x[1], x[0]),
-    )
-    rank = {team: i for i, (team, _) in enumerate(table, start=1)}
-    top = [s for s in scores if s.league_id == league_id and s.season == season and s.score_rank <= n]
-    return [(s, ratings[(season, s.team_api_id)], rank[s.team_api_id]) for s in sorted(top, key=lambda s: s.score_rank)]
 
 
 def _score_at(t: _Tally, quality: float, rating: float) -> float:

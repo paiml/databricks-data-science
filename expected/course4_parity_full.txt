@@ -1,0 +1,4 @@
+table             Python rows  SQL rows  different
+----------------  -----------  --------  ---------
+Elo team-seasons  1481         1481      0
+player-seasons    22248        22248     0

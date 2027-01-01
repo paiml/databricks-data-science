@@ -96,8 +96,8 @@ home_goals, away_goals = course2.mean_goals(matches)
 report.pairs([("goals per match at home", home_goals), ("goals per match away", away_goals)])
 venue = features.venue_goals(matches)
 print("\n".join(report.table_lines(["match", "home side scores at home", "away side concedes away"], venue[-8:])))
-print("averages of up to five earlier matches there")
-print("matches with no history at the venue:", features.no_venue_history(venue))
+print("averages of up to five earlier matches there this season")
+print("matches where a side is new to the venue this season:", features.no_venue_history(venue))
 
 # COMMAND ----------
 

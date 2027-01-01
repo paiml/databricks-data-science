@@ -1,4 +1,4 @@
-"""Command line: dbx-ds data | fixture | elo | mvp."""
+"""Command line: dbx-ds data | fixture | elo | mvp | parity | notebook."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from dbx_ds import data, dbxapi, elo, nbcells, queries
+from dbx_ds import data, dbxapi, elo, nbcells, queries, report
 
 DEFAULT_RAW = Path("data/raw/database.sqlite")
 DEFAULT_PARQUET = Path("data/parquet")
@@ -23,6 +23,8 @@ def build_parser() -> argparse.ArgumentParser:
         cmd = sub.add_parser(name, help=f"print the {name} table")
         cmd.add_argument("--data-dir", type=Path, default=DEFAULT_FIXTURE)
         cmd.add_argument("--top", type=int, default=10)
+    parity = sub.add_parser("parity", help="compare the Python and SQL results row by row")
+    parity.add_argument("--data-dir", type=Path, default=DEFAULT_FIXTURE)
     notebook = sub.add_parser("notebook", help="run a notebook file on local data and print each lesson's output")
     notebook.add_argument("path", type=Path)
     notebook.add_argument("--data-dir", type=Path, default=DEFAULT_FIXTURE)
@@ -103,6 +105,15 @@ def _cmd_mvp(args: argparse.Namespace) -> None:
         print(f"{row.season}  {label}  {row.player_name}  score {row.score:.2f}")
 
 
+def _cmd_parity(args: argparse.Namespace) -> None:
+    con = data.connect(args.data_dir)
+    con.execute("SET enable_progress_bar = false")  # it would print into the table
+    rows = queries.parity(con)
+    print("\n".join(report.table_lines(["table", "Python rows", "SQL rows", "different"], rows)))
+    if any(different for *_, different in rows):
+        raise SystemExit(1)
+
+
 def _cmd_notebook(args: argparse.Namespace) -> None:
     print(nbcells.run(nbcells.parse(args.path.read_text()), args.data_dir).text(), end="")
 
@@ -112,6 +123,7 @@ COMMANDS = {
     "fixture": _cmd_fixture,
     "elo": _cmd_elo,
     "mvp": _cmd_mvp,
+    "parity": _cmd_parity,
     "notebook": _cmd_notebook,
     "dbx": _cmd_dbx,
 }

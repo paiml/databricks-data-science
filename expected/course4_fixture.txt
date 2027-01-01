@@ -1,0 +1,194 @@
+== 1.1.5
+result     home forecast  home change  home rating  away rating
+---------  -------------  -----------  -----------  -----------
+home win   0.64           7.2          1507.2       1492.8
+draw       0.64           -2.8         1497.2       1502.8
+home loss  0.64           -12.8        1487.2       1512.8
+
+== 1.2.2
+760 finished matches. The first:
+2014-08-16 Arsenal 2-1 Crystal Palace
+shuffled, the first is:
+2014-12-20 Hull City 0-1 Swansea City
+same ratings after the shuffle: True
+
+== 1.3.2
+40 team-season ratings for 23 teams
+1. Leicester City  1626.8
+2. Arsenal  1623.7
+3. Tottenham Hotspur  1602.7
+4. Manchester City  1597.0
+5. Manchester United  1592.0
+
+== 1.3.3
+result    matches  percent
+--------  -------  -------
+home win  329      43.3
+draw      200      26.3
+away win  231      30.4
+goals per match: home 1.483, away 1.150
+home bonus  squared error
+----------  -------------
+0           0.169
+50          0.1648
+100         0.1701
+150         0.1831
+
+== 1.3.4
+K   bonus  mse
+--  -----  ------
+5   0      0.1761
+5   50     0.172
+5   100    0.178
+5   150    0.192
+10  0      0.1721
+10  50     0.168
+10  100    0.1738
+10  150    0.1877
+20  0      0.169
+20  50     0.1648
+20  100    0.1701
+20  150    0.1831
+30  0      0.1684
+30  50     0.1641
+30  100    0.1689
+30  150    0.1812
+40  0      0.1689
+40  50     0.1644
+40  100    0.1688
+40  150    0.1805
+60  0      0.1714
+60  50     0.1665
+60  100    0.1702
+60  150    0.1808
+best: 30.0 50.0 0.16408
+
+== 1.3.5
+England Premier League 2015/2016
+team               points  elo     points rank  elo rank
+-----------------  ------  ------  -----------  --------
+Leicester City     81      1626.8  1            1
+Arsenal            71      1623.7  2            2
+Tottenham Hotspur  70      1602.7  3            3
+Manchester City    66      1597.0  4            4
+Manchester United  66      1592.0  5            5
+Southampton        63      1573.6  6            6
+Spearman rho: 0.97
+
+== 2.1.3
+input               lowest  highest
+------------------  ------  -------
+Rating              50      90
+Win share, percent  7.1     73.8
+player          rating  win share
+--------------  ------  ---------
+Danny Simpson   88      73.3
+Shinji Okazaki  87      70.2
+Riyad Mahrez    85      71.3
+Danny Rose      86      66.7
+Fraser Forster  83      72.2
+
+== 2.1.5
+322 players qualify in 2015/2016
+player          score  score rank  rating rank
+--------------  -----  ----------  -----------
+Danny Simpson   83.6   1           11
+Shinji Okazaki  81.97  2           18
+Riyad Mahrez    80.89  3           37
+Danny Rose      80.2   4           25
+Fraser Forster  79.77  5           49
+
+== 2.2.2
+2015-09-21 is in season 2015/2016
+2016-05-25 is in season 2015/2016
+matches from 2014-08-16 to 2016-05-17
+season     qualified players
+---------  -----------------
+2014/2015  327
+2015/2016  322
+
+== 2.2.3
+20 teams in 2015/2016
+player          club               club Elo  club place
+--------------  -----------------  --------  ----------
+Danny Simpson   Leicester City     1626.8    1
+Shinji Okazaki  Leicester City     1626.8    1
+Riyad Mahrez    Leicester City     1626.8    1
+Danny Rose      Tottenham Hotspur  1602.7    3
+Fraser Forster  Southampton        1573.6    6
+
+== 2.2.4
+season     MVP            score
+---------  -------------  -----
+2014/2015  David Ospina   86.33
+2015/2016  Danny Simpson  83.6
+player          score  score rank  rating rank
+--------------  -----  ----------  -----------
+Danny Simpson   83.6   1           11
+Shinji Okazaki  81.97  2           18
+Riyad Mahrez    80.89  3           37
+Danny Rose      80.2   4           25
+Fraser Forster  79.77  5           49
+Moussa Dembele  78.84  6           49
+Nacho Monreal   78.81  7           25
+N'Golo Kante    78.61  8           58
+Aaron Ramsey    78.48  9           25
+Dusan Tadic     78.31  10          18
+
+== 2.3.3
+player             score rank  rating rank  gap  starts
+-----------------  ----------  -----------  ---  ------
+Shinji Okazaki     2           18           16   28
+Riyad Mahrez       3           37           34   36
+Danny Rose         4           25           21   24
+Fraser Forster     5           49           44   18
+Moussa Dembele     6           49           43   27
+Nacho Monreal      7           25           18   36
+N'Golo Kante       8           58           50   33
+Aaron Ramsey       9           25           16   29
+Christian Eriksen  12          25           13   33
+Shane Long         13          25           12   23
+Michael Carrick    15          37           22   22
+David Silva        16          49           33   22
+Fernandinho        17          37           20   31
+Wayne Rooney       18          37           19   27
+Francis Coquelin   20          49           29   21
+
+== 2.3.5
+player             rating  starts  win share  club               club place
+-----------------  ------  ------  ---------  -----------------  ----------
+Shinji Okazaki     87      28      70.2       Leicester City     1
+Riyad Mahrez       85      36      71.3       Leicester City     1
+Danny Rose         86      24      66.7       Tottenham Hotspur  3
+Fraser Forster     83      18      72.2       Southampton        6
+Moussa Dembele     83      27      69.1       Tottenham Hotspur  3
+Nacho Monreal      86      36      62         Arsenal            2
+N'Golo Kante       82      33      70.7       Leicester City     1
+Aaron Ramsey       86      29      60.9       Arsenal            2
+Christian Eriksen  86      33      59.6       Tottenham Hotspur  3
+Shane Long         86      23      59.4       Southampton        6
+Michael Carrick    85      22      59.1       Manchester United  5
+David Silva        83      22      63.6       Manchester City    4
+Fernandinho        85      31      58.1       Manchester City    4
+Wayne Rooney       85      27      58         Manchester United  5
+Francis Coquelin   83      21      60.3       Arsenal            2
+
+== 3.1.4
+Elo table, England Premier League, 2015/2016
+1. Leicester City  1626.8
+2. Arsenal  1623.7
+3. Tottenham Hotspur  1602.7
+4. Manchester City  1597.0
+5. Manchester United  1592.0
+
+MVP: Danny Simpson, 2015/2016, score 83.60
+rating 88, 30 starts, win share 73.33
+
+MVP-adjacent, biggest gap first
+N'Golo Kante: score 78.61, rating 82, gap 50
+Fraser Forster: score 79.77, rating 83, gap 44
+Moussa Dembele: score 78.84, rating 83, gap 43
+Riyad Mahrez: score 80.89, rating 85, gap 34
+David Silva: score 77.19, rating 83, gap 33
+
+Limits: no position adjustment; win share favours strong teams; ratings compare inside a league.

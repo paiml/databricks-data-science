@@ -27,7 +27,7 @@ def test_python_notebook_runs(path: Path, monkeypatch: pytest.MonkeyPatch, capsy
     assert capsys.readouterr().out.strip()
 
 
-@pytest.mark.parametrize("name", ["course2_statistics_from_zero", "course3_data_science_from_zero"])
+@pytest.mark.parametrize("name", [p.stem for p in NOTEBOOKS])
 def test_the_notebook_says_first_whether_the_ratings_are_made_up(
     name: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -46,11 +46,11 @@ def test_sql_notebook_cells_run() -> None:
     for cell in cells:
         if cell.startswith("-- databricks-only") or cell.startswith("-- MAGIC"):
             continue
-        rows = con.execute(cell).fetchall()
+        rows = con.execute(sqldemo.for_duckdb(cell)).fetchall()
         if re.match(r"(--[^\n]*\n)*\s*(SELECT|WITH)\b(?!.*CREATE)", cell) and "CREATE OR REPLACE TEMP VIEW" not in cell:
             assert rows, cell[:80]
         ran += 1
-    assert ran == 37
+    assert ran == 38
     assert con.execute("SELECT count(*) FROM mvp_scores").fetchone() == (649,)
 
 
