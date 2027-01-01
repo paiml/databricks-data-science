@@ -142,7 +142,8 @@ class Course:
             (re.escape(line), observe.another_value(line))
             for line in {*lines[-1:], *lines[(len(lines) - 1) // 2 :][:1]}
         ]
-        heard = "command" in seen.ran and all(fails(told=new) for new in [("(?s).+", ""), *told])
+        told += [("(?s).+", ""), *((re.escape(line), f"{line}\n{observe.another_value(line)}") for line in lines[-1:])]
+        heard = "command" in seen.ran and all(fails(told=new) for new in told)
         changed = (f"{text}added\n", observe.another_value(text), observe.another_value(text, middle=True))
         return "command_tested" if text and heard and all(fails((output, new)) for new in changed) else ""
 
@@ -183,12 +184,9 @@ class Course:
 SKIPS = {"skip", "skipif", "xfail", "importorskip"}
 
 
-def names_a_skip(node: ast.stmt) -> bool:
-    """The code names one of SKIPS; a text that holds the word does not count."""
-    return any(
-        SKIPS & {getattr(part, "attr", ""), getattr(part, "id", ""), getattr(part, "name", "")}
-        for part in ast.walk(node)
-    )
+def names_a_skip(node: ast.AST) -> bool:
+    """The code uses or imports one of SKIPS; a text that holds the word does not count."""
+    return any(SKIPS & {getattr(part, "attr", ""), getattr(part, "name", "")} for part in ast.walk(node))
 
 
 @cache
@@ -370,7 +368,7 @@ def solid(test: str) -> bool:
     text = reach((REPO / name).read_text(), function) if (REPO / name).is_file() else ""
     return (
         bool(text)
-        and not re.search(r"(mark|pytest)\.(skip|xfail)|importorskip|from pytest import .*(skip|xfail)", text)
+        and not names_a_skip(ast.parse(text))
         and (not case or (case.removesuffix("]") in map(str, DEMOS) and "parametrize('course', DEMOS)" in text))
     )
 
