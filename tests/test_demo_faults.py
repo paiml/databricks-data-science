@@ -2,6 +2,7 @@
 
 import json
 import re
+import sys
 import time
 import zlib
 from functools import partial
@@ -266,6 +267,7 @@ def some_names(lines: str) -> str:
         (4, "1.2.5", NAMES, f"{lines_only(NAMES)} and names == {LISTED!r}", "seen to give command_tested"),
         (4, "1.2.5", NAMES, f"{lines_only(NAMES)} and {FILE} == {LISTED!r}", "seen to give command_tested"),
         (4, "1.2.5", NAMES, f"if names.strip():\n        {NAMES}", "seen to give command_tested"),
+        (4, "1.2.5", NAMES, f"assert {FILE} in names", "seen to give command_tested"),
         (4, "1.2.5", NAMES, some_names("-1:"), "seen to give command_tested"),
         (4, "1.2.5", NAMES, f"{some_names('-1:')} and {FILE} == {LISTED!r}", "seen to give command_tested"),
         (4, "1.2.5", NAMES, f"{some_names(':-1')} and {FILE} == {LISTED!r}", "seen to give command_tested"),
@@ -397,6 +399,7 @@ def test_a_falsification_test_that_is_not_there_is_refused(line: str, said: str)
         ('spark = pytest.importorskip("not_there")', "assert True"),
         ('if not shutil.which("java"):\n    pytest.skip("no java", allow_module_level=True)', "assert True"),
         ("from pytest import skip", 'skip("later")'),
+        ("", 'from pytest import skip as later\n    later("x")'),
         ('from pytest import importorskip\n\nimportorskip("not_there")', "assert True"),
         ("", 'pytest.xfail("later")'),
     ],
@@ -405,7 +408,8 @@ def test_a_falsification_test_that_never_runs_is_refused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, top: str, line: str
 ) -> None:
     (tmp_path / "test_x.py").write_text(f"import pytest\n\n{top}\n\n\ndef test_x() -> None:\n    {line}\n")
-    (tmp_path / "test_y.py").write_text('TEXT = "pytest.skip()"\n\n\ndef test_x() -> None:\n    assert TEXT\n')
+    words = '"""Do not write pytest.skip, or: from pytest import skip."""'
+    (tmp_path / "test_y.py").write_text(f"TEXT = {words}\n\n\ndef test_x() -> None:\n    {words}\n    assert TEXT\n")
     monkeypatch.setattr(rules, "REPO", tmp_path)
     assert rules.solid("test_y.py::test_x") and not rules.solid("test_x.py::test_x")
 
@@ -453,6 +457,33 @@ def test_code_that_runs_in_the_names_of_the_test_is_seen(copy: observe.Copy) -> 
     with copy.planted((COURSE_1, body(text, FIXTURE_TEST, '    exec("assert FIXTURE")'))):
         seen = copy.look((f"{COURSE_1}::{FIXTURE_TEST}",))
     assert seen.outcomes[FIXTURE_TEST] == "passed" and "assert FIXTURE" in seen.cells
+
+
+@pytest.mark.parametrize("text", ["", "\n", "---\n", "a_b\n---\n", "1\n2\n3\n", "x\n"])
+def test_another_value_has_the_same_number_of_lines(text: str) -> None:
+    for middle in (False, True):
+        new = observe.another_value(text, middle)
+        assert (
+            new != text
+            and new.count("\n") == text.count("\n")
+            and len(new.splitlines()) == len(text.splitlines() or [1])
+        )
+
+
+def test_another_value_is_shown_as_it_is_in_a_command_and_only_when_a_cell_ends_with_the_line(
+    copy: observe.Copy,
+) -> None:
+    line = r"C:\temp\1"
+    told = (re.escape(line), observe.another_value(line))
+    command = copy._in_terminal(observe.Seen(), told)
+    assert command([sys.executable, "-c", f"print({line!r})"], capture_output=True, text=True).stdout == "C:\\temp\\2\n"
+    for source, shown in {
+        "# 1.1.1 a\n# another value\nprint(1)": "1\n",
+        "# 1.1.1 a\n# the middle value\nprint(1)": "1\n",
+        "# 1.1.1 a\nprint(1)\n# another value": "2\n",
+        "# 1.1.1 a\nprint(1)\n# another value\n# 1.1.1 b\nprint()": "2\n",  # a test can join the cells of a lesson
+    }.items():
+        assert observe._changed("1\n", source, "python") == shown
 
 
 def test_a_change_of_the_same_length_is_seen(copy: observe.Copy) -> None:
