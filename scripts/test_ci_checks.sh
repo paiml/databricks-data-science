@@ -19,9 +19,6 @@ git clone -q . "$tree" && git ls-files -z | tar --null -T - -cf - | tar -xf - -C
 start=$(git -C "$tree" write-tree)
 # No sign-in to GitHub here, so the name of the required check is given. The real comply step reads it from GitHub.
 run() { (cd "$tree" && PMAT_REQUIRED_STATUS_CHECKS=gate make "$1") > "$tmp/out" 2>&1; }
-# The two Rust commands that a person could take out without another check noticing.
-deny="cargo deny --manifest-path crates/valencia-big-o/Cargo.toml check"
-lines="cargo llvm-cov --locked --fail-under-lines 100 --ignore-filename-regex '(src/bin/capture|src/browser|build)\.rs$'"
 # workflow DIR: one line per way in which a new check could be missing, skipped or ignored.
 workflow() {
   w=$1/.github/workflows/ci.yml
@@ -29,11 +26,15 @@ workflow() {
     [ "$(job contracts "$w" | grep -cxF "        run: make $t")" -eq 1 ] || echo "the job contracts has no step that runs make $t"
   done
   job contracts "$w" | grep -qxF "        run: sh scripts/test_ci_checks.sh" || echo "the job contracts does not run this test"
-  for c in "$deny" "$lines"; do
+  for c in "make gate-rust" "sh scripts/browser_test.sh"; do
     [ "$(job rust "$w" | grep -cxF "        run: $c")" -eq 1 ] || echo "the job rust has no step that runs $c"
   done
+  recipe gate-rust "$1/Makefile" | cmp -s - "$tmp/gate-rust" || echo "make gate-rust runs more or less than it must"
+  grep -vE "^(#|\.PHONY)|$(printf "\t")" "$1/Makefile" | grep -qE "gate-rust.*gate-rust|^[^:]*[^:a-z-]gate-rust|^gate-rust[^:]" && echo "the Makefile has another rule for gate-rust"
+  grep -qE "^ *(override |export )*(\.(IGNORE|SHELLFLAGS|ONESHELL)|SHELL|MAKEFLAGS)" "$1/Makefile" && echo "the Makefile changes how make runs commands"
+  recipe gate "$1/Makefile" | grep -qF "the Rust part was NOT checked" || echo "make gate does not say that it leaves the Rust part out"
   grep -qE "continue-on-error|\|\|" "$w" && echo "ci.yml lets a step fail without failing the job"
-  grep -q "MAKEFLAGS" "$w" && echo "ci.yml tells make how to run with MAKEFLAGS, so a target could do nothing"
+  grep -qE "MAKEFLAGS|PYTHON[\"']? *:" "$w" && echo "ci.yml tells make how to run with MAKEFLAGS or PYTHON, so a target could do nothing"
   # Only the job gate has a condition: it must run, and fail, when a job before it was skipped or cancelled.
   always='    if: ${{ always() }}'
   [ "$(grep -E "(^|[^A-Za-z0-9_-])(if|shell|defaults)[\"']? *:" "$w")" = "$always" ] && job gate "$w" | grep -qxF "$always" \
@@ -53,6 +54,8 @@ workflow() {
   sed -n "/^comply:/,/^$/p" "$1/Makefile" | tail -n +2 | tr -d "\n" | grep -qxE "$(printf "\t")pmat comply [c]heck" || echo "the comply recipe is not the bare command"
   (cd "$1" && grep -rlE "comply ([c]heck|[s]tatus)" --include='*.sh' .) && echo "a script names the comply command, so CB-2100 could pass without the step"
 }
+# recipe TARGET MAKEFILE: the rule of one target, and the whole of it if it is there twice.
+recipe() { sed -n "/^$1:/,/^$/p" "$2" | sed "/^$/d"; }
 # job NAME FILE: the lines of one job.
 job() { awk -v j="  $1:" '/^  [a-z]/ { on = ($0 == j) } on' "$2"; }
 # results LINT TEST CONTRACTS RUST: run the script of gate as GitHub does, with these results in it.
@@ -64,13 +67,11 @@ results() {
 # settings DIR: what .pmat.yaml says, comments left out, must be this and nothing else. A spelling that pmat reads and a
 # search would miss is then refused too.
 settings() {
-  grep -vE "^ *(#|$)" "$1/.pmat.yaml" | cmp -s - "$tmp/settings" || echo ".pmat.yaml says more or less than: CB-1204, CB-1700 and CB-1701 off, CB-1308 at L3"
+  grep -vE "^ *(#|$)" "$1/.pmat.yaml" | cmp -s - "$tmp/settings" || echo ".pmat.yaml says more or less than: CB-1700 and CB-1701 off, CB-1308 at L3"
 }
 cat > "$tmp/settings" <<'YAML'
 comply:
   checks:
-    cb-1204:
-      enabled: false
     cb-1700:
       enabled: false
     cb-1701:
@@ -78,6 +79,15 @@ comply:
   thresholds:
     min_verification_level: "L3"
 YAML
+cat > "$tmp/gate-rust" <<'MAKE'
+gate-rust:
+	cargo fmt --manifest-path crates/valencia-big-o/Cargo.toml --check
+	cargo clippy --locked --manifest-path crates/valencia-big-o/Cargo.toml --all-targets -- -D warnings
+	cargo clippy --locked --manifest-path crates/valencia-big-o/Cargo.toml --lib --target wasm32-unknown-unknown -- -D warnings
+	cargo deny --manifest-path crates/valencia-big-o/Cargo.toml check
+	cargo llvm-cov --locked --manifest-path crates/valencia-big-o/Cargo.toml --fail-under-lines 100 --ignore-filename-regex '(src/bin/capture|src/browser|build)\.rs$$'
+	$(PYTHON) -m pytest -q -m rust
+MAKE
 
 # passes TARGET, and planted TARGET TEXT NAME FILE SED: with FILE edited, TARGET must fail and print TEXT.
 passes() { run "$1" || bad "$1 fails on the repo as it is: $(tail -n 3 "$tmp/out")"; }
@@ -112,8 +122,25 @@ refused workflow "when contracts is skipped" "gate does not read the result of c
 refused workflow "when contracts is skipped" "gate accepts a skipped job" "$yml" "s/\(.*needs.contracts.result }}\"\) = success/\1 != failure/"
 refused workflow "does not need every job" "gate does not wait for rust" "$yml" "s/, rust\]/]/"
 refused workflow "when rust is skipped" "gate does not read the result of rust" "$yml" "/needs.rust.result/d"
-refused workflow "no step that runs cargo deny" "the job rust without cargo deny" "$yml" "/run: cargo deny /d"
-refused workflow "no step that runs cargo llvm-cov" "coverage below 100% accepted" "$yml" "s/fail-under-lines 100/fail-under-lines 90/"
+refused workflow "when rust is skipped" "gate accepts a skipped job rust" "$yml" "s/\(.*needs.rust.result }}\"\) = success/\1 != failure/"
+refused workflow "when rust is cancelled" "gate accepts a cancelled job rust" "$yml" "s/test \(\"\${{ needs.rust.result }}\"\) = success/case \1 in success|cancelled) ;; *) exit 1 ;; esac/"
+refused workflow "could be skipped" "if: false on the job rust" "$yml" "s/^    name: rust$/    if: false\n&/"
+refused workflow "no step that runs make gate-rust" "the whole job rust is gone" "$yml" "/^  rust:/,/^$/d"
+refused workflow "no step that runs make gate-rust" "the job rust without make gate-rust" "$yml" "/run: make gate-rust$/d"
+refused workflow "no step that runs make gate-rust" "make gate-rust that only prints" "$yml" "s/run: make gate-rust$/run: make -n gate-rust/"
+refused workflow "no step that runs sh scripts/browser_test.sh" "the job rust without the browser" "$yml" "/run: sh scripts.browser_test.sh$/d"
+refused workflow "without failing the job" "continue-on-error on make gate-rust" "$yml" "s/^\( *\)run: make gate-rust$/\1continue-on-error: true\n&/"
+refused workflow "tells make" "PYTHON: true, with which no test runs" "$yml" "s/^permissions:/env:\n  PYTHON: true\n&/"
+for l in fmt "clippy.*targets" "clippy.*wasm32" deny llvm-cov; do
+  refused workflow "more or less than it must" "make gate-rust without cargo $l" Makefile "/^\tcargo $l/d"
+done
+refused workflow "more or less than it must" "make gate-rust without the demo" Makefile "/pytest -q -m rust/d"
+refused workflow "more or less than it must" "90% of the lines are enough" Makefile "s/fail-under-lines 100/fail-under-lines 90/"
+refused workflow "more or less than it must" "a command of make gate-rust may fail" Makefile "s/^\tcargo deny/\t-cargo deny/"
+refused workflow "another rule" "a second rule for gate-rust" Makefile "\$a gate-rust coverage2:\n\t@true"
+refused workflow "another rule" "gate-rust in a rule with another target" Makefile "\$a nothing gate-rust:\n\t@true"
+refused workflow "how make runs commands" ".IGNORE, with which nothing fails" Makefile "\$a .IGNORE:"
+refused workflow "leaves the Rust part out" "make gate keeps silent about Rust" Makefile "/Rust part was NOT/d"
 refused settings "more or less" "a third check with \"enabled\": false" .pmat.yaml "s/^  thresholds:/    cb-400:\n      \"enabled\": false\n&/"
 refused settings "more or less" "a third check with enabled : false" .pmat.yaml "s/^  thresholds:/    cb-400:\n      enabled : false\n&/"
 refused settings "more or less" "a third check with {enabled: no}" .pmat.yaml "s/^  thresholds:/    cb-400: {enabled: no}\n&/"
@@ -164,6 +191,7 @@ planted contracts 'contracts.nt/shapes.ttl are stale' "contracts.nt edited by ha
 
 passes comply
 planted comply '✗ CB-1308: ' "a contract with no falsification test" contracts/elo-parity-v1.yaml '/^falsification_tests:/,$d'
+planted comply '✗ CB-1204: ' "a build script that does not read the contract" crates/valencia-big-o/build.rs 's/cargo:rustc-env=//'
 planted comply '✗ CB-2100: ' "a gate without the comply step" "$yml" '/- name: pmat [c]omply/,/run: make/d'
 
 if [ "$fail" -ne 0 ]; then echo "ci checks: $fail failure(s)"; exit 1; fi

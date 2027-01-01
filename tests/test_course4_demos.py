@@ -61,6 +61,7 @@ def test_terminal_demo_shows_the_committed_test_names(lesson: str) -> None:
     assert names == (REPO / "expected" / f"course4_{lesson}.txt").read_text()
 
 
+@pytest.mark.rust
 def test_rust_demo_shows_the_committed_steps() -> None:
     shown = subprocess.run(RUST["1.3.6"].split(), cwd=REPO, capture_output=True, text=True, check=True).stdout
     assert shown == (REPO / "expected" / "course4_1.3.6.txt").read_text()
