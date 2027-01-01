@@ -2,6 +2,97 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix ont: <https://ont.paiml.dev/v1alpha1/> .
 
+<https://ont.paiml.dev/v1alpha1/shape/demo-set> a sh:NodeShape ;
+    sh:targetClass <https://ont.paiml.dev/v1alpha1/DemoSet> ;
+    sh:closed true ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/course> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:in ( "1"^^<http://www.w3.org/2001/XMLSchema#integer> "2"^^<http://www.w3.org/2001/XMLSchema#integer> "3"^^<http://www.w3.org/2001/XMLSchema#integer> "4"^^<http://www.w3.org/2001/XMLSchema#integer> "5"^^<http://www.w3.org/2001/XMLSchema#integer> "9"^^<http://www.w3.org/2001/XMLSchema#integer> "10"^^<http://www.w3.org/2001/XMLSchema#integer> "11"^^<http://www.w3.org/2001/XMLSchema#integer> ) ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/output_tested> ;
+        sh:class <https://ont.paiml.dev/v1alpha1/OutputTestedDemo> ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/command_tested> ;
+        sh:class <https://ont.paiml.dev/v1alpha1/CommandTestedDemo> ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/local_spark_run> ;
+        sh:class <https://ont.paiml.dev/v1alpha1/LocalSparkDemo> ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/hand_run> ;
+        sh:class <https://ont.paiml.dev/v1alpha1/HandRunDemo> ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/page_steps> ;
+        sh:class <https://ont.paiml.dev/v1alpha1/PageStepsDemo> ;
+    ] ;
+.
+
+<https://ont.paiml.dev/v1alpha1/shape/demo-output-tested> a sh:NodeShape ;
+    sh:targetClass <https://ont.paiml.dev/v1alpha1/OutputTestedDemo> ;
+    sh:closed true ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/lesson> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern "^[0-9]+\\.[0-9]+\\.[0-9]+$" ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/tests> ;
+        sh:minCount 1 ;
+        sh:pattern "^tests/test_[a-z0-9_]+\\.py::test_[a-z0-9_]+$" ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/cell> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern "^notebooks/course[0-9]+_[a-z_]+\\.(py|sql)#[0-9.]+$" ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/output> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern "^expected/course[0-9]+_(fixture|databricks)\\.txt#[0-9.]+$" ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/note> ;
+        sh:maxCount 1 ;
+        sh:pattern "\\.$" ;
+    ] ;
+.
+
+<https://ont.paiml.dev/v1alpha1/shape/demo-page-steps> a sh:NodeShape ;
+    sh:targetClass <https://ont.paiml.dev/v1alpha1/PageStepsDemo> ;
+    sh:closed true ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/lesson> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern "^[0-9]+\\.[0-9]+\\.[0-9]+$" ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/tests> ;
+        sh:minCount 1 ;
+        sh:pattern "^tests/test_[a-z0-9_]+\\.py::test_[a-z0-9_]+$" ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/section> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:pattern "^docs/course[0-9]+/RUN-ON-DATABRICKS\\.md#[0-9.]+$" ;
+    ] ;
+    sh:property [
+        sh:path <https://ont.paiml.dev/v1alpha1/demo/note> ;
+        sh:maxCount 1 ;
+        sh:pattern "\\.$" ;
+    ] ;
+.
+
 <https://ont.paiml.dev/v1alpha1/shape/dbx-contract-identity> a sh:NodeShape ;
     sh:targetClass <https://ont.paiml.dev/v1alpha1/Contract> ;
     sh:property [
