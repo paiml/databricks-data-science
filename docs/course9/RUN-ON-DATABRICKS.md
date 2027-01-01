@@ -1,7 +1,7 @@
 # Data Engineer Associate: run the demos on Databricks
 
 **Run on Databricks Free Edition on 31 December 2026**, by the author: the demos gave the results under "Check".
-**Not run on Databricks yet:** 3.5.1, which needs a Git sign-in, and the 60-second run of 4.6.1.
+**Not run on Databricks yet:** the 60-second run of 4.6.1. 3.5.1 stops before the push, which needs a linked Git account.
 
 The tests do not run cells marked "Databricks only". The others gave the output in `expected/course9_spark.txt` on a local
 Apache Spark 4.2.1, with local folders in place of volumes and Spark's own file query in place of `read_files`.
@@ -94,16 +94,34 @@ Page demo with one cell.
 **Reset:** delete the trigger.
 
 ### 3.5.1 Git folders and pull requests
-Page demo. Use a public practice repository with nothing private in it. Connect it before recording: the sign-in and the Git
-credential are never on screen.
-1. Open the Git folder, then the Git dialog. Create Branch, name `demo-change`, base `main`, Create.
-2. Edit one line of a file. Open the Git dialog: the changed line is shown.
-3. Write a commit message, then Commit & Push.
-4. Switch back to `main` in the branch list. The pull request is opened on the Git provider's site, not here.
+Page demo. It needs no Git account and stops before the push. Before recording: in the workspace, Create, Git folder, with the
+address of this public repository. Beside that folder, not inside it, make a notebook with this cell:
 
-**Check:** the branch list shows `demo-change`, and the commit is on the Git provider's site. That site shows the owner and the
-author: hide both.
-**Reset:** delete the branch `demo-change` on the Git provider's site and in the Git dialog.
+```
+%sh
+cd databricks-data-science
+git switch main
+git switch -c demo-change
+```
+
+1. Run the cell. Its last line is `Switched to a new branch 'demo-change'`. If it says that the branch exists, run the reset first.
+2. In the Git folder open `README.md`. The branch button above the text says `demo-change`. Add a few words to the first line.
+3. Click the branch button. The Git dialog shows one changed file, the old line in red and the new line in green.
+4. Point at Commit & Push, but do not click it.
+
+**Check:** the dialog says `Branch: demo-change` and `1 changed file`, and only the first line of `README.md` differs.
+**Say so:** Commit & Push sends the branch to the Git provider and needs a linked account. The pull request is then opened on the
+provider's site, not here. The button Create Branch needs the account too; without one it stops with "No Git credential configured".
+**Hide:** the page of the Git folder shows your email address in its path, and so does the Web Terminal.
+**Reset:** a second cell in the same notebook:
+
+```
+%sh
+cd databricks-data-science
+git restore README.md
+git switch main
+git branch -D demo-change
+```
 
 ### 4.6.1 Job run history and baselines
 Page demo. Before recording, run the job from 3.4.1 at least five times. For one longer bar, change `step` to
