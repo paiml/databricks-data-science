@@ -68,6 +68,7 @@ results() {
 }
 # settings DIR: what .pmat.yaml says, comments left out, must be this and nothing else. A spelling that pmat reads and a
 # search would miss is then refused too.
+supply() { :; }
 settings() {
   grep -vE "^ *(#|$)" "$1/.pmat.yaml" | cmp -s - "$tmp/settings" || echo ".pmat.yaml says more or less than: CB-1700 and CB-1701 off, CB-1308 at L3"
 }
@@ -151,6 +152,25 @@ refused workflow "another rule" "a second rule for gate-rust" Makefile "\$a gate
 refused workflow "another rule" "gate-rust in a rule with another target" Makefile "\$a nothing gate-rust:\n\t@true"
 refused workflow "how make runs commands" ".IGNORE, with which nothing fails" Makefile "\$a .IGNORE:"
 refused workflow "leaves the Rust part out" "make gate keeps silent about Rust" Makefile "/Rust part was NOT/d"
+# new FUNCTION TEXT NAME FILE BYTES: with a new FILE of these printf BYTES, FUNCTION must print TEXT.
+new() {
+  printf "$5" > "$tree/$4"
+  if "$1" "$tree" | grep -qF "$2"; then echo "$1 refuses: $3"; else bad "$1 misses: $3"; fi
+  rm "$tree/$4"
+}
+refused workflow "make would run something else" "PYTHON ?= true" Makefile "s/^PYTHON ?= python3/PYTHON ?= true/"
+refused workflow "make would run something else" "ifndef CI around the recipe" Makefile "s/^gate-rust:/ifndef CI\n\n&/; s/^\(.*pytest -q -m rust\)$/\1\n\nelse\ngate-rust:;@true\nendif/"
+refused workflow "make would run something else" "a recipe that is empty without CI" Makefile "s/^gate-rust:/ifdef CI\n\n&/; s/^\(.*pytest -q -m rust\)$/\1\n\nelse\ngate-rust:;@true\nendif/"
+new workflow "a second makefile" "a GNUmakefile, which make reads first" GNUmakefile 'gate-rust:\n\t@true\n'
+refused workflow "how make runs commands" "another shell for one pattern of targets" Makefile "\$a %-rust: SHELL := /bin/true"
+refused workflow "changes the environment" "PYTEST_ADDOPTS in the job rust" "$yml" "s/^          CHROME: google-chrome$/&\n          PYTEST_ADDOPTS: --collect-only/"
+refused workflow "changes the environment" "a step of the job rust that writes to GITHUB_ENV" "$yml" "s/^\( *\)run: make gate-rust$/\1run: echo A=b >> \"\$GITHUB_ENV\"\n      - run: make gate-rust\n&/"
+refused workflow "another commit" "the job rust checks out another ref" "$yml" "/^  rust:/,/setup-python/s/^\( *\)- uses: actions.checkout.*/&\n\1  with:\n\1    ref: main/"
+for l in yanked multiple-versions wildcards unknown-registry unknown-git; do for to in warn allow; do
+  refused supply "says more or less" "deny.toml: $l only $to" deny.toml "s/^$l = \"deny\"/$l = \"$to\"/"
+done; done
+refused supply "says more or less" "deny.toml: one more licence" deny.toml "s/\"MIT\", /&\"GPL-3.0\", /"
+new supply "a second deny.toml" "a deny.toml in the crate, which cargo deny reads first" crates/valencia-big-o/deny.toml '[bans]\n'
 refused settings "more or less" "a third check with \"enabled\": false" .pmat.yaml "s/^  thresholds:/    cb-400:\n      \"enabled\": false\n&/"
 refused settings "more or less" "a third check with enabled : false" .pmat.yaml "s/^  thresholds:/    cb-400:\n      enabled : false\n&/"
 refused settings "more or less" "a third check with {enabled: no}" .pmat.yaml "s/^  thresholds:/    cb-400: {enabled: no}\n&/"

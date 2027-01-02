@@ -419,6 +419,56 @@ def test_a_rust_falsification_test_exists_and_is_not_ignored(test: str, said: st
     assert any(said in problem for problem in found) if said else found == []
 
 
+GHOST = "#[test]\nfn ghost() {\n    assert_eq!(1, 1);\n}\n"
+HIDDEN = {  # ways in which a Rust test is written down and does not run
+    "ignored": f"#[ignore]\n{GHOST}",
+    "ignored_above_a_comment": f"#[ignore]\n/// what it checks\n{GHOST}",
+    "ignored_above_a_blank_line": f"#[ignore]\n\n{GHOST}",
+    "left_out": f"#[cfg(any())]\n/// what it checks\n{GHOST}",
+    "ignored_by_a_condition": f"#[cfg_attr(all(), ignore)]\n/// what it checks\n{GHOST}",
+    "file_left_out": f"#![cfg(any())]\n\n{GHOST}",
+    "commented_out": f"/*\n\n{GHOST}*/\n",
+}
+
+
+def ghost_repo(root: Path, crate: str = "valencia-big-o") -> None:
+    """A repo with the real Makefile and one small crate, with a test file for each way above and a plain one."""
+    (root / "Makefile").write_text((REPO / "Makefile").read_text())
+    (root / "crates" / crate / "tests").mkdir(parents=True)
+    (root / "crates" / crate / "Cargo.toml").write_text(
+        '[package]\nname = "ghost"\nversion = "0.1.0"\nedition = "2021"\n'
+    )
+    for name, text in {"plain": GHOST, **HIDDEN}.items():
+        (root / "crates" / crate / "tests" / f"{name}.rs").write_text(text)
+
+
+@pytest.mark.parametrize("file", ["plain", *HIDDEN])
+def test_a_rust_test_that_does_not_run_cannot_be_cited(
+    file: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ghost_repo(tmp_path)
+    monkeypatch.setattr(rules, "REPO", tmp_path)
+    assert rules.solid(RUST_TEST.format(file, "ghost")) == (file == "plain")
+
+
+def test_a_rust_test_of_a_crate_that_is_not_built_cannot_be_cited(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ghost_repo(tmp_path, "other")
+    monkeypatch.setattr(rules, "REPO", tmp_path)
+    assert not rules.solid(RUST_TEST.format("plain", "ghost").replace("valencia-big-o", "other"))
+
+
+@pytest.mark.rust
+def test_cargo_shows_that_a_hidden_test_did_not_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    ghost_repo(tmp_path)
+    (tmp_path / "crates" / "valencia-big-o" / "tests" / "broken.rs").write_text(GHOST.replace("(1, 1)", "(1, 2)"))
+    monkeypatch.setattr(rules, "REPO", tmp_path)
+    ran = [file for file in ("plain", "broken", *HIDDEN) if rules.ran_once(RUST_TEST.format(file, "ghost"))]
+    assert ran == ["plain"]
+    assert not rules.ran_once(RUST_TEST.format("plain", "gho"))
+
+
 def test_a_kind_without_a_closed_shape_is_refused() -> None:
     evidence, ontology = ((rules.CONTRACTS / n).read_text() for n in ("demo-evidence-v1.yaml", "ontology.yaml"))
     opened = evidence.replace("targetClass: ont:PageStepsDemo\n    closed: true", "targetClass: ont:PageStepsDemo")
