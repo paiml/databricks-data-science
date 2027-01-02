@@ -20,6 +20,8 @@ start=$(git -C "$tree" write-tree)
 # No sign-in to GitHub here, so the name of the required check is given. The real comply step reads it from GitHub.
 run() { (cd "$tree" && PMAT_REQUIRED_STATUS_CHECKS=gate make "$1") > "$tmp/out" 2>&1; }
 # workflow DIR: one line per way in which a new check could be missing, skipped or ignored.
+# LIMIT: this stops mistakes and the plain ways round the checks, not a change written to deceive. It does not read what
+# the actions, tools and scripts of a job do. Whoever reviews a change of ci.yml, Makefile or this file has to.
 workflow() {
   w=$1/.github/workflows/ci.yml
   for t in json-check contracts comply; do
@@ -31,12 +33,19 @@ workflow() {
   done
   for t in gate-rust browser-rust; do
     recipe "$t" "$1/Makefile" | cmp -s - "$tmp/$t" || echo "make $t runs more or less than it must"
+    # What make would run here, in CI and with nothing in the environment. The commands are the lines of the rule above.
+    tail -n +2 "$tmp/$t" | sed -e "s/^$(printf "\t")//" -e 's/\$(PYTHON)/python3/' -e "s#\$(CURDIR)#$(cd "$1" && pwd -P)#" -e 's/\$\$/$/g' > "$tmp/wanted"
+    (cd "$1" && env -u MAKEFLAGS -u MAKELEVEL -u PYTHON CI=true make -n "$t") 2>&1 | cmp -s - "$tmp/wanted" \
+      && (cd "$1" && env -i PATH="$PATH" make -n "$t") 2>&1 | cmp -s - "$tmp/wanted" || echo "make would run something else for $t"
   done
+  [ -z "$(find "$1" -maxdepth 1 -name GNUmakefile -o -maxdepth 1 -name makefile)" ] || echo "there is a second makefile"
   grep -vE "^(#|\.PHONY)|$(printf "\t")" "$1/Makefile" | grep -qE "^[^:=]*[^:=a-z-](gate|browser)-rust|^(gate|browser)-rust([^:]|:.)" && echo "the Makefile has another rule for a Rust target"
-  grep -qE "^ *(override |export )*(\.(IGNORE|SHELLFLAGS|ONESHELL)|SHELL|MAKEFLAGS)" "$1/Makefile" && echo "the Makefile changes how make runs commands"
+  grep -v "^#" "$1/Makefile" | grep -qE "\.IGNORE|\.ONESHELL|SHELL|MAKEFLAGS" && echo "the Makefile changes how make runs commands"
   recipe gate "$1/Makefile" | grep -qF "the Rust part was NOT checked" || echo "make gate does not say that it leaves the Rust part out"
   grep -qE "continue-on-error|\|\|" "$w" && echo "ci.yml lets a step fail without failing the job"
   grep -qE "MAKEFLAGS|PYTHON[\"']? *:" "$w" && echo "ci.yml tells make how to run with MAKEFLAGS or PYTHON, so a target could do nothing"
+  grep -qE "PYTEST_ADDOPTS|GITHUB_ENV" "$w" && echo "ci.yml changes the environment of later steps or of pytest"
+  grep -qE "(^|[^A-Za-z0-9_-])(ref|repository)[\"']? *:" "$w" && echo "ci.yml checks out another commit than the one it reports on"
   # Only the job gate has a condition: it must run, and fail, when a job before it was skipped or cancelled.
   always='    if: ${{ always() }}'
   [ "$(grep -E "(^|[^A-Za-z0-9_-])(if|shell|defaults)[\"']? *:" "$w")" = "$always" ] && job gate "$w" | grep -qxF "$always" \
@@ -68,10 +77,30 @@ results() {
 }
 # settings DIR: what .pmat.yaml says, comments left out, must be this and nothing else. A spelling that pmat reads and a
 # search would miss is then refused too.
-supply() { :; }
+# supply DIR: the rules of cargo deny, comments left out, must be these, and no other file may come before them.
+supply() {
+  grep -vE "^ *(#|$)" "$1/deny.toml" | cmp -s - "$tmp/deny" || echo "deny.toml says more or less than it must"
+  [ "$(cd "$1" && find . -name target -prune -o -name "*deny.toml" -print)" = ./deny.toml ] || echo "there is a second deny.toml"
+}
 settings() {
   grep -vE "^ *(#|$)" "$1/.pmat.yaml" | cmp -s - "$tmp/settings" || echo ".pmat.yaml says more or less than: CB-1700 and CB-1701 off, CB-1308 at L3"
 }
+cat > "$tmp/deny" <<'TOML'
+[advisories]
+version = 2
+yanked = "deny"
+[licenses]
+version = 2
+allow = ["Apache-2.0", "MIT", "Unicode-3.0"]
+unused-allowed-license = "allow"
+[bans]
+multiple-versions = "deny"
+wildcards = "deny"
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+TOML
 cat > "$tmp/settings" <<'YAML'
 comply:
   checks:
@@ -119,7 +148,7 @@ refused() {
   if "$1" "$tree" | grep -qF "$2"; then echo "$1 refuses: $3"; else bad "$1 misses: $3"; fi
   cp "$tmp/save" "$tree/$4"
 }
-for f in workflow settings; do out=$("$f" .); [ -z "$out" ] || bad "$out"; done
+for f in workflow settings supply; do out=$("$f" .); [ -z "$out" ] || bad "$out"; done
 yml=.github/workflows/ci.yml
 refused workflow "could be skipped" "if: false on a step" "$yml" "s/^\( *\)run: make json-check$/\1if: false\n&/"
 refused workflow "could be skipped" "if: false on the job contracts" "$yml" "s/^    name: contracts$/    if: false\n&/"

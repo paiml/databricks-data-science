@@ -10,6 +10,7 @@ out the rules for `note`, which only pv checks: at most one, ending in a full st
 import ast
 import json
 import re
+import subprocess
 from collections import Counter
 from collections.abc import Callable
 from functools import cache
@@ -378,10 +379,26 @@ def solid(test: str) -> bool:
 
 
 def solid_in_rust(test: str) -> bool:
-    """One test of the crate, by its whole name, and not an ignored one: `#[test]` is the only line above it."""
+    """One test of a crate that `make gate-rust` builds, by its whole name, in a file where nothing can hide a test."""
     ((crate, file, name),) = re.findall(CARGO, test)
     path = REPO / crate / "tests" / f"{file}.rs"
-    return path.is_file() and bool(re.search(rf"(?:^|\n\n|///.*\n)#\[test\]\nfn {name}\(\) \{{", path.read_text()))
+    text = path.read_text() if path.is_file() else ""
+    built = f"cargo llvm-cov --locked --manifest-path {crate}/Cargo.toml " in (REPO / "Makefile").read_text()
+    hidden = any(way in text for way in ("/*", "#[ignore", "#[cfg", "#![cfg"))
+    return built and not hidden and bool(re.search(rf"(?:^|\n\n|///.*\n)#\[test\]\nfn {name}\(\) \{{", text))
+
+
+def ran_once(test: str) -> bool:
+    """Cargo ran exactly this one test, and it passed. A test that is hidden in any way gives `0 passed`."""
+    done = subprocess.run(test.split(), cwd=REPO, capture_output=True, text=True)
+    return done.returncode == 0 and "test result: ok. 1 passed; 0 failed; 0 ignored;" in done.stdout
+
+
+@pytest.mark.rust
+def test_every_rust_test_that_a_contract_names_runs_and_passes() -> None:
+    texts = [path.read_text() for path in CONTRACTS.glob("*-v1.yaml")]
+    cited = [found[1] for text in texts for found in re.finditer(rf'^    test: "({CARGO})"$', text, re.M)]
+    assert cited and [test for test in cited if not ran_once(test)] == []
 
 
 def test_every_falsification_test_of_every_contract_exists() -> None:

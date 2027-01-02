@@ -141,7 +141,10 @@ runs the self-test of the video check (`make video-gate-selftest`), which CI doe
 three on pinned versions. It also checks the contracts with pv (`make contracts`), every JSON
 file (`make json-check`) and the repo with pmat (`make comply`; `.pmat.yaml` names the two checks that are off, and
 why). `make gate` needs no cargo and leaves the Rust program out. `make gate-rust` checks that: format, clippy, tests
-with 100% line coverage, licences and known security holes (`cargo deny`), and the demo command. `make browser-rust` checks its page in a real browser. CI runs both, and `gate` needs them. Every CI step can fail the build; pmat's warnings do not.
+with 100% line coverage, licences and known security holes (`cargo deny`), the tests that the Rust contract names, and the demo command.
+The 100% leaves out five files of `crates/valencia-big-o`: `src/page.rs`, `src/webgl_scene.rs`, `src/browser.rs`, `src/bin/capture.rs` and `build.rs`.
+The 8 browser tests (`make browser-rust`) run the first three in a real browser, without a coverage number. `build.rs` runs in every
+build and its functions have tests. Nothing tests `src/bin/capture.rs`, the small program that saves the frames of the film. CI runs both, and `gate` needs them. Every CI step can fail the build; pmat's warnings do not.
 
 ## License
 
