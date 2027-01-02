@@ -8,6 +8,7 @@ __pycache__/
 htmlcov/
 *.egg-info/
 dist/
+target/
 # `make data` downloads the full database here (about 300 MB, never committed)
 data/raw/
 data/parquet/

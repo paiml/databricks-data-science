@@ -10,6 +10,7 @@ out the rules for `note`, which only pv checks: at most one, ending in a full st
 import ast
 import json
 import re
+import subprocess
 from collections import Counter
 from collections.abc import Callable
 from functools import cache
@@ -34,7 +35,7 @@ DEMOS = {
     1: test_course1.DEMOS,
     2: test_course2_demos.DEMOS,
     3: test_course3_demos.DEMOS,
-    4: [*test_course4_demos.CELLS, *test_course4_demos.COMMANDS],
+    4: [*test_course4_demos.CELLS, *test_course4_demos.COMMANDS, *test_course4_demos.RUST],
     5: test_course5_demos.DEMOS,
     9: test_course9_demos.DEMOS,
     10: test_course10_demos.DEMOS,
@@ -253,13 +254,13 @@ def evidence_problems(course: Course, kind: str, demo: Demo) -> list[str]:
 
 
 def command_problems(course: Course, demo: Demo) -> list[str]:
-    """Each `python -m` command that the guide shows for a demo is one that a cited test starts."""
+    """Each `python -m` or `cargo run` command that the guide shows for a demo is one that a cited test starts."""
     lesson = demo["lesson"]
     (section,) = re.findall(rf"^### {re.escape(lesson)} .*\n((?:(?!##).*\n?)*)", course.text(course.guide), re.M) or [
         ""
     ]
     started = [c for test in demo["tests"] for c in course.copy.look((test,), lesson).commands]
-    shown = re.findall(r"`(python -m [^`]+)`", section)
+    shown = re.findall(r"`((?:python -m|cargo run) [^`]+)`", section)
     found = [f"{lesson}: no cited test starts `{c}`" for c in shown if not any(s.startswith(c) for s in started)]
     return found if shown else [f"{lesson}: the guide shows no command"]
 
@@ -349,14 +350,15 @@ def test_every_kind_in_use_and_no_other_has_a_closed_shape_and_a_class() -> None
 # The tests that the contracts name as falsification tests
 
 
-FORM = re.compile(r'  (?:- id: \S+|  (?:rule|prediction|if_fails): ".+"|  test: "pytest (\S+)")')
+CARGO = r"cargo test --manifest-path (crates/[\w-]+)/Cargo\.toml --test (\w+) -- --exact (\w+)"
+FORM = re.compile(rf'  (?:- id: \S+|  (?:rule|prediction|if_fails): ".+"|  test: "(?:pytest (\S+)|({CARGO}))")')
 
 
 def falsification_problems(text: str) -> list[str]:
     """Strict on form: a line written in another way is refused, not passed over."""
     block = "".join(re.findall(r"^falsification_tests:\n(.*?)(?=^\w+:|\Z)", text, re.M | re.S))
     lines = [line for line in block.splitlines() if line.strip() and not line.strip().startswith("#")]
-    named = [form[1] for form in map(FORM.fullmatch, lines) if form and form[1]]
+    named = [form[1] or form[2] for form in map(FORM.fullmatch, lines) if form and (form[1] or form[2])]
     found = [] if lines else ["no falsification tests"]
     found += [f"not understood: {line.strip()}" for line in lines if not FORM.fullmatch(line)]
     found += [] if len(named) == sum(line.startswith("  - id: ") for line in lines) else ["an entry without one test"]
@@ -364,6 +366,8 @@ def falsification_problems(text: str) -> list[str]:
 
 
 def solid(test: str) -> bool:
+    if test.startswith("cargo "):
+        return solid_in_rust(test)
     name, _, rest = test.partition("::")
     function, _, case = rest.partition("[")
     text = reach((REPO / name).read_text(), function) if (REPO / name).is_file() else ""
@@ -372,6 +376,29 @@ def solid(test: str) -> bool:
         and not names_a_skip(ast.parse(text))
         and (not case or (case.removesuffix("]") in map(str, DEMOS) and "parametrize('course', DEMOS)" in text))
     )
+
+
+def solid_in_rust(test: str) -> bool:
+    """One test of a crate that `make gate-rust` builds, by its whole name, in a file where nothing can hide a test."""
+    ((crate, file, name),) = re.findall(CARGO, test)
+    path = REPO / crate / "tests" / f"{file}.rs"
+    text = path.read_text() if path.is_file() else ""
+    built = f"cargo llvm-cov --locked --manifest-path {crate}/Cargo.toml " in (REPO / "Makefile").read_text()
+    hidden = any(way in text for way in ("/*", "#[ignore", "#[cfg", "#![cfg"))
+    return built and not hidden and bool(re.search(rf"(?:^|\n\n|///.*\n)#\[test\]\nfn {name}\(\) \{{", text))
+
+
+def ran_once(test: str) -> bool:
+    """Cargo ran exactly this one test, and it passed. A test that is hidden in any way gives `0 passed`."""
+    done = subprocess.run(test.split(), cwd=REPO, capture_output=True, text=True)
+    return done.returncode == 0 and "test result: ok. 1 passed; 0 failed; 0 ignored;" in done.stdout
+
+
+@pytest.mark.rust
+def test_every_rust_test_that_a_contract_names_runs_and_passes() -> None:
+    texts = [path.read_text() for path in CONTRACTS.glob("*-v1.yaml")]
+    cited = [found[1] for text in texts for found in re.finditer(rf'^    test: "({CARGO})"$', text, re.M)]
+    assert cited and [test for test in cited if not ran_once(test)] == []
 
 
 def test_every_falsification_test_of_every_contract_exists() -> None:

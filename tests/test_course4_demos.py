@@ -19,6 +19,7 @@ GUIDE = REPO / "docs" / "course4" / "RUN-ON-DATABRICKS.md"
 FULL = Path(os.environ.get("DBX_DS_FULL", REPO / "data" / "parquet"))
 CELLS = "1.1.5 1.2.2 1.3.2 1.3.3 2.1.3 2.1.5 2.2.2 2.2.3 2.3.3 2.3.5 3.1.4".split()
 COMMANDS = {"1.2.5": "tests/test_elo.py", "3.1.3": "tests/test_parity.py"}
+RUST = {"1.3.6": "cargo run --release --manifest-path crates/valencia-big-o/Cargo.toml -- scaling"}
 SEASON = "2015/2016"
 
 
@@ -58,6 +59,12 @@ def test_terminal_demo_shows_the_committed_test_names(lesson: str) -> None:
     out = subprocess.run(cmd, cwd=REPO, env=env, capture_output=True, text=True, check=True).stdout
     names = "\n".join(re.findall(r"^(\S+::.* PASSED)", out, re.M)) + "\n"
     assert names == (REPO / "expected" / f"course4_{lesson}.txt").read_text()
+
+
+@pytest.mark.rust
+def test_rust_demo_shows_the_committed_steps() -> None:
+    shown = subprocess.run(RUST["1.3.6"].split(), cwd=REPO, capture_output=True, text=True, check=True).stdout
+    assert shown == (REPO / "expected" / "course4_1.3.6.txt").read_text()
 
 
 def test_parity_command_on_the_fixture(capsys: pytest.CaptureFixture[str]) -> None:

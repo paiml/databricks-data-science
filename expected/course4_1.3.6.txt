@@ -1,0 +1,6 @@
+algorithm             class                   10           100          1000         10000        100000
+lookup_sunset         O(1)                     1             1             1             1             1
+first_day_above_12h   O(log n)                 4             6            10            14            17
+peak_daily_gain       O(n)                    10           100          1000         10000        100000
+rank_by_sunset        O(n log n)              25           652         10240        137799       1724663
+closest_daylight_pair O(n^2)                  45          4950        499500      49995000    4999950000

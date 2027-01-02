@@ -15,6 +15,7 @@
   ],
   "command_tested": [
     {"lesson": "1.2.5", "section": "docs/course4/RUN-ON-DATABRICKS.md#1.2.5", "tests": ["tests/test_course4_demos.py::test_terminal_demo_shows_the_committed_test_names"], "output": "expected/course4_1.2.5.txt"},
-    {"lesson": "3.1.3", "section": "docs/course4/RUN-ON-DATABRICKS.md#3.1.3", "tests": ["tests/test_course4_demos.py::test_terminal_demo_shows_the_committed_test_names"], "output": "expected/course4_3.1.3.txt", "note": "This is the first command. The second, dbx-ds parity, has a test of its own on the small sample (test_parity_command_on_the_fixture)."}
+    {"lesson": "3.1.3", "section": "docs/course4/RUN-ON-DATABRICKS.md#3.1.3", "tests": ["tests/test_course4_demos.py::test_terminal_demo_shows_the_committed_test_names"], "output": "expected/course4_3.1.3.txt", "note": "This is the first command. The second, dbx-ds parity, has a test of its own on the small sample (test_parity_command_on_the_fixture)."},
+    {"lesson": "1.3.6", "section": "docs/course4/RUN-ON-DATABRICKS.md#1.3.6", "tests": ["tests/test_course4_demos.py::test_rust_demo_shows_the_committed_steps"], "output": "expected/course4_1.3.6.txt", "note": "A Rust program: make gate-rust runs this test, make gate leaves it out. Its numbers are steps, not times; the sort count belongs to Rust 1.100.1."}
   ]
 }

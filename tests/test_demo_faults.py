@@ -12,7 +12,7 @@ from typing import Any
 import duckdb
 import pytest
 
-from tests import observe
+from tests import observe, test_course4_demos
 from tests import test_demo_contracts as rules
 from tests.conftest import REPO
 
@@ -269,6 +269,7 @@ def some_names(lines: str) -> str:
         (4, "1.2.5", "assert names == ", 'assert "added" not in ', "seen to give command_tested"),
         (4, "1.2.5", "assert names == ", "assert len(names) > 1 or names == ", "seen to give command_tested"),
         (4, "1.2.5", NAMES, NAMES.replace("==", "in"), "seen to give command_tested"),
+        (4, "1.3.6", "assert shown == ", "assert len(shown) > 1 or shown == ", "seen to give command_tested"),
         (4, "1.2.5", NAMES, lines_only(NAMES), "seen to give command_tested"),
         (4, "1.2.5", NAMES, f"{lines_only(NAMES)} and names == {LISTED!r}", "seen to give command_tested"),
         (4, "1.2.5", NAMES, f"{lines_only(NAMES)} and {FILE} == {LISTED!r}", "seen to give command_tested"),
@@ -349,6 +350,14 @@ def test_a_guide_with_another_command_is_refused(copy: observe.Copy, new: str, s
         assert rules.demo_problems(course, *demos(4)["1.2.5"]) == said
 
 
+def test_a_guide_with_another_rust_command_is_refused(copy: observe.Copy) -> None:
+    course = rules.Course(copy, 4)
+    shown = test_course4_demos.RUST["1.3.6"]
+    other = shown.replace("scaling", "year")
+    with copy.planted((course.guide, course.text(course.guide).replace(shown, other))):
+        assert rules.demo_problems(course, *demos(4)["1.3.6"]) == [f"1.3.6: no cited test starts `{other}`"]
+
+
 @pytest.mark.parametrize(
     ("number", "lesson", "what"),
     [
@@ -381,6 +390,83 @@ def test_a_wrong_contract_is_refused(old: str, new: str, said: str) -> None:
     text = (rules.CONTRACTS / "course1-demos-v1.yaml").read_text()
     assert old in text
     assert any(said in p for p in rules.contract_problems(1, text.replace(old, new), rules.listed(1)))
+
+
+RUST_TEST = "cargo test --manifest-path crates/valencia-big-o/Cargo.toml --test {} -- --exact {}"
+GOOD_RUST = RUST_TEST.format("complexity", "counts_grow_as_their_classes_say")
+
+
+@pytest.mark.parametrize(
+    ("test", "said"),
+    [
+        (GOOD_RUST, ""),
+        (RUST_TEST.format("complexity", "a_test_that_is_not_there"), "no such test"),
+        (RUST_TEST.format("complexity", "counts_grow"), "no such test"),
+        (RUST_TEST.format("complexity", "records"), "no such test"),  # a function, and no test
+        (RUST_TEST.format("nothing", "counts_grow_as_their_classes_say"), "no such test"),
+        (RUST_TEST.format("browser", "every_control_works_with_the_mouse"), "no such test"),
+        (
+            GOOD_RUST.replace("big-o/", "other/"),
+            "no such test",
+        ),
+        ("cargo test --test complexity", "not understood"),
+        (GOOD_RUST + " --ignored", "not understood"),
+    ],
+)
+def test_a_rust_falsification_test_exists_and_is_not_ignored(test: str, said: str) -> None:
+    text = f'falsification_tests:\n  - id: F-1\n    rule: "r"\n    test: "{test}"\n'
+    found = rules.falsification_problems(text)
+    assert any(said in problem for problem in found) if said else found == []
+
+
+GHOST = "#[test]\nfn ghost() {\n    assert_eq!(1, 1);\n}\n"
+HIDDEN = {  # ways in which a Rust test is written down and does not run
+    "ignored": f"#[ignore]\n{GHOST}",
+    "ignored_above_a_comment": f"#[ignore]\n/// what it checks\n{GHOST}",
+    "ignored_above_a_blank_line": f"#[ignore]\n\n{GHOST}",
+    "left_out": f"#[cfg(any())]\n/// what it checks\n{GHOST}",
+    "ignored_by_a_condition": f"#[cfg_attr(all(), ignore)]\n/// what it checks\n{GHOST}",
+    "file_left_out": f"#![cfg(any())]\n\n{GHOST}",
+    "commented_out": f"/*\n\n{GHOST}*/\n",
+}
+
+
+def ghost_repo(root: Path, crate: str = "valencia-big-o") -> None:
+    """A repo with the real Makefile and one small crate, with a test file for each way above and a plain one."""
+    (root / "Makefile").write_text((REPO / "Makefile").read_text())
+    (root / "crates" / crate / "tests").mkdir(parents=True)
+    (root / "crates" / crate / "Cargo.toml").write_text(
+        '[package]\nname = "ghost"\nversion = "0.1.0"\nedition = "2021"\n'
+    )
+    for name, text in {"plain": GHOST, **HIDDEN}.items():
+        (root / "crates" / crate / "tests" / f"{name}.rs").write_text(text)
+
+
+@pytest.mark.parametrize("file", ["plain", *HIDDEN])
+def test_a_rust_test_that_does_not_run_cannot_be_cited(
+    file: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ghost_repo(tmp_path)
+    monkeypatch.setattr(rules, "REPO", tmp_path)
+    assert rules.solid(RUST_TEST.format(file, "ghost")) == (file == "plain")
+
+
+def test_a_rust_test_of_a_crate_that_is_not_built_cannot_be_cited(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ghost_repo(tmp_path, "other")
+    monkeypatch.setattr(rules, "REPO", tmp_path)
+    assert not rules.solid(RUST_TEST.format("plain", "ghost").replace("valencia-big-o", "other"))
+
+
+@pytest.mark.rust
+def test_cargo_shows_that_a_hidden_test_did_not_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    ghost_repo(tmp_path)
+    (tmp_path / "crates" / "valencia-big-o" / "tests" / "broken.rs").write_text(GHOST.replace("(1, 1)", "(1, 2)"))
+    monkeypatch.setattr(rules, "REPO", tmp_path)
+    ran = [file for file in ("plain", "broken", *HIDDEN) if rules.ran_once(RUST_TEST.format(file, "ghost"))]
+    assert ran == ["plain"]
+    assert not rules.ran_once(RUST_TEST.format("plain", "gho"))
 
 
 def test_a_kind_without_a_closed_shape_is_refused() -> None:

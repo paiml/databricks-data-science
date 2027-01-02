@@ -1,17 +1,15 @@
-# Settings for `pmat comply check`. Three checks are off, by decision of the repo owner, and nothing else is.
+# Settings for `pmat comply check`. Two checks are off, by decision of the repo owner, and nothing else is.
 # A new exception needs the owner's decision and its reason here.
 comply:
   checks:
-    # CB-1204 wants a Rust build script (build.rs) that turns contract preconditions into assertions.
-    # This repo has no Rust, so there is nothing to build. The tests in tests/ check the contracts instead.
-    cb-1204:
-      enabled: false
     # CB-1700 reads the branch protection of main. In GitHub Actions it cannot: the token of a job may not read it (403).
     # Reported as paiml/paiml-mcp-agent-toolkit issue 2903. Until that is fixed, pmat does not notice a change of the
     # protection; the owner checks the real setting instead. Then remove this exception.
     cb-1700:
       enabled: false
-    # CB-1701 wants `cargo deny` and its deny.toml. This repo has no Rust crates for it to read.
+    # CB-1701 wants `cargo deny` to be a required check. It is: the job `rust` runs it, `gate` needs that job, and
+    # scripts/test_ci_checks.sh fails when the step is gone. pmat cannot see that in GitHub Actions, because it reads the
+    # branch protection of main and the token of a job may not (403), as with CB-1700. Remove this exception with that one.
     # What we lose: NOTHING checks the Python dependencies for security holes or licences automatically.
     cb-1701:
       enabled: false

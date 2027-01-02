@@ -1,7 +1,7 @@
 # Course 4: run the demos on Databricks
 
 **Run on Databricks Free Edition on 31 December 2026**, by the author, with the full database: every cell ran, and every notebook
-lesson gave the numbers in the expected file. Lessons 1.2.5 and 3.1.3 are terminal commands and were not run there. The catalog there is called `workspace`, not `main`. The tests check the cells on DuckDB.
+lesson gave the numbers in the expected file. Lessons 1.2.5, 1.3.6 and 3.1.3 are terminal commands and were not run there. The catalog there is called `workspace`, not `main`. The tests check the cells on DuckDB.
 
 Notebook: `notebooks/course4_sports_analytics_python.py`. Works with Databricks Free Edition. The first cell installs `duckdb`,
 so the notebook needs internet access to the Python package index.
@@ -46,6 +46,12 @@ Names: `expected/course4_1.2.5.txt`.
 
 ### 1.3.3 Home advantage
 Home 45.9 percent. Error by home bonus: 0.1651, 0.1577, 0.1591, 0.1677.
+
+### 1.3.6 Why some code slows down
+Terminal, not the notebook. Needs Rust 1.100.1 (another version can count different sort steps). In the repo folder:
+`cargo run --release --manifest-path crates/valencia-big-o/Cargo.toml -- scaling`. The first run builds the program; after that it takes some seconds.
+Five functions count their steps for 10 to 100,000 records of daylight. At 100,000: 1, 17, 100,000, 1,724,663 and 4,999,950,000.
+Output: `expected/course4_1.3.6.txt`. More about the program: `crates/valencia-big-o/README.md`.
 
 ### 2.1.3 Standardize by position
 The lesson keeps its title, but the score does not use position. Both inputs run from 0 to 100.

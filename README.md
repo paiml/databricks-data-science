@@ -34,6 +34,7 @@ and the same two answers, in Python and in SQL, so the two sets of numbers must 
 ```bash
 make install        # pip install -e ".[dev]"
 make gate           # lint, mypy, tests with 100% line and branch coverage
+make gate-rust      # the Rust program in crates/ (needs cargo)
 dbx-ds elo          # top 10 teams on the committed fixture
 dbx-ds mvp          # MVP and MVP-adjacent players per season
 ```
@@ -128,6 +129,7 @@ src/dbx_ds/    elo.py, mvp.py, data.py, queries.py, cli.py
 sql/           elo.sql, mvp.sql (DuckDB-verified)
 notebooks/     one Databricks-importable notebook per course
 data/fixture/  committed Parquet fixture (ODbL)
+crates/        one Rust program: five functions that count their steps (Course 4, lesson 1.3.6)
 tests/         100% line and branch coverage, SQL/Python parity
 assets/        banner.svg
 ```
@@ -137,8 +139,12 @@ assets/        banner.svg
 `make gate` runs `ruff`, `mypy --strict` and `pytest` with `fail_under = 100` on line and branch coverage. It also
 runs the self-test of the video check (`make video-gate-selftest`), which CI does not. CI (`ci / gate`) runs the other
 three on pinned versions. It also checks the contracts with pv (`make contracts`), every JSON
-file (`make json-check`) and the repo with pmat (`make comply`; `.pmat.yaml` names the three checks that are off, and
-why). Every CI step can fail the build; pmat's warnings do not.
+file (`make json-check`) and the repo with pmat (`make comply`; `.pmat.yaml` names the two checks that are off, and
+why). `make gate` needs no cargo and leaves the Rust program out. `make gate-rust` checks that: format, clippy, tests
+with 100% line coverage, licences and known security holes (`cargo deny`), the tests that the Rust contract names, and the demo command.
+The 100% leaves out five files of `crates/valencia-big-o`: `src/page.rs`, `src/webgl_scene.rs`, `src/browser.rs`, `src/bin/capture.rs` and `build.rs`.
+The 8 browser tests (`make browser-rust`) run the first three in a real browser, without a coverage number. `build.rs` runs in every
+build and its functions have tests. Nothing tests `src/bin/capture.rs`, the small program that saves the frames of the film. CI runs both, and `gate` needs them. Every CI step can fail the build; pmat's warnings do not.
 
 ## License
 

@@ -10,6 +10,8 @@ The session of a notebook is closed with everything else a look opened, so a run
 needs it fails, and cannot be cited.
 Spark is not installed in CI, so `spark_nb.run` gives the committed text, changed where a cell was changed. That shows
 that the test compares the output of the cells, not that Spark gives this output.
+A command of cargo is not run here either, because `make gate` needs no cargo: it gives the committed text. `make
+gate-rust` runs the test for real.
 """
 
 import builtins
@@ -39,6 +41,7 @@ VALUES = {"sql": "\n-- another value", "python": "\n# another value"}  # a line 
 MIDDLES = {"sql": "\n-- the middle value", "python": "\n# the middle value"}
 COMMENTS = {"sql": "\n-- added", "python": "\n# added"}  # a line that changes only its text
 SPARK_OUTPUT = "expected/course9_spark.txt"
+RUST_OUTPUT = "expected/course4_1.3.6.txt"
 Edits = tuple[tuple[str, str], ...]  # file, new text
 Told = tuple[str, str] | None  # a pattern for a part of what a command prints, and what it prints instead
 
@@ -98,6 +101,7 @@ class Copy:
     def _look(self, tests: tuple[str, ...], lesson: str, edits: Edits, told: Told) -> Seen:
         seen, self.opened = Seen(), []
         args = ["--rootdir", str(self.root), "-c", str(self.root / "pyproject.toml")]
+        args += ["-m", ""]  # also the tests that need cargo
         args += [f"-pno:{name}" for name in ("cacheprovider", "pytest_cov", "xdist", "faulthandler")]
         with self._edited(edits), _fresh_tests(self.root), pytest.MonkeyPatch.context() as patch:
             for name in ("PYTEST_ADDOPTS", "PYTEST_XDIST_WORKER", "PYTEST_XDIST_WORKER_COUNT"):
@@ -216,10 +220,12 @@ class Copy:
 
     def _in_terminal(self, seen: Seen, told: Told) -> Callable[..., Any]:
         def run(cmd: list[str], *args: Any, **kwargs: Any) -> Any:
-            if cmd[0] != sys.executable:
+            if cmd[0] not in (sys.executable, "cargo"):
                 return self._start(cmd, *args, **kwargs)
             seen.ran.add("command")
-            seen.commands.append(" ".join(["python", *cmd[1:]]))
+            seen.commands.append(" ".join(["cargo" if cmd[0] == "cargo" else "python", *cmd[1:]]))
+            if cmd[0] == "cargo":
+                self._commands[tuple(cmd)] = subprocess.CompletedProcess(cmd, 0, (REPO / RUST_OUTPUT).read_text())
             if tuple(cmd) not in self._commands:
                 self._commands[tuple(cmd)] = self._start(cmd, *args, **kwargs)
             done = self._commands[tuple(cmd)]
