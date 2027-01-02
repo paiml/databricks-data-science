@@ -117,7 +117,7 @@ gate-rust:
 	cargo clippy --locked --manifest-path crates/valencia-big-o/Cargo.toml --all-targets -- -D warnings
 	cargo clippy --locked --manifest-path crates/valencia-big-o/Cargo.toml --lib --target wasm32-unknown-unknown -- -D warnings
 	cargo deny --manifest-path crates/valencia-big-o/Cargo.toml check
-	cargo llvm-cov --locked --manifest-path crates/valencia-big-o/Cargo.toml --fail-under-lines 100 --ignore-filename-regex '(src/bin/capture|src/browser|build)\.rs$$'
+	CARGO_INCREMENTAL=1 cargo llvm-cov --locked --manifest-path crates/valencia-big-o/Cargo.toml --fail-under-lines 100 --ignore-filename-regex '(src/bin/capture|src/browser|build)\.rs$$'
 	$(PYTHON) -m pytest -q -m rust
 MAKE
 cat > "$tmp/browser-rust" <<'MAKE'
@@ -171,9 +171,10 @@ refused workflow "no step that runs make browser-rust" "the job rust without the
 refused workflow "without failing the job" "continue-on-error on make gate-rust" "$yml" "s/^\( *\)run: make gate-rust$/\1continue-on-error: true\n&/"
 refused workflow "tells make" "PYTHON: true, with which no test runs" "$yml" "s/^permissions:/env:\n  PYTHON: true\n&/"
 for l in fmt "clippy.*targets" "clippy.*wasm32" deny llvm-cov; do
-  refused workflow "more or less than it must" "make gate-rust without cargo $l" Makefile "/^\tcargo $l/d"
+  refused workflow "more or less than it must" "make gate-rust without cargo $l" Makefile "/^\t\(CARGO_INCREMENTAL=1 \)\?cargo $l/d"
 done
 refused workflow "more or less than it must" "make gate-rust without the demo" Makefile "/pytest -q -m rust/d"
+refused workflow "more or less than it must" "line coverage that leaves incremental builds to the environment" Makefile "s/CARGO_INCREMENTAL=1 cargo/cargo/"
 refused workflow "more or less than it must" "90% of the lines are enough" Makefile "s/fail-under-lines 100/fail-under-lines 90/"
 refused workflow "more or less than it must" "a command of make gate-rust may fail" Makefile "s/^\tcargo deny/\t-cargo deny/"
 refused workflow "browser-rust runs more or less" "the browser test without its tests" Makefile "s/ --ignored --test-threads 2//"
