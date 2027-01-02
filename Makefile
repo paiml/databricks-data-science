@@ -65,12 +65,14 @@ gate: lint typecheck coverage video-gate-selftest
 # The Rust program in crates/ and the demo that runs it. Needs cargo 1.100.1 with clippy, rustfmt, llvm-tools and the
 # target wasm32-unknown-unknown, and cargo-deny and cargo-llvm-cov. Not counted as lines: the browser code, which
 # browser-rust runs, and build.rs, which runs before the tests. scripts/test_ci_checks.sh holds a copy of both rules.
+# CARGO_INCREMENTAL=1: without it (the Rust action of CI sets 0) the compiler copies small functions into each test
+# program, and the report can show the unused original as never run, though a test calls the function.
 gate-rust:
 	cargo fmt --manifest-path crates/valencia-big-o/Cargo.toml --check
 	cargo clippy --locked --manifest-path crates/valencia-big-o/Cargo.toml --all-targets -- -D warnings
 	cargo clippy --locked --manifest-path crates/valencia-big-o/Cargo.toml --lib --target wasm32-unknown-unknown -- -D warnings
 	cargo deny --manifest-path crates/valencia-big-o/Cargo.toml check
-	cargo llvm-cov --locked --manifest-path crates/valencia-big-o/Cargo.toml --fail-under-lines 100 --ignore-filename-regex '(src/bin/capture|src/browser|build)\.rs$$'
+	CARGO_INCREMENTAL=1 cargo llvm-cov --locked --manifest-path crates/valencia-big-o/Cargo.toml --fail-under-lines 100 --ignore-filename-regex '(src/bin/capture|src/browser|build)\.rs$$'
 	$(PYTHON) -m pytest -q -m rust
 
 # The page of the Rust program in a real browser. Needs wasm-bindgen 0.2.118 and Chrome (its name or path in CHROME).
